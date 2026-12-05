@@ -1,0 +1,136 @@
+openapi: 3.0.3
+info:
+  title: Student Service - DAP417
+  version: 1.0.0
+  description: Profils étudiants, pièces justificatives, conformité et audit.
+servers:
+  - url: http://localhost:8082
+paths:
+  /api/students/profile:
+    post:
+      summary: Créer son profil étudiant
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName]
+              properties:
+                firstName: {type: string, maxLength: 100}
+                lastName: {type: string, maxLength: 100}
+                birthDate: {type: string, format: date}
+                phone: {type: string, maxLength: 30}
+                address: {type: string, maxLength: 500}
+      responses:
+        '201': {description: Profil créé}
+        '400': {description: Données invalides}
+        '409': {description: Profil déjà existant}
+  /api/students/me:
+    get:
+      summary: Consulter son profil
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': {description: Profil étudiant}
+        '404': {description: Profil inexistant}
+  /api/students/{userId}:
+    get:
+      summary: Consulter un profil (propriétaire, agent ou administrateur)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Profil étudiant}
+        '403': {description: Profil appartenant à un autre étudiant}
+        '404': {description: Profil introuvable}
+  /api/students/me/documents:
+    post:
+      summary: Déposer une pièce justificative
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [docType, file]
+              properties:
+                docType: {type: string, enum: [CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO]}
+                file: {type: string, format: binary}
+      responses:
+        '201': {description: Pièce déposée en attente de vérification}
+        '400': {description: Type ou contenu de fichier invalide}
+        '413': {description: Fichier supérieur à 5 Mo}
+  /api/students/{userId}/documents:
+    get:
+      summary: Lister les pièces d'un étudiant
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Liste des pièces}
+        '403': {description: Accès interdit}
+  /api/students/documents/{documentId}/download:
+    get:
+      summary: Télécharger une pièce (propriétaire ou agent)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: documentId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Contenu binaire du document}
+        '403': {description: Accès interdit}
+        '404': {description: Document introuvable}
+  /api/students/documents/{documentId}/review:
+    patch:
+      summary: Vérifier la conformité d'une pièce (agent des inscriptions)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: documentId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [CONFORME, NON_CONFORME]}
+                reason: {type: string, maxLength: 1000}
+      responses:
+        '200': {description: Pièce vérifiée et décision auditée}
+        '403': {description: Rôle insuffisant}
+        '422': {description: Motif obligatoire pour NON_CONFORME}
+  /api/students/internal/{userId}/dossier-summary:
+    get:
+      summary: Résumé interne de complétude (Enrollment Service uniquement)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: {type: string, format: uuid}
+        - in: header
+          name: X-Internal-Service-Token
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Résumé du dossier, missingDocs et allDocsCompliant}
+        '403': {description: Jeton interne invalide}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

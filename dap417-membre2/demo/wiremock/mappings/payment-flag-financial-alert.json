@@ -1,0 +1,9 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/api/payments/internal/flag-rejected-enrollment"
+  },
+  "response": {
+    "status": 204
+  }
+}

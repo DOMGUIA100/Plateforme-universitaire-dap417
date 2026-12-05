@@ -1,0 +1,403 @@
+{
+  "info": {
+    "name": "DAP417 - Tests Membre 2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "studentUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "enrollmentUrl",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "studentId",
+      "value": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "key": "agentId",
+      "value": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+      "key": "formationId",
+      "value": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "key": "enrollmentId",
+      "value": ""
+    },
+    {
+      "key": "documentId",
+      "value": ""
+    },
+    {
+      "key": "internalToken",
+      "value": "dev-internal-token-change-me-32chars"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Créer profil étudiant",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "X-Demo-Email",
+            "value": "etudiant.demo@univ.test"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Amina\",\n  \"lastName\": \"MANGA\",\n  \"birthDate\": \"2004-05-14\",\n  \"phone\": \"+237 670000000\",\n  \"address\": \"Douala, Cameroun\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{studentUrl}}/api/students/profile"
+      }
+    },
+    {
+      "name": "2 - Résumé interne dossier",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Internal-Service-Token",
+            "value": "{{internalToken}}"
+          }
+        ],
+        "url": "{{studentUrl}}/api/students/internal/{{studentId}}/dossier-summary"
+      }
+    },
+    {
+      "name": "3 - Lister formations",
+      "request": {
+        "method": "GET",
+        "url": "{{enrollmentUrl}}/api/formations"
+      }
+    },
+    {
+      "name": "4 - Soumettre inscription",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"formationId\": \"{{formationId}}\",\n  \"academicYear\": \"2026-2027\",\n  \"type\": \"INSCRIPTION\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{enrollmentUrl}}/api/enrollments"
+      }
+    },
+    {
+      "name": "5 - Prendre en charge (Agent)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{agentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_INSCRIPTION_AGENT"
+          }
+        ],
+        "url": "{{enrollmentUrl}}/api/enrollments/{{enrollmentId}}/take"
+      }
+    },
+    {
+      "name": "6 - Valider (Agent)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{agentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_INSCRIPTION_AGENT"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"VALIDER\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{enrollmentUrl}}/api/enrollments/{{enrollmentId}}/decide"
+      }
+    },
+    {
+      "name": "7 - Mes demandes étudiant",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          }
+        ],
+        "url": "{{enrollmentUrl}}/api/enrollments/my?page=0&size=20"
+      }
+    },
+    {
+      "name": "Déposer la pièce — CNI",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "X-Demo-Email",
+            "value": "etudiant.demo@univ.test"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "CNI",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data, choisir un fichier PDF/JPEG/PNG de 5 Mo maximum pour la ligne file.",
+        "url": "{{studentUrl}}/api/students/me/documents"
+      }
+    },
+    {
+      "name": "Déposer la pièce — BACCALAUREAT",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "X-Demo-Email",
+            "value": "etudiant.demo@univ.test"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "BACCALAUREAT",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data, choisir un fichier PDF/JPEG/PNG de 5 Mo maximum pour la ligne file.",
+        "url": "{{studentUrl}}/api/students/me/documents"
+      }
+    },
+    {
+      "name": "Déposer la pièce — RELEVE_NOTES",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "X-Demo-Email",
+            "value": "etudiant.demo@univ.test"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "RELEVE_NOTES",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data, choisir un fichier PDF/JPEG/PNG de 5 Mo maximum pour la ligne file.",
+        "url": "{{studentUrl}}/api/students/me/documents"
+      }
+    },
+    {
+      "name": "Déposer la pièce — PHOTO",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "X-Demo-Email",
+            "value": "etudiant.demo@univ.test"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "PHOTO",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data, choisir un fichier PDF/JPEG/PNG de 5 Mo maximum pour la ligne file.",
+        "url": "{{studentUrl}}/api/students/me/documents"
+      }
+    },
+    {
+      "name": "Lister les pièces du dossier",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{studentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_STUDENT"
+          },
+          {
+            "key": "X-Demo-Email",
+            "value": "etudiant.demo@univ.test"
+          }
+        ],
+        "url": "{{studentUrl}}/api/students/{{studentId}}/documents"
+      }
+    },
+    {
+      "name": "Vérifier une pièce (Agent)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "X-Demo-User-Id",
+            "value": "{{agentId}}"
+          },
+          {
+            "key": "X-Demo-Role",
+            "value": "ROLE_INSCRIPTION_AGENT"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CONFORME\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Renseigner documentId dans les variables Postman avec l'id renvoyé par le dépôt.",
+        "url": "{{studentUrl}}/api/students/documents/{{documentId}}/review"
+      }
+    },
+    {
+      "name": "Vérifier le résumé du dossier (interne)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Internal-Service-Token",
+            "value": "{{internalToken}}"
+          }
+        ],
+        "url": "{{studentUrl}}/api/students/internal/{{studentId}}/dossier-summary"
+      }
+    }
+  ]
+}

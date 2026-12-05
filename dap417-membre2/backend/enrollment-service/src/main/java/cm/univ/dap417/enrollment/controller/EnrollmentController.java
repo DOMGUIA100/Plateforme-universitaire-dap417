@@ -1,0 +1,21 @@
+package cm.univ.dap417.enrollment.controller;
+
+import cm.univ.dap417.enrollment.common.AppPrincipal; import cm.univ.dap417.enrollment.domain.EnrollmentStatus;
+import cm.univ.dap417.enrollment.dto.*; import cm.univ.dap417.enrollment.service.EnrollmentService;
+import jakarta.validation.Valid; import org.springframework.data.domain.*; import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal; import org.springframework.web.bind.annotation.*;
+import java.util.List; import java.util.UUID;
+
+@RestController
+public class EnrollmentController {
+    private final EnrollmentService service; public EnrollmentController(EnrollmentService service){this.service=service;}
+    @GetMapping("/api/formations") public List<FormationResponse> formations(){return service.formations();}
+    @PostMapping("/api/enrollments") public ResponseEntity<EnrollmentResponse> submit(@Valid @RequestBody EnrollmentSubmitRequest request,@AuthenticationPrincipal AppPrincipal principal){return ResponseEntity.status(HttpStatus.CREATED).body(service.submit(request,principal));}
+    @GetMapping("/api/enrollments/my") public Page<EnrollmentResponse> mine(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,@AuthenticationPrincipal AppPrincipal principal){return service.myEnrollments(principal,PageRequest.of(Math.max(page,0),Math.max(size,1)));}
+    @GetMapping("/api/enrollments/{id}") public EnrollmentResponse get(@PathVariable UUID id,@AuthenticationPrincipal AppPrincipal principal){return service.getById(id,principal);}
+    @GetMapping("/api/enrollments/{id}/history") public List<EnrollmentHistoryResponse> history(@PathVariable UUID id,@AuthenticationPrincipal AppPrincipal principal){return service.history(id,principal);}
+    @GetMapping("/api/enrollments") public Page<EnrollmentResponse> list(@RequestParam(required=false) EnrollmentStatus status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,@AuthenticationPrincipal AppPrincipal principal){return service.list(status,PageRequest.of(Math.max(page,0),Math.max(size,1)),principal);}
+    @PatchMapping("/api/enrollments/{id}/take") public EnrollmentResponse take(@PathVariable UUID id,@AuthenticationPrincipal AppPrincipal principal){return service.takeForReview(id,principal);}
+    @PatchMapping("/api/enrollments/{id}/decide") public EnrollmentResponse decide(@PathVariable UUID id,@Valid @RequestBody DecisionRequest request,@AuthenticationPrincipal AppPrincipal principal){return service.decide(id,request,principal);}
+    @PostMapping("/api/enrollments/{id}/resubmit") public EnrollmentResponse resubmit(@PathVariable UUID id,@AuthenticationPrincipal AppPrincipal principal){return service.resubmit(id,principal);}
+}

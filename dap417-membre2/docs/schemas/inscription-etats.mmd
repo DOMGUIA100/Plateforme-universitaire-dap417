@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> SOUMIS: dossier complet
+    [*] --> INCOMPLET: pièces manquantes/non conformes
+    SOUMIS --> EN_COURS_VERIFICATION: prise en charge agent
+    SOUMIS --> INCOMPLET: nouvelle vérification
+    EN_COURS_VERIFICATION --> INCOMPLET: pièce non conforme
+    INCOMPLET --> SOUMIS: pièces déposées et conformes
+    SOUMIS --> A_VERIFIER: paiement inaccessible pendant décision
+    EN_COURS_VERIFICATION --> A_VERIFIER: paiement inaccessible pendant décision
+    A_VERIFIER --> VALIDE: paiement confirmé lors d'une nouvelle tentative
+    SOUMIS --> VALIDE: décision avec paiement confirmé
+    EN_COURS_VERIFICATION --> VALIDE: décision avec paiement confirmé
+    SOUMIS --> REJETE: rejet avec motif
+    EN_COURS_VERIFICATION --> REJETE: rejet avec motif
+    A_VERIFIER --> REJETE: rejet avec motif
+    VALIDE --> [*]
+    REJETE --> [*]

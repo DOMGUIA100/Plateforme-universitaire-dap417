@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/payments/internal/by-enrollment/.*",
+    "headers": {
+      "X-Demo-Payment-Mode": {
+        "equalTo": "EN_ATTENTE"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "paymentRef": "PAY-DEMO-0001",
+      "status": "EN_ATTENTE"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor Etudiant
+    participant API as Enrollment Service :8083
+    participant Student as Student Service :8082
+    participant Payment as Payment Service :8084
+    participant Notif as Notification Service :8086
+    Etudiant->>API: POST /api/enrollments
+    API->>API: Contrôle RG6 (année académique)
+    API->>Student: GET /api/students/internal/{userId}/dossier-summary
+    Student-->>API: allDocsCompliant + missingDocs
+    API->>API: Crée SOUMIS ou INCOMPLET + historique
+    API-->>Notif: POST notification (best effort)
+    API-->>Etudiant: 201 Created
+    Note over API,Payment: L'agent prend ensuite la demande en charge
+    API->>Student: Re-vérification du dossier
+    API->>Payment: GET paiement par enrollmentId (timeout 3 s)
+    alt Paiement CONFIRME
+        API->>API: Transition vers VALIDE + historique
+        API-->>Notif: Notification de décision
+    else Paiement absent ou non confirmé
+        API-->>Etudiant: 409 Conflict
+    else Paiements indisponible ou timeout
+        API->>API: Transition vers A_VERIFIER + historique
+        API-->>Etudiant: 503 Service Unavailable
+    end

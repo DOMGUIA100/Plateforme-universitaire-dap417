@@ -1,0 +1,4 @@
+{
+  "request": {"method": "POST", "urlPath": "/api/notifications"},
+  "response": {"status": 201, "headers": {"Content-Type": "application/json"}, "jsonBody": {"accepted": true, "deliveryStatus": "A_ENVOYER"}}
+}

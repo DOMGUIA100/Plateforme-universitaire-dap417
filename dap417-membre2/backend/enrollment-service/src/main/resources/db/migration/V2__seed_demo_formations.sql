@@ -1,0 +1,5 @@
+INSERT INTO formations(id,code,title,academic_year,tuition_fee,active) VALUES
+('11111111-1111-4111-8111-111111111111','INFO-L3','Informatique — Licence 3','2026-2027',250000.00,TRUE),
+('22222222-2222-4222-8222-222222222222','INFO-M1','Informatique — Master 1','2026-2027',350000.00,TRUE),
+('33333333-3333-4333-8333-333333333333','MATH-L3','Mathématiques — Licence 3','2026-2027',220000.00,TRUE)
+ON CONFLICT (code) DO NOTHING;
