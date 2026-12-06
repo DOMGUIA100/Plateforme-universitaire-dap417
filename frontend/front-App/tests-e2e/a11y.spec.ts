@@ -11,6 +11,14 @@ async function audit(page: Page, testInfo: TestInfo): Promise<void> {
   // Audit sur un écran stable : plus aucun chargement en cours.
   await expect(page.getByTestId('state-loading')).toHaveCount(0);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
+  // axe reconnaît une icône de police (« manage_accounts ») seulement une fois la police chargée ;
+  // avant, il la prend pour du texte visible (faux positif label-content-name-mismatch).
+  const iconFontReady = await page.evaluate(async () => {
+    await document.fonts.load('24px "Material Symbols Outlined"', 'home');
+    await document.fonts.ready;
+    return document.fonts.check('24px "Material Symbols Outlined"', 'home');
+  });
+  expect(iconFontReady, "police d'icônes chargée avant l'audit").toBe(true);
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   await testInfo.attach('axe-resultats.json', {
     body: JSON.stringify(results, null, 2),
