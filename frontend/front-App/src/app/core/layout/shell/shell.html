@@ -48,6 +48,12 @@
       <strong>{{ displayName() }}</strong>
       <span>{{ roleLabel() }}</span>
     </div>
+    @if (devMode) {
+      <a mat-menu-item routerLink="/composants">
+        <mat-icon>widgets</mat-icon>
+        <span>Composants (démo)</span>
+      </a>
+    }
     <button mat-menu-item type="button" (click)="logout()" data-testid="logout">
       <mat-icon>logout</mat-icon>
       <span>Se déconnecter</span>

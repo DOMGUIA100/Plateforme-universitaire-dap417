@@ -1,0 +1,90 @@
+<h1>Composants partagés</h1>
+<p class="intro">
+  Catalogue des composants de <code>shared/ui</code>, à réutiliser sur tous les écrans.
+  Page visible en développement uniquement.
+</p>
+
+<section aria-labelledby="titre-etats">
+  <h2 id="titre-etats">Les 4 états d'un écran — <code>&lt;app-async-state&gt;</code></h2>
+  <p>
+    Choisissez une situation : le même écran affiche le chargement, les données, l'état vide
+    (distinct d'une erreur) ou une erreur avec « Réessayer ».
+  </p>
+
+  <mat-button-toggle-group
+    class="modes"
+    aria-label="Situation simulée"
+    [value]="mode()"
+    (change)="setMode($event.value)"
+  >
+    @for (option of modes; track option.value) {
+      <mat-button-toggle [value]="option.value">{{ option.label }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+
+  <app-async-state
+    [resource]="documents"
+    loadingLabel="Chargement de vos pièces…"
+    emptyIcon="folder_open"
+    emptyTitle="Aucune pièce déposée"
+    emptyMessage="Déposez votre relevé de notes, votre CNI et votre photo pour compléter votre dossier."
+  >
+    <button mat-flat-button type="button" emptyAction>
+      <mat-icon>upload_file</mat-icon>
+      Déposer une pièce
+    </button>
+
+    <ng-template [appAsyncData]="documents" let-result>
+      <app-responsive-table
+        caption="Pièces justificatives"
+        [rows]="result.content"
+        [page]="result.page"
+        [trackBy]="trackDocument"
+        (pageChange)="pageIndex.set($event)"
+      >
+        <ng-template appColumn="Pièce" [appColumnOf]="result.content" primary let-doc>
+          {{ label(doc.docType) }}
+        </ng-template>
+        <ng-template appColumn="Fichier" [appColumnOf]="result.content" let-doc>
+          {{ doc.originalFilename }}
+        </ng-template>
+        <ng-template appColumn="Taille" [appColumnOf]="result.content" numeric let-doc>
+          {{ doc.sizeBytes / 1024 | number: '1.0-0' }} Ko
+        </ng-template>
+        <ng-template appColumn="Statut" [appColumnOf]="result.content" let-doc>
+          <app-status-badge [status]="doc.complianceStatus" />
+        </ng-template>
+        <ng-template appColumn="Motif" [appColumnOf]="result.content" let-doc>
+          {{ doc.rejectionReason ?? '—' }}
+        </ng-template>
+      </app-responsive-table>
+    </ng-template>
+  </app-async-state>
+</section>
+
+<section aria-labelledby="titre-chronologie">
+  <h2 id="titre-chronologie">Chronologie du dossier — <code>&lt;app-enrollment-timeline&gt;</code></h2>
+  <mat-button-toggle-group
+    class="modes"
+    aria-label="État du dossier"
+    [value]="timelineStatus()"
+    (change)="timelineStatus.set($event.value)"
+  >
+    @for (status of timelineStatuses; track status) {
+      <mat-button-toggle [value]="status">{{ status }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <app-enrollment-timeline [status]="timelineStatus()" />
+</section>
+
+<section aria-labelledby="titre-badges">
+  <h2 id="titre-badges">Badges de statut — <code>&lt;app-status-badge&gt;</code></h2>
+  @for (group of badgeGroups; track group.title) {
+    <h3>{{ group.title }}</h3>
+    <div class="badges">
+      @for (status of group.statuses; track status) {
+        <app-status-badge [status]="status" [domain]="group.domain" />
+      }
+    </div>
+  }
+</section>

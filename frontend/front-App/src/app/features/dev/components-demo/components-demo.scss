@@ -1,0 +1,34 @@
+h1 {
+  margin: 0 0 8px;
+  font: var(--mat-sys-headline-small);
+}
+
+h2 {
+  margin: 0 0 8px;
+  font: var(--mat-sys-title-large);
+}
+
+h3 {
+  margin: 16px 0 8px;
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.intro {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+section {
+  margin-top: 32px;
+}
+
+.modes {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

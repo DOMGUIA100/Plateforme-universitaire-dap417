@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { inject, isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { authenticatedGuard, roleGuard } from './core/auth/auth.guards';
@@ -43,6 +43,14 @@ export const routes: Routes = [
       {
         path: 'agent',
         loadChildren: () => import('./features/agent/agent.routes').then((m) => m.AGENT_ROUTES),
+      },
+      {
+        // Catalogue des composants partagés : développement uniquement.
+        path: 'composants',
+        title: 'Composants partagés',
+        canMatch: [() => isDevMode()],
+        loadComponent: () =>
+          import('./features/dev/components-demo/components-demo').then((m) => m.ComponentsDemo),
       },
       {
         path: 'admin',
