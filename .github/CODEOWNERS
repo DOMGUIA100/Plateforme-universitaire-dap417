@@ -1,0 +1,23 @@
+# Relecture obligatoire par le responsable du lot (cahier §13.1 et §14).
+# GitHub demande automatiquement la revue du propriétaire quand une PR touche ces chemins.
+# À COMPLÉTER : identifiants GitHub de M1 et M3 (une ligne avec un identifiant inconnu est signalée par GitHub).
+
+# Socle (M1) : dépôt, CI, Docker, PostgreSQL, HTTPS
+# /.github/                @<identifiant-M1>
+# /infra/                  @<identifiant-M1>
+# /docker-compose*.yml     @<identifiant-M1>
+# /services/gateway/       @<identifiant-M1>
+# /services/auth/          @<identifiant-M1>
+
+# Étudiants et Inscriptions (M2)
+/services/etudiants/       @NAGATO-TECH
+/services/inscriptions/    @NAGATO-TECH
+
+# Paiements et Résultats (M3)
+# /services/paiements/     @<identifiant-M3>
+# /services/resultats/     @<identifiant-M3>
+
+# Interface, contrat d'API, tests de bout en bout, rapport de tests (M4)
+/frontend/                 @RodrigueYanick
+/docs/api/                 @RodrigueYanick
+/docs/05-rapport-tests.md  @RodrigueYanick

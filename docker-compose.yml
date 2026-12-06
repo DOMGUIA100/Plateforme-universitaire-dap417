@@ -1,0 +1,49 @@
+# DAP 417 : pile complète de développement (cahier §13.3).
+#   Copy-Item .env.example .env      # une seule fois
+#   docker compose up --build
+#
+# Les services s'ajoutent ici au fur et à mesure qu'ils arrivent dans services/ :
+#   Gateway (8080) et Authentification (8081) : lot M1 ;
+#   Étudiants (8082) et Inscriptions (8083) : lot M2 ;
+#   Paiements (8084) et Résultats (8085) : lot M3 ;
+#   Notifications (8086).
+# Seule la Gateway sera publiée sur la machine : les services ne sont joignables que sur le réseau interne.
+
+name: dap417
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: university_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_only}
+      # Lus par init-schemas.sql (\getenv) au premier démarrage.
+      AUTH_DB_PASS: ${AUTH_DB_PASS:-auth_dev_pass}
+      STUDENT_DB_PASS: ${STUDENT_DB_PASS:-student_dev_pass}
+      ENROLLMENT_DB_PASS: ${ENROLLMENT_DB_PASS:-enrollment_dev_pass}
+      PAYMENT_DB_PASS: ${PAYMENT_DB_PASS:-payment_dev_pass}
+      RESULT_DB_PASS: ${RESULT_DB_PASS:-result_dev_pass}
+      NOTIFICATION_DB_PASS: ${NOTIFICATION_DB_PASS:-notification_dev_pass}
+    ports:
+      # Publié pour le développement (DBeaver, tests). Pas en production (docker-compose.prod.yml).
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/01-init-schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d university_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # E-mails de démonstration : interface sur http://localhost:8025, SMTP sur mailhog:1025.
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    restart: unless-stopped
+    ports:
+      - "${MAILHOG_UI_PORT:-8025}:8025"
+
+volumes:
+  postgres_data:

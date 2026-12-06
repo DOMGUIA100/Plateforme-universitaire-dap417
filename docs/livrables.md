@@ -21,12 +21,15 @@ Le dépôt a été créé avec des noms de dossiers en français, et le front An
 | Cahier (§13.2) | Dépôt réel | Remarque |
 |---|---|---|
 | `backend/auth-service/` … `backend/notification-service/` | `services/auth/`, `services/etudiants/`, `services/inscriptions/`, `services/paiements/`, `services/resultats/`, `services/notifications/` | Le code de M2 est encore dans `dap417-membre2/backend/` sur sa branche : à ranger dans `services/` à la fusion |
-| `backend/api-gateway/` | à créer (M1) | |
+| `backend/api-gateway/` | `services/gateway/` | Créé vide ; code à l'étape 3 du lot M1 |
 | `frontend/src/app/{core, shared, features}` | `frontend/front-App/src/app/{core, shared, features}` | Même organisation interne |
 | `tests-e2e/` | `frontend/front-App/tests-e2e/` | Placé à côté du front pour réutiliser ses dépendances |
 | `docs/02-openapi.yaml` | `docs/api/openapi.yaml` | Avec ses conventions, son serveur simulé et ses scripts de vérification |
 | `docs/04-maquettes.md`, `docs/05-rapport-tests.md` | identiques | |
-| `infra/` | `infra/integration/` (pile d'intégration M4) | `init-schemas.sql` et `nginx/` restent à créer |
+| `infra/{postgres/init-schemas.sql, nginx/default.conf}` | `infra/postgres/init-schemas.sql` (avec `test-isolation.ps1`), `infra/integration/` | `nginx/` reste à créer (HTTPS, étape 7 du lot M1) |
+| `docker-compose.yml`, `.env.example` | identiques, à la racine | PostgreSQL et MailHog en place ; les services s'y ajoutent à leur arrivée |
+| `.github/pull_request_template.md`, `.github/CODEOWNERS` | identiques | CODEOWNERS : identifiants GitHub de M1 et M3 à compléter |
+| `tests-perf/` | identique | Scripts k6 à l'étape 8 du lot M1 |
 | `.github/workflows/ci.yml` | à créer | Partie front proposée : `npm ci`, `ng build`, `ng test --watch=false`, puis `npx playwright test` |
 
 ## Points à harmoniser dans le document final

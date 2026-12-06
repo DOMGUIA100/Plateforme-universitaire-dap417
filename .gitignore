@@ -3,3 +3,12 @@
 
 # Python
 __pycache__/
+
+# Secrets locaux : copier .env.example en .env (cahier §9 : « .env non commité »)
+.env
+*.pem
+*.key
+!infra/**/*.example.pem
+
+# Maven
+target/
