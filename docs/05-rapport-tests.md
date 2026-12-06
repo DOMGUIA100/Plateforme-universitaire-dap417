@@ -11,8 +11,11 @@ Règle appliquée : **aucun résultat n'est inscrit tant que le test n'a pas ét
 |---|---|---|---|---|
 | Unitaire — interface | Vitest (`ng test`) | M4 | **82 / 82 réussis** (19 fichiers) | `cd frontend/front-App ; npm run test:ci` |
 | Unitaire et intégration — Étudiants, Inscriptions | JUnit, Testcontainers | M4, sur la branche `membre-2` (`3fa904e`) | **15 / 15 réussis** (dont PostgreSQL réel via Testcontainers) | [`tests/m2-junit.md`](tests/m2-junit.md) |
+| Unitaire et intégration — Authentification | JUnit, Testcontainers (PostgreSQL 16 réel) | M1 (lot réalisé par M4) | **36 / 36 réussis** | `cd services/auth ; mvn -B verify` ; [`services/auth/README.md`](../services/auth/README.md) |
+| Isolation SQL des 6 schémas | `infra/postgres/test-isolation.ps1` | M1 (lot réalisé par M4) | **25 / 25 vérifications** | `.\infra\postgres\test-isolation.ps1` |
 | Contrat d'API | Redocly CLI | M4 | **0 erreur** sur 41 opérations | `cd docs/api ; npm run lint` |
 | API et sécurité — services réels | `contract_smoke.py` (JWT réel) | M4, sur Étudiants et Inscriptions (M2) | Comportement **16 / 17** ; format conforme **4 / 17** | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) |
+| API et sécurité — Authentification en marche | `contract_smoke.py --scenario auth` (vrais jetons RS256) | M1 (lot réalisé par M4) | Comportement **14 / 14** ; format conforme **14 / 14** | [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) |
 | Acceptation | Playwright, ordinateur 1280 px et téléphone 360 × 640 | M4 | **75 / 75 réussis**, 1 ignoré volontairement (clavier : ordinateur seulement) | [`tests/e2e-resultats.md`](tests/e2e-resultats.md) |
 | Accessibilité WCAG 2.1 AA | axe-core | M4 | **18 / 18 réussis** (9 situations × 2 appareils) | `a11y.spec.ts` ; résultats axe joints au rapport HTML |
 | Performance | k6 | M1 | À FAIRE | — |
@@ -34,8 +37,10 @@ Les données « simulées » viennent du serveur simulé (Prism, exemples du con
 | A05 | 2e demande active la même année (RG6) | API | Étudiant réel, même formation | 409 | **409** | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | RÉUSSI |
 | A06 | Notes en brouillon, puis publiées (RG4) | API | — | Liste vide, puis notes | non exécuté | — | À FAIRE (M3) |
 | S01 | Sans jeton ; jeton signé avec une autre clé | Sécurité | Service réel | 401 | **401** dans les 2 cas (corps vide : ANO-006) | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | RÉUSSI |
+| S01-AUTH | Service Authentification : sans jeton, expiré, autre clé RSA, HS256 de développement, rôle modifié dans le jeton, autre émetteur ; mauvais mot de passe | Sécurité | JUnit + PostgreSQL réel ; service en marche | 401 `Problem` | **401** avec corps `Problem` dans les 7 cas ; même message pour une adresse inconnue et un mauvais mot de passe | `AuthApiIntegrationTest$S01JetonInvalide` ; [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) | RÉUSSI |
 | S01-IHM | Session expirée côté interface | Acceptation | Réponse 401 injectée | Retour à la connexion avec message, puis à la page demandée | conforme | `auth.spec.ts` | RÉUSSI |
 | S02 | Étudiant appelle `PATCH …/decide` ; liste des demandes | Sécurité | Jeton étudiant, service réel | 403 | **403** dans les 2 cas | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | RÉUSSI |
+| S02-AUTH | Étudiant sur `GET /api/auth/users` et `PATCH /api/auth/users/{id}/role` | Sécurité | Jeton étudiant réel | 403, rôle inchangé | **403**, rôle inchangé en base | `AuthApiIntegrationTest$GestionDesComptes` ; [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) | RÉUSSI |
 | S03 | Étudiant 1 lit le profil, puis la demande, de l'étudiant 2 (scénario 8, RG3) | Sécurité | 2 étudiants réels | 403, aucune donnée | **403** dans les 2 cas, aucune donnée renvoyée | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | RÉUSSI (appel direct au service ; à rejouer via la Gateway avec son journal) |
 | S03-IHM | Étudiant ouvre l'administration ; 403 renvoyé par un service | Acceptation | Jeton étudiant ; 403 injecté | Page « Accès refusé » ; erreur sans « Réessayer » | conforme | `auth.spec.ts`, capture 10 de [`04-maquettes.md`](04-maquettes.md) | RÉUSSI |
 | S04 | Appel externe vers `/internal/**` | Sécurité | — | 403 par la Gateway | non exécuté : Gateway pas encore livrée | — | À FAIRE (M1) |

@@ -182,6 +182,7 @@ paths:
                 page: { size: 20, number: 0, totalElements: 2, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/auth/users/{userId}/role:
@@ -1392,7 +1393,8 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: |
-        Jeton émis par `POST /api/auth/login`. Claims : `sub` (UUID utilisateur), `email`,
+        Jeton émis par `POST /api/auth/login`, signé en RS256 (clé publique : `/.well-known/jwks.json`
+        du service Authentification). Claims : `sub` (UUID utilisateur), `email`, `name`,
         `role` (`STUDENT`, `INSCRIPTION_AGENT`, `FINANCE_AGENT`, `ACADEMIC_AGENT`, `ADMIN`). Durée : 15 min.
     internalToken:
       type: apiKey
@@ -1620,6 +1622,9 @@ components:
           type: string
           description: Message lisible en français, affichable tel quel.
         path: { type: string }
+        instance:
+          type: string
+          description: Membre standard de la RFC 9457, ajouté automatiquement par Spring (chemin de la requête). Facultatif.
         correlationId: { type: string }
         errors:
           type: array

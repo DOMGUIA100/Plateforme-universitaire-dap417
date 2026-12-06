@@ -45,5 +45,26 @@ services:
     ports:
       - "${MAILHOG_UI_PORT:-8025}:8025"
 
+  # Service Authentification (M1) : comptes, BCrypt, rôles, JWT RS256 de 15 min.
+  # Sa clé publique est lue par la Gateway et les services sur http://auth-service:8081/.well-known/jwks.json.
+  auth-service:
+    build: ./services/auth
+    image: dap417/auth-service:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USERNAME: auth_user
+      DB_PASSWORD: ${AUTH_DB_PASS:-auth_dev_pass}
+      # Vide en développement : clé éphémère. Fichier PEM monté en production (docker-compose.prod.yml).
+      JWT_PRIVATE_KEY_PATH: ${JWT_PRIVATE_KEY_PATH:-}
+      AUTH_DEMO_ACCOUNTS: ${AUTH_DEMO_ACCOUNTS:-true}
+      AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:-Demo2026!}
+    ports:
+      # Développement seulement, et sur la machine locale uniquement : en temps normal on passe par la Gateway.
+      - "127.0.0.1:${AUTH_PORT:-8081}:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:

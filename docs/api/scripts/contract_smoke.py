@@ -10,6 +10,9 @@ Utilisation (pile d'intégration démarrée par infra/integration/start.ps1) :
   python docs/api/scripts/contract_smoke.py
   python docs/api/scripts/contract_smoke.py --report docs/tests/conformite-contrat.md
 Les URL par défaut visent les services directement ; --gateway http://localhost:8080 les remplace toutes.
+
+Parcours (--scenario) : « m2 » (Étudiants et Inscriptions, défaut), « auth » (service Authentification de M1,
+vrais jetons RS256 obtenus par la connexion), « all » (les deux).
 """
 import argparse
 import base64
@@ -32,6 +35,7 @@ CONTRACT = pathlib.Path(__file__).resolve().parent.parent / "openapi.yaml"
 
 # Préfixe de chemin -> service (ports du cahier). Les plus longs d'abord.
 SERVICES = [
+    ("/api/auth", "auth", 8081),
     ("/api/students", "students", 8082),
     ("/api/formations", "enrollments", 8083),
     ("/api/enrollments", "enrollments", 8083),
@@ -247,20 +251,62 @@ def scenario(run: Runner):
     run.call("Liste des demandes (agent)", "GET", "/api/enrollments?page=0&size=5", "/api/enrollments", {200}, token=agent)
     run.call("Demande inexistante", "GET", f"/api/enrollments/{uuid.uuid4()}", "/api/enrollments/{id}", {404}, token=agent)
 
+def auth_scenario(run: Runner, demo_password: str):
+    """Service Authentification (M1) : les jetons viennent de la vraie connexion (RS256)."""
+    email = f"contrat-{uuid.uuid4().hex[:8]}@univ.test"
+    account = {"email": email, "password": "Motdepasse2026!", "firstName": "Amina", "lastName": "MANGA"}
+    created = run.call("[BF1] Création de compte", "POST", "/api/auth/register", "/api/auth/register", {201},
+                       body=account, rule=("role", "STUDENT"))
+    run.call("[BF1] Adresse déjà utilisée", "POST", "/api/auth/register", "/api/auth/register", {409}, body=account)
+    run.call("[BF1] Champs invalides", "POST", "/api/auth/register", "/api/auth/register", {422},
+             body={"email": "x", "password": "court", "firstName": "", "lastName": ""})
+    run.call("[BF1] Connexion", "POST", "/api/auth/login", "/api/auth/login", {200},
+             body={"email": email, "password": "Motdepasse2026!"})
+    run.call("[S01] Mauvais mot de passe", "POST", "/api/auth/login", "/api/auth/login", {401},
+             body={"email": email, "password": "mauvais-mot-de-passe"})
+    student = created.get("accessToken") if isinstance(created, dict) else None
+    student_id = created.get("userId") if isinstance(created, dict) else str(uuid.uuid4())
+    run.call("Utilisateur connecté", "GET", "/api/auth/me", "/api/auth/me", {200}, token=student)
+    run.call("[S01] Sans jeton", "GET", "/api/auth/me", "/api/auth/me", {401})
+    run.call("[S01] Jeton HS256 de développement refusé", "GET", "/api/auth/me", "/api/auth/me", {401},
+             token=make_jwt(student_id, email, "ADMIN", DEV_SECRET))
+    run.call("[S02] Étudiant qui liste les comptes", "GET", "/api/auth/users", "/api/auth/users", {403}, token=student)
+    admin_login = run.call("Connexion administrateur (compte de démonstration)", "POST", "/api/auth/login",
+                           "/api/auth/login", {200}, body={"email": "admin@univ.test", "password": demo_password},
+                           rule=("role", "ADMIN"))
+    admin = admin_login.get("accessToken") if isinstance(admin_login, dict) else None
+    admin_id = admin_login.get("userId") if isinstance(admin_login, dict) else str(uuid.uuid4())
+    run.call("[BF13] Liste des comptes", "GET", "/api/auth/users?page=0&size=5&role=STUDENT", "/api/auth/users",
+             {200}, token=admin)
+    run.call("[BF13/RG5] Changement de rôle", "PATCH", f"/api/auth/users/{student_id}/role",
+             "/api/auth/users/{userId}/role", {200}, token=admin, body={"role": "INSCRIPTION_AGENT"},
+             rule=("role", "INSCRIPTION_AGENT"))
+    run.call("[BF13] Propre rôle de l'administrateur", "PATCH", f"/api/auth/users/{admin_id}/role",
+             "/api/auth/users/{userId}/role", {422}, token=admin, body={"role": "STUDENT"})
+    run.call("[BF13] Compte inconnu", "PATCH", f"/api/auth/users/{uuid.uuid4()}/role",
+             "/api/auth/users/{userId}/role", {404}, token=admin, body={"role": "STUDENT"})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gateway", help="URL de la Gateway (remplace les URL de chaque service)")
+    parser.add_argument("--scenario", choices=["m2", "auth", "all"], default="m2")
+    parser.add_argument("--auth", default="http://localhost:8081")
+    parser.add_argument("--demo-password", default="Demo2026!", help="mot de passe des comptes de démonstration")
     parser.add_argument("--students", default="http://localhost:8082")
     parser.add_argument("--enrollments", default="http://localhost:8083")
     parser.add_argument("--secret", default=DEV_SECRET)
     parser.add_argument("--report", help="fichier Markdown où écrire le rapport")
     args = parser.parse_args()
 
-    bases = {"students": args.students, "enrollments": args.enrollments}
+    bases = {"auth": args.auth, "students": args.students, "enrollments": args.enrollments}
     if args.gateway:
         bases = {name: args.gateway for name in bases}
     run = Runner(Contract(CONTRACT), bases, args.secret)
-    scenario(run)
+    if args.scenario in ("auth", "all"):
+        auth_scenario(run, args.demo_password)
+    if args.scenario in ("m2", "all"):
+        scenario(run)
     text = run.report()
     sys.stdout.reconfigure(encoding="utf-8")
     print(text)

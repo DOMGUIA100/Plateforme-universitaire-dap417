@@ -755,6 +755,8 @@ export interface components {
             /** @description Message lisible en français, affichable tel quel. */
             detail: string;
             path: string;
+            /** @description Membre standard de la RFC 9457, ajouté automatiquement par Spring (chemin de la requête). Facultatif. */
+            instance?: string;
             correlationId: string;
             errors: components["schemas"]["FieldError"][];
         };
@@ -1588,6 +1590,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

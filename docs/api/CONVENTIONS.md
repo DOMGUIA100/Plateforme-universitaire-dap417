@@ -27,7 +27,21 @@ Décisions d'équipe prises le 06/12/2026 :
   - `sub` : UUID de l'utilisateur ;
   - `email` ;
   - `role` : une valeur parmi `STUDENT`, `INSCRIPTION_AGENT`, `FINANCE_AGENT`, `ACADEMIC_AGENT`, `ADMIN`. Les services ajoutent le préfixe `ROLE_` côté Spring.
+  - `name` : prénom et nom, pour l'en-tête de l'interface ;
+  - `iss` : `dap417-auth` ; `iat`, `exp`, `jti`.
 - Durée de vie : 15 min (`expiresIn: 900`).
+- **Signature RS256** (cahier §9), décidée au lot M1 le 06/12/2026. Seul le service Authentification détient la clé privée.
+  La clé publique est publiée au format JWK Set sur `http://auth-service:8081/.well-known/jwks.json` (réseau interne).
+  Chaque service vérifie la signature, l'expiration et l'émetteur avec cette clé, sans secret partagé :
+
+  ```yaml
+  spring.security.oauth2.resourceserver.jwt:
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://auth-service:8081/.well-known/jwks.json}
+  ```
+
+  En Java : `NimbusJwtDecoder.withJwkSetUri(uri).build()` à la place de `withSecretKey(...)`. Le reste de
+  la configuration (lecture de `role`, `sub`, préfixe `ROLE_`) ne change pas. Vérifier aussi `iss = dap417-auth`
+  (`JwtValidators.createDefaultWithIssuer("dap417-auth")`).
 
 ## 3. Format d'erreur unique (N4)
 
@@ -135,10 +149,11 @@ M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** l
 
 | # | Point | Action |
 |---|---|---|
-| M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | Choisir et l'écrire ici. HS256 suffit pour le prototype ; RS256 évite de partager le secret entre services |
-| M1-2 | Claims attendus par M2 | Émettre `sub` (UUID), `email`, `role` (§2) |
+| M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | **Décidé : RS256** avec clé publique sur `/.well-known/jwks.json` (§2). Le service Authentification refuse les jetons HS256. **M2 et M3** : remplacer `withSecretKey` par `withJwkSetUri` (une ligne) |
+| M1-2 | Claims attendus par M2 | **Fait** : `sub` (UUID), `email`, `role`, plus `name`, `iss`, `iat`, `exp`, `jti` |
 | M1-3 | Blocage de `/internal/` à la Gateway | Règle « tout chemin contenant `/internal/` → 403 » |
-| M1-4 | Ajouts demandés par le front | `GET /api/auth/me`, `GET /api/notifications/my/unread-count`, `GET /api/admin/services/health` |
+| M1-4 | Ajouts demandés par le front | `GET /api/auth/me` **fait** ; `GET /api/admin/services/health` à l'étape Gateway ; `GET /api/notifications/my/unread-count` avec le service Notifications |
+| M1-5 | Erreurs de l'Authentification non prévues par le contrat | `CANNOT_CHANGE_OWN_ROLE` (422) et `USER_NOT_FOUND` (404) sur `PATCH /api/auth/users/{userId}/role` ; `VALIDATION_ERROR` (422) pour `page`/`size` hors limites |
 
 ## 9. Ajouts au cahier (§7.2)
 

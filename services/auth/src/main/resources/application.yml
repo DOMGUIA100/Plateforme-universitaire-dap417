@@ -1,0 +1,61 @@
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    # Aucune fuite technique dans les erreurs (N4) : tout passe par GlobalExceptionHandler.
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:university_db}?currentSchema=schema_auth
+    username: ${DB_USERNAME:auth_user}
+    password: ${DB_PASSWORD:auth_dev_pass}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: schema_auth
+        jdbc:
+          time_zone: UTC
+  flyway:
+    schemas: schema_auth
+    default-schema: schema_auth
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  jackson:
+    default-property-inclusion: non_null
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+auth:
+  jwt:
+    issuer: ${JWT_ISSUER:dap417-auth}
+    # Cahier §9 : jeton de 15 min.
+    ttl: ${JWT_TTL:PT15M}
+    # Clé privée RSA au format PEM (PKCS#8). Vide : une clé éphémère est générée au démarrage
+    # (développement uniquement : les jetons émis deviennent invalides à chaque redémarrage).
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:}
+  # Comptes de démonstration (un par rôle), créés au démarrage s'ils n'existent pas.
+  demo-accounts:
+    enabled: ${AUTH_DEMO_ACCOUNTS:false}
+    password: ${AUTH_DEMO_PASSWORD:Demo2026!}
+
+logging:
+  pattern:
+    # Journaux corrélés (cahier §13.4) : chaque ligne porte l'identifiant de la requête.
+    level: "%5p [%X{correlationId:-}]"
