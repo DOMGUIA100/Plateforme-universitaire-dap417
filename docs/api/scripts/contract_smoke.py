@@ -213,25 +213,39 @@ def scenario(run: Runner):
     agent = make_jwt(agent_id, "integration.agent@univ.test", "INSCRIPTION_AGENT", run.secret)
     examples = run.contract.doc["paths"]
 
+    # Les identifiants entre crochets renvoient au catalogue du cahier (§12.2) et au rapport de tests.
     run.call("Catalogue public", "GET", "/api/formations", "/api/formations", {200})
-    run.call("Sans jeton", "GET", "/api/enrollments/my", "/api/enrollments/my", {401})
-    run.call("Jeton signé avec une autre clé", "GET", "/api/enrollments/my", "/api/enrollments/my", {401},
+    run.call("[S01] Sans jeton", "GET", "/api/enrollments/my", "/api/enrollments/my", {401})
+    run.call("[S01] Jeton falsifié (autre clé)", "GET", "/api/enrollments/my", "/api/enrollments/my", {401},
              token=make_jwt(student_id, "x@univ.test", "STUDENT", "une-autre-cle-de-32-octets-minimum!!"))
     run.call("Profil absent", "GET", "/api/students/me", "/api/students/me", {404}, token=student)
     profile = examples["/api/students/profile"]["post"]["requestBody"]["content"]["application/json"]["example"]
-    run.call("Profil incomplet", "POST", "/api/students/profile", "/api/students/profile", {422}, token=other, body={})
+    run.call("[N3] Profil incomplet refusé", "POST", "/api/students/profile", "/api/students/profile", {422},
+             token=other, body={})
     run.call("Création du profil", "POST", "/api/students/profile", "/api/students/profile", {201}, token=student, body=profile)
+    run.call("Création du profil (2e étudiant)", "POST", "/api/students/profile", "/api/students/profile", {201},
+             token=other, body=profile)
     run.call("Lecture du profil", "GET", "/api/students/me", "/api/students/me", {200}, token=student)
-    run.call("Mes demandes (aucune)", "GET", "/api/enrollments/my?page=0&size=1", "/api/enrollments/my", {200}, token=student)
+    run.call("[S03] Profil d'un autre étudiant", "GET", f"/api/students/{other_id}", "/api/students/{userId}", {403},
+             token=student)
+    run.call("[A01] Mes demandes (aucune)", "GET", "/api/enrollments/my?page=0&size=1", "/api/enrollments/my", {200},
+             token=student)
     submit = examples["/api/enrollments"]["post"]["requestBody"]["content"]["application/json"]["example"]
-    run.call("Demande sans pièces : créée INCOMPLET (RG1)", "POST", "/api/enrollments", "/api/enrollments", {201},
-             token=student, body=submit, rule=("status", "INCOMPLET"))
-    run.call("Seconde demande la même année (RG6)", "POST", "/api/enrollments", "/api/enrollments", {409},
+    created = run.call("[RG1/RG2] Demande sans pièces : créée INCOMPLET", "POST", "/api/enrollments", "/api/enrollments",
+                       {201}, token=student, body=submit, rule=("status", "INCOMPLET"))
+    run.call("[A05] Seconde demande la même année (RG6)", "POST", "/api/enrollments", "/api/enrollments", {409},
              token=student, body=submit)
-    run.call("Liste des demandes réservée aux agents", "GET", "/api/enrollments", "/api/enrollments", {403}, token=student)
+    enrollment_id = created.get("id") if isinstance(created, dict) else str(uuid.uuid4())
+    run.call("[S03] Demande d'un autre étudiant (RG3)", "GET", f"/api/enrollments/{enrollment_id}",
+             "/api/enrollments/{id}", {403}, token=other)
+    decision = examples["/api/enrollments/{id}/decide"]["patch"]["requestBody"]["content"]["application/json"]
+    decision = decision.get("example") or next(iter(decision.get("examples", {}).values()))["value"]
+    run.call("[S02] Étudiant qui décide d'une demande", "PATCH", f"/api/enrollments/{enrollment_id}/decide",
+             "/api/enrollments/{id}/decide", {403}, token=student, body=decision)
+    run.call("[S02] Liste des demandes réservée aux agents", "GET", "/api/enrollments", "/api/enrollments", {403},
+             token=student)
     run.call("Liste des demandes (agent)", "GET", "/api/enrollments?page=0&size=5", "/api/enrollments", {200}, token=agent)
     run.call("Demande inexistante", "GET", f"/api/enrollments/{uuid.uuid4()}", "/api/enrollments/{id}", {404}, token=agent)
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
