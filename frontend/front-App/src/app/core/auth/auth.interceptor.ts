@@ -1,15 +1,47 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError, timeout } from 'rxjs';
 
 import { SessionService } from './session.service';
 
-/** Ajoute le jeton aux appels de l'API (`/api/**`) uniquement, jamais vers un autre domaine. */
+/** Au-delà, l'appel est abandonné et l'écran propose « Réessayer » (la Gateway coupe avant : 504). */
+export const REQUEST_TIMEOUT_MS = 30_000;
+
+/** Appels publics : un 401 y signifie « identifiants incorrects », pas « session expirée ». */
+const PUBLIC_AUTH_PATHS = ['/api/auth/login', '/api/auth/register'];
+
+/**
+ * Pour chaque appel de l'API (`/api/**`) uniquement, jamais vers un autre domaine :
+ * - ajoute le jeton et un identifiant de corrélation (N3 : retrouver la requête dans les journaux) ;
+ * - limite la durée d'attente ;
+ * - sur 401, termine la session et renvoie vers la connexion en mémorisant la page demandée.
+ */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const session = inject(SessionService).session();
-  if (!session || !request.url.startsWith('/api/')) {
+  if (!request.url.startsWith('/api/')) {
     return next(request);
   }
-  return next(
-    request.clone({ setHeaders: { Authorization: `Bearer ${session.accessToken}` } }),
+  const sessionService = inject(SessionService);
+  const router = inject(Router);
+  const session = sessionService.session();
+
+  const headers: Record<string, string> = { 'X-Correlation-Id': crypto.randomUUID() };
+  if (session) {
+    headers['Authorization'] = `Bearer ${session.accessToken}`;
+  }
+
+  return next(request.clone({ setHeaders: headers })).pipe(
+    timeout(REQUEST_TIMEOUT_MS),
+    catchError((error: unknown) => {
+      const isPublic = PUBLIC_AUTH_PATHS.some((path) => request.url.startsWith(path));
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isPublic && session) {
+        sessionService.end();
+        const returnUrl = router.url;
+        void router.navigate(['/connexion'], {
+          queryParams: { expiree: 1, retour: returnUrl !== '/' ? returnUrl : null },
+        });
+      }
+      return throwError(() => error);
+    }),
   );
 };

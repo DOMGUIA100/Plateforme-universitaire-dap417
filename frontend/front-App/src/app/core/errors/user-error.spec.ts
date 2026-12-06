@@ -1,4 +1,5 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { TimeoutError } from 'rxjs';
 
 import { Problem } from '../api/api-models';
 import { UNAVAILABLE_MESSAGE, toUserError } from './user-error';
@@ -79,5 +80,13 @@ describe('toUserError', () => {
     expect(error.title).toBe('Erreur inattendue');
     expect(error.message).not.toContain('undefined');
     expect(error.status).toBeNull();
+  });
+
+  it('propose de réessayer après un délai dépassé, côté Gateway (504) ou navigateur', () => {
+    expect(toUserError(new HttpErrorResponse({ status: 504 }))).toMatchObject({
+      title: 'Délai dépassé',
+      retryable: true,
+    });
+    expect(toUserError(new TimeoutError())).toMatchObject({ title: 'Délai dépassé', retryable: true });
   });
 });

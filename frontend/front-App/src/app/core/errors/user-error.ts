@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TimeoutError } from 'rxjs';
 
 import { Problem, isProblem } from '../api/api-models';
 
@@ -66,7 +67,17 @@ const DEFAULTS: Record<number, { title: string; message: string; retryable: bool
     message: 'Certaines informations ne respectent pas les règles attendues.',
     retryable: false,
   },
+  429: {
+    title: 'Trop de demandes',
+    message: 'Vous avez envoyé trop de demandes en peu de temps. Patientez un instant puis réessayez.',
+    retryable: true,
+  },
   503: { title: 'Service indisponible', message: UNAVAILABLE_MESSAGE, retryable: true },
+  504: {
+    title: 'Délai dépassé',
+    message: "Le service met trop de temps à répondre. Votre dossier n'a pas été modifié : réessayez.",
+    retryable: true,
+  },
 };
 
 const SERVER_ERROR = {
@@ -82,6 +93,10 @@ const SERVER_ERROR = {
  * est montré : un `detail` inattendu pourrait contenir une information technique.
  */
 export function toUserError(error: unknown): UserError {
+  if (error instanceof TimeoutError) {
+    // Délai côté navigateur (intercepteur) : même message que le 504 de la Gateway.
+    return { ...DEFAULTS[504], status: null, code: null, correlationId: null, fieldErrors: [] };
+  }
   if (!(error instanceof HttpErrorResponse)) {
     return { ...SERVER_ERROR, status: null, code: null, correlationId: null, fieldErrors: [] };
   }
