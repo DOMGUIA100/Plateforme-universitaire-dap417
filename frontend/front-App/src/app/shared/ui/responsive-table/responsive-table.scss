@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding: 0 0 8px;
+  text-align: left;
+  font: var(--mat-sys-title-medium);
+}
+
+th,
+td {
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+th {
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-label {
+  display: none;
+}
+
+// Sous 768 px : chaque ligne devient une fiche (cahier §11.2, maquette §11.3).
+@media (max-width: 767.98px) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container-lowest);
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    border: none;
+    text-align: right;
+  }
+
+  td.primary {
+    justify-content: flex-start;
+    padding-bottom: 8px;
+    text-align: left;
+    font: var(--mat-sys-title-medium);
+  }
+
+  .cell-label {
+    display: inline;
+    flex: none;
+    text-align: left;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .cell-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

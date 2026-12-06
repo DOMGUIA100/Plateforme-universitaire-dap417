@@ -1,0 +1,104 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+import { Problem, isProblem } from '../api/api-models';
+
+/** Erreur prête à afficher : jamais de détail technique (cahier §10, exigence N4). */
+export interface UserError {
+  title: string;
+  message: string;
+  /** Vrai si « Réessayer » a une chance d'aboutir (panne, délai, réseau). */
+  retryable: boolean;
+  status: number | null;
+  /** Code stable du contrat (`Problem.title`), pour adapter un écran à un cas précis. */
+  code: string | null;
+  /** Référence à communiquer au support : retrouve la requête dans les journaux (N3). */
+  correlationId: string | null;
+  /** Erreurs par champ, pour les formulaires (422). */
+  fieldErrors: Problem['errors'];
+}
+
+export const UNAVAILABLE_MESSAGE =
+  "Service momentanément indisponible, votre dossier n'a pas été modifié.";
+
+const DEFAULTS: Record<number, { title: string; message: string; retryable: boolean }> = {
+  0: {
+    title: 'Connexion impossible',
+    message: 'Le serveur ne répond pas. Vérifiez votre connexion internet puis réessayez.',
+    retryable: true,
+  },
+  400: {
+    title: 'Demande invalide',
+    message: 'Certaines informations envoyées sont invalides.',
+    retryable: false,
+  },
+  401: {
+    title: 'Session expirée',
+    message: 'Votre session a expiré. Veuillez vous reconnecter.',
+    retryable: false,
+  },
+  403: {
+    title: 'Accès refusé',
+    message: "Vous n'avez pas accès à ces informations.",
+    retryable: false,
+  },
+  404: {
+    title: 'Introuvable',
+    message: "Les informations demandées n'existent pas ou ont été supprimées.",
+    retryable: false,
+  },
+  409: {
+    title: 'Action impossible',
+    message: "Cette action n'est plus possible dans l'état actuel du dossier.",
+    retryable: false,
+  },
+  413: {
+    title: 'Fichier trop volumineux',
+    message: 'Le fichier dépasse la taille maximale de 5 Mo.',
+    retryable: false,
+  },
+  415: {
+    title: 'Type de fichier refusé',
+    message: 'Seuls les fichiers PDF, JPEG et PNG sont acceptés.',
+    retryable: false,
+  },
+  422: {
+    title: 'Informations à corriger',
+    message: 'Certaines informations ne respectent pas les règles attendues.',
+    retryable: false,
+  },
+  503: { title: 'Service indisponible', message: UNAVAILABLE_MESSAGE, retryable: true },
+};
+
+const SERVER_ERROR = {
+  title: 'Erreur inattendue',
+  message: 'Une erreur est survenue de notre côté. Réessayez dans quelques instants.',
+  retryable: true,
+};
+
+/**
+ * Traduit n'importe quelle erreur (HTTP ou non) en message lisible.
+ * Le `detail` du contrat est affiché pour les erreurs 4xx et 503, qui sont des cas prévus
+ * et rédigés en français par les services. Pour les autres 5xx, seul un message générique
+ * est montré : un `detail` inattendu pourrait contenir une information technique.
+ */
+export function toUserError(error: unknown): UserError {
+  if (!(error instanceof HttpErrorResponse)) {
+    return { ...SERVER_ERROR, status: null, code: null, correlationId: null, fieldErrors: [] };
+  }
+
+  const status = error.status;
+  const problem = isProblem(error.error) ? error.error : null;
+  const base = DEFAULTS[status] ?? (status >= 500 ? SERVER_ERROR : DEFAULTS[400]);
+  const trustDetail = status === 503 || (status >= 400 && status < 500);
+  const detail = problem?.detail?.trim();
+
+  return {
+    title: base.title,
+    message: trustDetail && detail ? detail : base.message,
+    retryable: base.retryable,
+    status,
+    code: problem?.title ?? null,
+    correlationId: problem?.correlationId ?? error.headers?.get('X-Correlation-Id') ?? null,
+    fieldErrors: Array.isArray(problem?.errors) ? problem.errors : [],
+  };
+}

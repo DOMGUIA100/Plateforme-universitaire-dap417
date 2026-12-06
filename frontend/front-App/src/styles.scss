@@ -20,6 +20,12 @@ html {
       density: 0,
     )
   );
+
+  // Tons absents de Material 3, pour les statuts (badges). Contraste texte / fond ≥ 7:1.
+  --app-success-container: #d4f3dc;
+  --app-on-success-container: #0b4f22;
+  --app-warning-container: #ffefc7;
+  --app-on-warning-container: #5f4100;
 }
 
 html,
