@@ -1217,6 +1217,141 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  # =====================================================================
+  # Notifications — M1 (notification-service, 8086)
+  # =====================================================================
+  /api/notifications/my:
+    get:
+      tags: [Notifications]
+      operationId: listMyNotifications
+      summary: Mes notifications (BF12) — STUDENT
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page de notifications, plus récentes en premier (vide possible).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+              example:
+                content:
+                  - id: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+                    eventType: ENROLLMENT_VALIDATED
+                    title: Inscription validée
+                    message: Votre inscription en Master 1 Informatique (2026-2027) est validée.
+                    read: false
+                    createdAt: '2026-12-05T11:00:02Z'
+                    readAt: null
+                  - id: 1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e
+                    eventType: PAYMENT_CONFIRMED
+                    title: Paiement confirmé
+                    message: Votre paiement PAY-2026-00412 de 50 000 FCFA est confirmé.
+                    read: true
+                    createdAt: '2026-12-04T14:00:02Z'
+                    readAt: '2026-12-04T15:10:00Z'
+                page: { size: 20, number: 0, totalElements: 2, totalPages: 1 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/notifications/my/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: countMyUnreadNotifications
+      summary: Nombre de notifications non lues (ajout, badge du menu) — STUDENT
+      responses:
+        '200':
+          description: Compteur.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count: { type: integer, minimum: 0 }
+              example: { count: 2 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Marquer une notification comme lue — propriétaire (RG3)
+      description: Idempotent ; une notification déjà lue est renvoyée telle quelle.
+      parameters:
+        - $ref: '#/components/parameters/NotificationIdPath'
+      responses:
+        '200':
+          description: Notification lue.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/notifications/internal:
+    post:
+      tags: [Internal, Notifications]
+      operationId: internalCreateNotification
+      summary: Enregistrer une notification à envoyer (appelé par les autres services, non bloquant)
+      description: |
+        La notification est enregistrée (`A_ENVOYER`) puis envoyée par la file de reprise :
+        relecture chaque minute, 5 essais au plus (scénario 5). L'appelant n'attend pas l'envoi.
+      security:
+        - internalToken: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationRequest' }
+            example:
+              recipientUserId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+              recipientEmail: amina.manga@univ.test
+              sourceService: enrollment-service
+              eventType: ENROLLMENT_VALIDATED
+              title: Inscription validée
+              message: Votre inscription en Master 1 Informatique (2026-2027) est validée.
+              channel: IN_APP
+      responses:
+        '202':
+          description: Notification acceptée.
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  # =====================================================================
+  # Admin — M1 (api-gateway, 8080)
+  # =====================================================================
+  /api/admin/services/health:
+    get:
+      tags: [Admin]
+      operationId: getServicesHealth
+      summary: Santé des services (BF13, ajout) — ADMIN
+      description: |
+        La Gateway interroge `/actuator/health` de chaque service (timeout 2 s) et agrège le résultat.
+        Répond toujours 200, même si des services sont en panne : c'est l'écran de supervision.
+      responses:
+        '200':
+          description: État de chaque service.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServicesHealth' }
+              example:
+                checkedAt: '2026-12-06T10:00:00Z'
+                services:
+                  - { name: auth-service, label: Authentification, status: UP, latencyMs: 12 }
+                  - { name: student-service, label: Étudiants, status: UP, latencyMs: 18 }
+                  - { name: enrollment-service, label: Inscriptions, status: UP, latencyMs: 21 }
+                  - { name: payment-service, label: Paiements, status: DOWN, latencyMs: null }
+                  - { name: result-service, label: Résultats, status: UP, latencyMs: 15 }
+                  - { name: notification-service, label: Notifications, status: UP, latencyMs: 9 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1820,3 +1955,66 @@ components:
         published: { type: integer }
         academicYear: { $ref: '#/components/schemas/AcademicYear' }
         semester: { $ref: '#/components/schemas/Semester' }
+
+    # ---------- Notifications ----------
+    NotificationEventType:
+      type: string
+      enum:
+        - ENROLLMENT_SUBMITTED
+        - ENROLLMENT_INCOMPLETE
+        - ENROLLMENT_IN_REVIEW
+        - ENROLLMENT_VALIDATED
+        - ENROLLMENT_REJECTED
+        - DOCUMENT_REVIEWED
+        - PAYMENT_CONFIRMED
+        - PAYMENT_FAILED
+        - RESULTS_PUBLISHED
+        - FINANCIAL_ALERT
+    Notification:
+      type: object
+      required: [id, eventType, title, message, read, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        eventType: { $ref: '#/components/schemas/NotificationEventType' }
+        title: { type: string }
+        message: { type: string }
+        read: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time }
+    NotificationPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    NotificationRequest:
+      type: object
+      description: Format déjà utilisé par les clients de notification de M2.
+      required: [recipientUserId, sourceService, eventType, title, message, channel]
+      properties:
+        recipientUserId: { type: string, format: uuid }
+        recipientEmail: { type: string, description: Vide si inconnu ; l'e-mail n'est alors pas envoyé. }
+        sourceService: { type: string, examples: [enrollment-service] }
+        eventType: { $ref: '#/components/schemas/NotificationEventType' }
+        title: { type: string, maxLength: 200 }
+        message: { type: string, maxLength: 2000 }
+        channel: { type: string, enum: [IN_APP, EMAIL, IN_APP_AND_EMAIL] }
+
+    # ---------- Admin ----------
+    ServicesHealth:
+      type: object
+      required: [checkedAt, services]
+      properties:
+        checkedAt: { type: string, format: date-time }
+        services:
+          type: array
+          items:
+            type: object
+            required: [name, label, status]
+            properties:
+              name: { type: string }
+              label: { type: string }
+              status: { type: string, enum: [UP, DOWN, UNKNOWN] }
+              latencyMs: { type: [integer, 'null'] }
