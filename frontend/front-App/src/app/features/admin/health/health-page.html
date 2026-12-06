@@ -1,0 +1,52 @@
+<header class="page-header">
+  <h1>Santé des services</h1>
+  <button
+    mat-stroked-button
+    type="button"
+    [disabled]="health.isLoading()"
+    (click)="refresh()"
+    data-testid="refresh"
+  >
+    <mat-icon>refresh</mat-icon>
+    Actualiser
+  </button>
+</header>
+
+<p class="summary" [class.alert]="!allUp()" aria-live="polite" data-testid="health-summary">
+  @if (summary()) {
+    <mat-icon aria-hidden="true">{{ allUp() ? 'check_circle' : 'warning' }}</mat-icon>
+    {{ summary() }}
+  }
+</p>
+
+<app-async-state
+  [resource]="health"
+  loadingLabel="Interrogation des services…"
+  emptyIcon="dns"
+  emptyTitle="Aucun service déclaré"
+>
+  <ng-template [appAsyncData]="health" let-report>
+    <ul class="services" aria-label="État des services">
+      @for (service of report.services; track service.name) {
+        <li class="service" [attr.data-status]="service.status" data-testid="service">
+          <div class="head">
+            <strong>{{ service.label }}</strong>
+            <app-status-badge [status]="service.status" />
+          </div>
+          <code class="name">{{ service.name }}</code>
+          <span class="latency">
+            @if (service.latencyMs !== null && service.latencyMs !== undefined) {
+              Temps de réponse : {{ service.latencyMs }} ms
+            } @else {
+              Pas de réponse
+            }
+          </span>
+        </li>
+      }
+    </ul>
+    <p class="checked">
+      Vérifié le {{ report.checkedAt | date: "d MMMM y 'à' HH:mm:ss" }} · actualisation
+      automatique toutes les 30 secondes.
+    </p>
+  </ng-template>
+</app-async-state>

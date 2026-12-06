@@ -1,6 +1,15 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, ElementRef, computed, inject, isDevMode, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  isDevMode,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -12,11 +21,15 @@ import { filter, map } from 'rxjs';
 
 import { ROLE_LABELS } from '../../auth/role';
 import { SessionService } from '../../auth/session.service';
+import { UnreadCountService } from '../../notifications/unread-count.service';
 import { APP_NAME } from '../page-title.strategy';
 import { navigationFor } from '../navigation';
 
 /** Sous 768 px : menu compact (tiroir) ; au-delà : menu latéral fixe (cahier §11.2). */
 export const HANDSET_QUERY = '(max-width: 767.98px)';
+
+/** Fréquence d'actualisation du badge de notifications (onglet visible uniquement). */
+export const UNREAD_POLL_MS = 60_000;
 
 @Component({
   selector: 'app-shell',
@@ -29,6 +42,7 @@ export const HANDSET_QUERY = '(max-width: 767.98px)';
     MatListModule,
     MatIconModule,
     MatButtonModule,
+    MatBadgeModule,
     MatMenuModule,
   ],
   templateUrl: './shell.html',
@@ -37,6 +51,7 @@ export const HANDSET_QUERY = '(max-width: 767.98px)';
 export class Shell {
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
+  private readonly unread = inject(UnreadCountService);
 
   private readonly drawer = viewChild.required<MatSidenav>('drawer');
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
@@ -49,6 +64,14 @@ export class Shell {
     return role ? ROLE_LABELS[role] : '';
   });
   protected readonly isStudent = computed(() => this.session.role() === 'STUDENT');
+  protected readonly unreadCount = this.unread.count;
+  protected readonly notificationsLabel = computed(() => {
+    const count = this.unreadCount();
+    if (count === 0) {
+      return 'Notifications, aucune non lue';
+    }
+    return `Notifications, ${count} non lue${count > 1 ? 's' : ''}`;
+  });
   protected readonly navItems = computed(() => navigationFor(this.session.role()));
 
   protected readonly isHandset = toSignal(
@@ -65,6 +88,13 @@ export class Shell {
         void this.drawer().close();
       }
     });
+
+    const timer = setInterval(() => {
+      if (this.isStudent() && document.visibilityState === 'visible') {
+        this.unread.refresh();
+      }
+    }, UNREAD_POLL_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   /** Lien d'évitement : place le focus clavier sur le contenu principal. */

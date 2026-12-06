@@ -1,0 +1,76 @@
+<h1>Comptes et rôles</h1>
+
+<div class="filters" role="search" aria-label="Rechercher un compte">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+    <mat-label>Rechercher</mat-label>
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input
+      matInput
+      type="search"
+      placeholder="Nom, prénom ou e-mail"
+      maxlength="100"
+      (input)="onSearch($any($event.target).value)"
+      data-testid="search"
+    />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Rôle</mat-label>
+    <mat-select [value]="roleFilter()" (valueChange)="onRoleFilter($event)">
+      <mat-option [value]="null">Tous les rôles</mat-option>
+      @for (role of roles; track role) {
+        <mat-option [value]="role">{{ roleLabels[role] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<app-async-state
+  [resource]="users"
+  loadingLabel="Chargement des comptes…"
+  emptyIcon="person_search"
+  emptyTitle="Aucun compte trouvé"
+  emptyMessage="Modifiez la recherche ou le filtre de rôle."
+>
+  <ng-template [appAsyncData]="users" let-page>
+    <app-responsive-table
+      caption="Comptes utilisateurs"
+      [rows]="page.content"
+      [page]="page.page"
+      [trackBy]="trackUser"
+      (pageChange)="pageIndex.set($event)"
+    >
+      <ng-template appColumn="Nom" [appColumnOf]="page.content" primary let-user>
+        {{ user.lastName }} {{ user.firstName }}
+      </ng-template>
+      <ng-template appColumn="E-mail" [appColumnOf]="page.content" let-user>
+        {{ user.email }}
+      </ng-template>
+      <ng-template appColumn="Rôle" [appColumnOf]="page.content" let-user>
+        <span data-testid="user-role">{{ roleLabels[user.role] }}</span>
+      </ng-template>
+      <ng-template appColumn="Compte" [appColumnOf]="page.content" let-user>
+        {{ user.enabled ? 'Actif' : 'Désactivé' }}
+      </ng-template>
+      <ng-template appColumn="Créé le" [appColumnOf]="page.content" let-user>
+        {{ user.createdAt | date: 'd MMM y' }}
+      </ng-template>
+      <ng-template appColumn="Action" [appColumnOf]="page.content" let-user>
+        @if (isSelf(user)) {
+          <span class="muted">Votre compte</span>
+        } @else {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="saving() === user.id"
+            (click)="editRole(user)"
+            [attr.aria-label]="'Modifier le rôle de ' + user.firstName + ' ' + user.lastName"
+            data-testid="edit-role"
+          >
+            <mat-icon>manage_accounts</mat-icon>
+            Modifier le rôle
+          </button>
+        }
+      </ng-template>
+    </app-responsive-table>
+  </ng-template>
+</app-async-state>

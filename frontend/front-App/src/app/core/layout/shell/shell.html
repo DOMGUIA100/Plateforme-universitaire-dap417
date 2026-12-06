@@ -25,10 +25,16 @@
     <a
       mat-icon-button
       routerLink="/etudiant/notifications"
-      aria-label="Notifications"
+      [attr.aria-label]="notificationsLabel()"
       data-testid="notifications-link"
     >
-      <mat-icon>notifications</mat-icon>
+      <mat-icon
+        [matBadge]="unreadCount()"
+        [matBadgeHidden]="unreadCount() === 0"
+        matBadgeSize="small"
+        aria-hidden="true"
+        >{{ unreadCount() > 0 ? 'notifications_unread' : 'notifications' }}</mat-icon
+      >
     </a>
   }
 

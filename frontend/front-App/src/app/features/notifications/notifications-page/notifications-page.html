@@ -1,0 +1,86 @@
+<header class="page-header">
+  <h1>Notifications</h1>
+  <p class="subtitle" aria-live="polite">
+    @switch (unreadCount()) {
+      @case (0) {
+        Vous êtes à jour.
+      }
+      @case (1) {
+        1 notification non lue.
+      }
+      @default {
+        {{ unreadCount() }} notifications non lues.
+      }
+    }
+  </p>
+</header>
+
+<mat-button-toggle-group
+  class="filter"
+  aria-label="Filtrer les notifications"
+  [value]="filter()"
+  (change)="setFilter($event.value)"
+>
+  <mat-button-toggle value="all" data-testid="filter-all">Toutes</mat-button-toggle>
+  <mat-button-toggle value="unread" data-testid="filter-unread">Non lues</mat-button-toggle>
+</mat-button-toggle-group>
+
+<app-async-state
+  [resource]="notifications"
+  loadingLabel="Chargement des notifications…"
+  emptyIcon="notifications_off"
+  [emptyTitle]="emptyTitle()"
+  emptyMessage="Vous serez prévenu ici à chaque étape de votre dossier : validation, paiement, résultats."
+>
+  <ng-template [appAsyncData]="notifications" let-page>
+    <ul class="list" aria-label="Liste des notifications">
+      @for (item of page.content; track item.id) {
+        @let s = style(item.eventType);
+        <li class="item" [class.unread]="!item.read" data-testid="notification">
+          <mat-icon class="icon" aria-hidden="true">{{ s.icon }}</mat-icon>
+          <div class="body">
+            <p class="title">
+              @if (!item.read) {
+                <span class="dot" aria-hidden="true"></span>
+                <span class="visually-hidden">Non lue : </span>
+              }
+              {{ item.title }}
+            </p>
+            <p class="message">{{ item.message }}</p>
+            <p class="meta">
+              <time [attr.datetime]="item.createdAt" [title]="item.createdAt | date: 'full'">
+                {{ ago(item.createdAt) }}
+              </time>
+            </p>
+            <div class="actions">
+              <a mat-button [routerLink]="s.link" (click)="markRead(item)">
+                {{ s.linkLabel }}
+              </a>
+              @if (!item.read) {
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="pending().has(item.id)"
+                  (click)="markRead(item)"
+                  data-testid="mark-read"
+                >
+                  <mat-icon>done</mat-icon>
+                  Marquer comme lue
+                </button>
+              }
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+    @if (page.page.totalPages > 1) {
+      <mat-paginator
+        [length]="page.page.totalElements"
+        [pageIndex]="page.page.number"
+        [pageSize]="pageSize"
+        [hidePageSize]="true"
+        (page)="onPage($event)"
+      />
+    }
+  </ng-template>
+</app-async-state>

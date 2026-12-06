@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
@@ -11,16 +13,29 @@ function linkLabels(root: HTMLElement): string[] {
   );
 }
 
+/** Rend le shell en répondant à la requête du compteur de non-lues (étudiant uniquement). */
+async function renderShell(unread = 0) {
+  const fixture = TestBed.createComponent(Shell);
+  TestBed.tick();
+  TestBed.inject(HttpTestingController)
+    .match('/api/notifications/my/unread-count')
+    .forEach((request) => request.flush({ count: unread }));
+  await fixture.whenStable();
+  return fixture;
+}
+
 describe('Shell', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ imports: [Shell], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      imports: [Shell],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
   it("affiche le menu de l'étudiant et le lien vers ses notifications", async () => {
     TestBed.inject(SessionService).start(demoSession('STUDENT'));
-    const fixture = TestBed.createComponent(Shell);
-    await fixture.whenStable();
+    const fixture = await renderShell();
     const root = fixture.nativeElement as HTMLElement;
 
     const labels = linkLabels(root);
@@ -32,8 +47,7 @@ describe('Shell', () => {
 
   it("affiche le menu de l'administrateur sans lien de notifications", async () => {
     TestBed.inject(SessionService).start(demoSession('ADMIN'));
-    const fixture = TestBed.createComponent(Shell);
-    await fixture.whenStable();
+    const fixture = await renderShell();
     const root = fixture.nativeElement as HTMLElement;
 
     expect(linkLabels(root)).toEqual([
@@ -48,8 +62,7 @@ describe('Shell', () => {
 
   it('propose un lien d’évitement vers le contenu principal', async () => {
     TestBed.inject(SessionService).start(demoSession('STUDENT'));
-    const fixture = TestBed.createComponent(Shell);
-    await fixture.whenStable();
+    const fixture = await renderShell();
     const root = fixture.nativeElement as HTMLElement;
 
     const skip = root.querySelector<HTMLAnchorElement>('.skip-link');
@@ -63,12 +76,22 @@ describe('Shell', () => {
     session.start(demoSession('STUDENT'));
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-    const fixture = TestBed.createComponent(Shell);
-    await fixture.whenStable();
+    const fixture = await renderShell();
 
     (fixture.componentInstance as unknown as { logout(): void }).logout();
 
     expect(session.isActive()).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/connexion');
+  });
+
+  it('affiche le nombre de notifications non lues dans le libellé du lien', async () => {
+    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    const fixture = await renderShell(3);
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="notifications-link"]',
+    );
+
+    expect(link?.getAttribute('aria-label')).toBe('Notifications, 3 non lues');
+    expect(link?.textContent).toContain('3');
   });
 });

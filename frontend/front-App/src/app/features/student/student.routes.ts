@@ -4,12 +4,12 @@ import { placeholderRoute } from '../../shared/ui/page-placeholder/placeholder-r
 
 /** Espace étudiant (rôle STUDENT, contrôlé par app.routes.ts). */
 export const STUDENT_ROUTES: Routes = [
-  placeholderRoute({
+  {
     path: '',
+    pathMatch: 'full',
     title: 'Tableau de bord',
-    owner: 'M4',
-    apis: ['GET /api/enrollments/my', 'GET /api/payments/my', 'GET /api/notifications/my'],
-  }),
+    loadComponent: () => import('./dashboard/student-dashboard').then((m) => m.StudentDashboard),
+  },
   placeholderRoute({
     path: 'profil',
     title: 'Mon profil',
@@ -46,10 +46,10 @@ export const STUDENT_ROUTES: Routes = [
     owner: 'M3',
     apis: ['GET /api/results/my'],
   }),
-  placeholderRoute({
+  {
     path: 'notifications',
     title: 'Notifications',
-    owner: 'M4',
-    apis: ['GET /api/notifications/my', 'PATCH /api/notifications/{id}/read'],
-  }),
+    loadComponent: () =>
+      import('../notifications/notifications-page/notifications-page').then((m) => m.NotificationsPage),
+  },
 ];
