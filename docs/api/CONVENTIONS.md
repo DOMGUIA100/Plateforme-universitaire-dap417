@@ -113,6 +113,10 @@ Relevé le 06/12/2026 sur `origin/membre-2` (`3fa904e`) et `origin/membre-3` (`6
 | M2-4 | Dates en `LocalDateTime` | `Instant` ou `OffsetDateTime` (§7) |
 | M2-5 | Notifications envoyées sur `POST /api/notifications` | Appeler `POST /api/notifications/internal` |
 | M2-6 | `PaymentClient` attend un objet `{paymentRef, status}` | Rien à changer : c'est ce que définit le contrat (voir M3-4) |
+| M2-7 | 401 renvoyée **sans corps** (comportement par défaut de Spring) | Ajouter un `AuthenticationEntryPoint` qui écrit un `Problem` (`UNAUTHORIZED`), comme pour les autres erreurs |
+| M2-8 | Messages de validation en anglais (`must not be blank`) | Messages en français dans les annotations (`@NotBlank(message = "Le nom est obligatoire.")`) : le front les affiche tels quels |
+
+M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** le 06/12/2026 (pile d'intégration, JWT réel) : voir [`docs/tests/conformite-contrat-M2.md`](../tests/conformite-contrat-M2.md). Les codes HTTP et les règles RG1, RG6 sont corrects. En attendant les corrections, le front convertit M2-1 à M2-4 à son entrée (`core/api/legacy-compat.interceptor.ts`, à supprimer ensuite).
 
 ### M3 — Paiements
 

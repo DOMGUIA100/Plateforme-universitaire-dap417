@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.mock.json",
     "start:gateway": "ng serve --proxy-config proxy.gateway.json",
+    "start:integration": "ng serve --proxy-config proxy.integration.json",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

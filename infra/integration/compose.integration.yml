@@ -1,0 +1,10 @@
+# Surcharge du docker-compose de M2 pour l'intégration (lot M4) :
+# les services tournent en mode JWT (profil autre que « demo »), comme derrière la Gateway.
+# Le front leur envoie un JWT HS256 signé avec la clé de développement (JWT_SECRET par défaut).
+services:
+  student-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: integration
+  enrollment-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: integration

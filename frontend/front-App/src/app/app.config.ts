@@ -13,6 +13,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
+import { legacyCompatInterceptor } from './core/api/legacy-compat.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { PageTitleStrategy } from './core/layout/page-title.strategy';
 
@@ -22,7 +23,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, legacyCompatInterceptor])),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
     // Dates et nombres à la française ; montants en FCFA (contrat : entiers XAF).
     { provide: LOCALE_ID, useValue: 'fr-FR' },
