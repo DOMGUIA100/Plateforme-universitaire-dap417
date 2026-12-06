@@ -8,10 +8,12 @@
   position: relative;
   z-index: 2;
   gap: 4px;
+  // La barre d'outils transmet SA couleur de texte à ses boutons : on la règle elle,
+  // sinon le nom de l'utilisateur reste gris foncé sur bleu (contraste 2,66 relevé par axe).
+  --mat-toolbar-container-background-color: var(--mat-sys-primary);
+  --mat-toolbar-container-text-color: var(--mat-sys-on-primary);
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
-  --mat-icon-button-icon-color: var(--mat-sys-on-primary);
-  --mat-button-text-label-text-color: var(--mat-sys-on-primary);
 }
 
 .brand {
@@ -60,9 +62,16 @@
 }
 
 @media (max-width: 767.98px) {
+  // Masqués à l'écran mais lus par les lecteurs d'écran : sinon le lien d'accueil et
+  // le menu utilisateur n'ont plus de nom accessible (axe : link-name, button-name).
   .brand span,
   .user-name {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .content {

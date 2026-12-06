@@ -74,11 +74,14 @@ export class Shell {
   });
   protected readonly navItems = computed(() => navigationFor(this.session.role()));
 
+  private readonly breakpoints = inject(BreakpointObserver);
+  /**
+   * Valeur initiale lue immédiatement : sans elle, le téléphone afficherait d'abord
+   * le menu fixe de 264 px puis le replierait (débordement horizontal visible, F02).
+   */
   protected readonly isHandset = toSignal(
-    inject(BreakpointObserver)
-      .observe(HANDSET_QUERY)
-      .pipe(map((state) => state.matches)),
-    { initialValue: false },
+    this.breakpoints.observe(HANDSET_QUERY).pipe(map((state) => state.matches)),
+    { initialValue: this.breakpoints.isMatched(HANDSET_QUERY) },
   );
 
   constructor() {

@@ -81,3 +81,11 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Icônes : tant que la police n'est pas chargée, le nom de l'icône (« notifications_unread »)
+ * s'affiche en texte et élargit la page sur téléphone (F02). On le contient dans la boîte de l'icône.
+ */
+mat-icon.mat-icon {
+  overflow: hidden;
+}
