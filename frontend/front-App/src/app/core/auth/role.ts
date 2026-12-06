@@ -1,4 +1,6 @@
-/** Rôles du contrat d'API (docs/api/openapi.yaml, schéma `Role`). */
+import type { Role as ContractRole } from '../api/api-models';
+
+/** Rôles du contrat d'API, dans l'ordre d'affichage. */
 export const ROLES = [
   'STUDENT',
   'INSCRIPTION_AGENT',
@@ -8,6 +10,17 @@ export const ROLES = [
 ] as const;
 
 export type Role = (typeof ROLES)[number];
+
+/**
+ * Garde-fou de compilation : si le contrat ajoute, retire ou renomme un rôle,
+ * le build échoue ici tant que ROLES n'est pas mis à jour.
+ */
+const rolesMatchContract: [ContractRole] extends [Role]
+  ? [Role] extends [ContractRole]
+    ? true
+    : never
+  : never = true;
+void rolesMatchContract;
 
 export const ROLE_LABELS: Record<Role, string> = {
   STUDENT: 'Étudiant',

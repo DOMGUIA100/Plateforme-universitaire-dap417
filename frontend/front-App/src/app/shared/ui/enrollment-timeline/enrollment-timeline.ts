@@ -1,14 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
-/** États d'une demande d'inscription (schéma `EnrollmentStatus`). */
-export type EnrollmentStatus =
-  | 'SOUMIS'
-  | 'EN_COURS_VERIFICATION'
-  | 'INCOMPLET'
-  | 'A_VERIFIER'
-  | 'VALIDE'
-  | 'REJETE';
+import type { EnrollmentStatus } from '../../../core/api/api-models';
+
+export type { EnrollmentStatus };
 
 export type StepState = 'done' | 'current' | 'attention' | 'success' | 'failure' | 'upcoming';
 

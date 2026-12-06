@@ -1,34 +1,21 @@
 /**
- * Types transverses du contrat d'API (docs/api/openapi.yaml).
- * Les types complets de chaque ressource seront générés par `npm run types` (openapi-typescript).
+ * Types du contrat d'API, issus de `api-types.ts`, lui-même généré depuis docs/api/openapi.yaml.
+ * Ne jamais modifier api-types.ts à la main : `cd docs/api && npm run types`.
  */
+import type { components } from './api-types';
 
-/** Schéma `PageMetadata` : pagination Spring Data (mode VIA_DTO). */
-export interface PageMetadata {
-  size: number;
-  /** Numéro de page, à partir de 0. */
-  number: number;
-  totalElements: number;
-  totalPages: number;
-}
+/** Tous les schémas du contrat : `Schemas['Payment']`, `Schemas['Enrollment']`… */
+export type Schemas = components['schemas'];
 
-/** Réponse paginée : `{ content, page }`. */
+export type PageMetadata = Schemas['PageMetadata'];
+export type Problem = Schemas['Problem'];
+export type Role = Schemas['Role'];
+export type EnrollmentStatus = Schemas['EnrollmentStatus'];
+
+/** Réponse paginée générique : `{ content, page }` (mode VIA_DTO de Spring Data). */
 export interface Page<T> {
   content: T[];
   page: PageMetadata;
-}
-
-/** Schéma `Problem` : format d'erreur unique (RFC 9457, exigence N4). */
-export interface Problem {
-  type?: string;
-  /** Code stable en majuscules, par exemple `ENROLLMENT_INCOMPLETE`. */
-  title: string;
-  status: number;
-  /** Message en français, affichable tel quel. */
-  detail: string;
-  path: string;
-  correlationId: string;
-  errors: { field: string; message: string }[];
 }
 
 export function isProblem(value: unknown): value is Problem {
