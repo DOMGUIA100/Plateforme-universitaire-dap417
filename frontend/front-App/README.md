@@ -1,59 +1,51 @@
-# FrontApp
+# Interface Web — Plateforme universitaire (Angular 21)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.2.
+Responsable du socle d'interface : M4. Chaque membre ajoute ses écrans dans son espace (`features/`).
 
-## Development server
+## Lancer
 
-To start a local development server, run:
-
-```bash
-ng serve
+```powershell
+npm install
+npm start               # interface sur http://localhost:4200, API simulée (Prism, port 4010)
+npm run start:gateway   # interface branchée sur la vraie Gateway (port 8080)
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Le serveur simulé se lance à part, depuis `docs/api` : `npm run mock` (voir `docs/api/README.md`).
 
-## Code scaffolding
+En développement, la page `/connexion` propose un profil de démonstration par rôle. Elle sera remplacée par la vraie connexion de M1.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Vérifier
 
-```bash
-ng generate component component-name
+```powershell
+npm run test:ci   # tests unitaires (Vitest)
+npm run build     # build de production (budgets de taille vérifiés)
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Organisation
 
-```bash
-ng generate --help
+```
+src/app/
+  core/auth/        session, rôles, gardes, intercepteur (M1 y branche la vraie connexion)
+  core/layout/      shell responsive, menu par rôle, titre des pages (M4)
+  shared/ui/        composants réutilisables (M4) : écran provisoire, page d'état…
+  features/
+    auth/           connexion (M1)
+    student/        espace étudiant (M2, M3, M4)
+    agent/          espaces des agents (M2, M3)
+    admin/          administration (M4)
 ```
 
-## Building
+## Ajouter un écran
 
-To build the project run:
+1. Créer le composant dans l'espace concerné, par exemple `features/student/dossier/dossier.ts`.
+2. Dans le fichier `*.routes.ts` de l'espace, remplacer le `placeholderRoute(...)` correspondant par :
+   `{ path: 'dossier', title: 'Mon dossier', loadComponent: () => import('./dossier/dossier').then((m) => m.Dossier) }`.
+3. Garder le même chemin et les mêmes rôles : `navigation.spec.ts` échoue si le menu et les gardes ne correspondent plus.
 
-```bash
-ng build
-```
+## Règles d'interface (cahier §11.2)
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- **4 états** sur chaque écran qui appelle l'API : chargement, données, vide, erreur avec « Réessayer ». Le composant partagé arrive à l'étape 3.
+- **Responsive dès 360 px** : menu latéral à partir de 768 px, tiroir en dessous.
+- **Accessibilité** : `lang="fr"`, lien d'évitement, titre de page à chaque navigation, focus visible, icônes décoratives en `aria-hidden`.
+- **Sélecteurs de test** : ajouter `data-testid` aux éléments que les tests E2E (Playwright) devront manipuler.
+- Couleurs et typographie : jetons Material 3 (`var(--mat-sys-…)`), jamais de couleur en dur.
