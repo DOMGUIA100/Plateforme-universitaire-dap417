@@ -4,6 +4,9 @@ extends:
 apis:
   plateforme:
     root: openapi.yaml
+    # Types TypeScript du front, générés par `npm run types` (openapi-typescript).
+    x-openapi-ts:
+      output: ../../frontend/front-App/src/app/core/api/api-types.ts
 
 rules:
   # Les routes internes et le callback n'utilisent pas le JWT : c'est voulu.
@@ -12,3 +15,5 @@ rules:
   operation-4xx-response: error
   no-invalid-media-type-examples: error
   no-unused-components: warn
+  # Les serveurs du contrat sont volontairement locaux (développement, démonstration, Prism).
+  no-server-example.com: off

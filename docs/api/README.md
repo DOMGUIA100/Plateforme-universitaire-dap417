@@ -51,6 +51,15 @@ Prefer: code=503
 
 Ce mécanisme sert à développer et tester les **4 états** de chaque écran (chargement, données, vide, erreur) et les scénarios d'échec, sans attendre que les services tournent.
 
+- Toutes les routes publiques documentent une **503** : c'est ce que renvoie la Gateway quand le service en aval est arrêté (exigence N6, test R01). `Prefer: code=503` fonctionne donc partout.
+- Quand une opération a plusieurs réponses 2xx, Prism renvoie la plus petite. `POST /api/payments` répond ainsi **200** (rejeu) par défaut : envoyer `Prefer: code=201` pour simuler une création.
+- Un code non documenté pour l'opération donne 404 : c'est le signe qu'il manque au contrat.
+
+## Vérifications
+
+- `npm run lint` est la référence : 0 erreur exigée avant toute PR. Les exceptions sont listées et justifiées dans `.redocly.lint-ignore.yaml`.
+- `npm run types` régénère `api-types.ts`. Le front s'appuie dessus (`core/api/api-models.ts`) : si le contrat change un rôle, le build du front échoue tant que le code n'est pas aligné.
+
 ## Faire évoluer le contrat
 
 1. Modifier `openapi.yaml` sur une branche, avec un exemple pour chaque nouvelle réponse JSON.

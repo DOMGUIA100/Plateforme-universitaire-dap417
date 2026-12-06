@@ -89,6 +89,7 @@ paths:
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/auth/login:
     post:
@@ -123,6 +124,7 @@ paths:
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/auth/me:
     get:
@@ -144,6 +146,7 @@ paths:
                 enabled: true
                 createdAt: '2026-09-01T08:15:00Z'
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/auth/users:
     get:
@@ -179,6 +182,7 @@ paths:
                 page: { size: 20, number: 0, totalElements: 2, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/auth/users/{userId}/role:
     patch:
@@ -207,6 +211,7 @@ paths:
   # =====================================================================
   # Students — M2 (student-service, 8082)
   # =====================================================================
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/students/profile:
     post:
       tags: [Students]
@@ -218,7 +223,7 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ProfileRequest' }
-            example: { firstName: Amina, lastName: MANGA, birthDate: '2004-03-12', phone: '+237 6 90 00 00 00', address: Bonamoussadi, Douala }
+            example: { firstName: Amina, lastName: MANGA, birthDate: '2004-03-12', phone: '+237 6 90 00 00 00', address: 'Bonamoussadi, Douala' }
       responses:
         '201':
           description: Profil créé.
@@ -235,7 +240,7 @@ paths:
                 email: amina.manga@univ.test
                 birthDate: '2004-03-12'
                 phone: '+237 6 90 00 00 00'
-                address: Bonamoussadi, Douala
+                address: 'Bonamoussadi, Douala'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409':
@@ -252,6 +257,7 @@ paths:
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/me:
     get:
@@ -279,6 +285,7 @@ paths:
                 path: /api/students/me
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/{userId}:
     get:
@@ -297,6 +304,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/me/documents:
     post:
@@ -339,6 +347,7 @@ paths:
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/{userId}/documents:
     get:
@@ -379,6 +388,7 @@ paths:
                 - *documentPendingExample
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/documents/{documentId}/download:
     get:
@@ -404,6 +414,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/documents/{documentId}/review:
     patch:
@@ -446,6 +457,7 @@ paths:
                 errors:
                   - field: reason
                     message: Le motif est obligatoire.
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/internal/{userId}/dossier-summary:
     get:
@@ -497,6 +509,8 @@ paths:
               example:
                 - { id: 11111111-1111-4111-8111-111111111111, code: M1-INFO, title: Master 1 Informatique, academicYear: '2026-2027', tuitionFee: 50000 }
                 - { id: 22222222-2222-4222-8222-222222222222, code: L3-MATH, title: Licence 3 Mathématiques, academicYear: '2026-2027', tuitionFee: 50001 }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/enrollments:
     post:
@@ -575,6 +589,7 @@ paths:
                 page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/enrollments/my:
     get:
@@ -594,6 +609,7 @@ paths:
                 content: [*enrollmentExample]
                 page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/enrollments/{id}:
     get:
@@ -612,6 +628,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/enrollments/{id}/history:
     get:
@@ -648,6 +665,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/enrollments/{id}/take:
     patch:
@@ -667,6 +685,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/enrollments/{id}/decide:
     patch:
@@ -862,6 +881,7 @@ paths:
                 page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/payments/my:
     get:
@@ -891,6 +911,7 @@ paths:
                     updatedAt: '2026-12-04T14:00:01Z'
                 page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/payments/{id}:
     get:
@@ -909,6 +930,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/payments/{id}/offline-confirmation:
     patch:
@@ -933,6 +955,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/payments/alerts:
     get:
@@ -965,6 +988,7 @@ paths:
                 page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/payments/callback:
     post:
@@ -1099,6 +1123,7 @@ paths:
                   status: VALIDE
                   publishedAt: '2027-02-10T09:00:00Z'
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/results/student/{userId}:
     get:
@@ -1120,6 +1145,7 @@ paths:
               example: [*resultExample]
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/results:
     post:
@@ -1155,6 +1181,7 @@ paths:
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/results/import:
     post:
@@ -1193,6 +1220,7 @@ paths:
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/results/publication:
     patch:
@@ -1220,6 +1248,7 @@ paths:
   # =====================================================================
   # Notifications — M1 (notification-service, 8086)
   # =====================================================================
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/notifications/my:
     get:
       tags: [Notifications]
@@ -1255,6 +1284,7 @@ paths:
                     readAt: '2026-12-04T15:10:00Z'
                 page: { size: 20, number: 0, totalElements: 2, totalPages: 1 }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/notifications/my/unread-count:
     get:
@@ -1273,6 +1303,7 @@ paths:
                   count: { type: integer, minimum: 0 }
               example: { count: 2 }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/notifications/{id}/read:
     patch:
@@ -1291,6 +1322,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/notifications/internal:
     post:
@@ -1351,6 +1383,7 @@ paths:
                   - { name: notification-service, label: Notifications, status: UP, latencyMs: 9 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
 components:
   securitySchemes:
@@ -1431,11 +1464,6 @@ components:
       in: query
       required: false
       schema: { $ref: '#/components/schemas/Semester' }
-
-  headers:
-    X-Correlation-Id:
-      description: Identifiant de corrélation de la requête (journaux de tous les services).
-      schema: { type: string, format: uuid }
 
   responses:
     BadRequest:
@@ -1544,6 +1572,23 @@ components:
             errors:
               - field: academicYear
                 message: 'Format attendu : AAAA-AAAA'
+    TooManyRequests:
+      description: Limite de débit de la Gateway dépassée (route publique). Réessayer après le délai indiqué.
+      headers:
+        Retry-After:
+          description: Délai en secondes avant de réessayer.
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: TOO_MANY_REQUESTS
+            status: 429
+            detail: Trop de demandes en peu de temps. Patientez quelques secondes puis réessayez.
+            path: /api/formations
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
     ServiceUnavailable:
       description: Service partenaire indisponible ou délai de 3 s dépassé. Aucune donnée n'a été modifiée.
       content:
