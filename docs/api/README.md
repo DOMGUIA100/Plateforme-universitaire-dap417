@@ -4,10 +4,10 @@ Le contrat [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1) décrit les 41 opératio
 
 | Service | Responsable | Opérations |
 |---|---|---|
-| Auth (8081) | M1 | 6 |
+| Auth (8081) | M1 | 5 |
 | Students (8082) | M2 | 8 |
-| Enrollments (8083) | M2 | 10 |
-| Payments (8084) | M3 | 10 |
+| Enrollments (8083) | M2 | 9 |
+| Payments (8084) | M3 | 9 |
 | Results (8085) | M3 | 5 |
 | Notifications (8086) | M1 | 4 |
 | Gateway — supervision (8080) | M1 | 1 |
