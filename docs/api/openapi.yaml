@@ -1,0 +1,516 @@
+openapi: 3.1.0
+info:
+  title: Plateforme universitaire intégrée — API consolidée
+  version: 0.1.0
+  summary: Contrat unique des 6 services et de la Gateway (DAP 417).
+  description: |
+    Contrat de référence consolidé par M4. Règles communes : voir `docs/api/CONVENTIONS.md`.
+
+    - Toutes les routes publiques passent par la Gateway (`/api/**`).
+    - Les routes contenant `/internal/` sont réservées aux appels entre services :
+      la Gateway les refuse (403) et elles exigent `X-Internal-Service-Token`.
+    - Erreurs : `application/problem+json` (schéma `Problem`).
+    - Listes paginées : `page` (0..n) et `size` (20 par défaut).
+
+    Avec le serveur simulé (Prism), l'en-tête `Prefer: code=503` force une réponse
+    d'erreur documentée : utile pour développer les 4 états de l'interface.
+  contact:
+    name: Équipe DAP 417 — M4
+  license:
+    name: Usage pédagogique
+    identifier: CC-BY-4.0
+servers:
+  - url: http://localhost:8080
+    description: Gateway (développement)
+  - url: https://localhost
+    description: Nginx HTTPS (démonstration)
+  - url: http://localhost:4010
+    description: Serveur simulé Prism (npm run mock)
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Comptes, connexion, rôles (M1 — auth-service, port 8081).
+  - name: Students
+    description: Profil étudiant et pièces justificatives (M2 — student-service, port 8082).
+  - name: Enrollments
+    description: Formations, demandes d'inscription, décisions (M2 — enrollment-service, port 8083, orchestrateur).
+  - name: Payments
+    description: Paiements idempotents, callback de l'opérateur, alertes (M3 — payment-service, port 8084).
+  - name: Results
+    description: Saisie, publication et consultation des notes (M3 — result-service, port 8085).
+  - name: Notifications
+    description: Notifications de l'étudiant (M1 — notification-service, port 8086).
+  - name: Admin
+    description: Supervision exposée par la Gateway (M1 — api-gateway, port 8080).
+  - name: Internal
+    description: Appels entre services uniquement. Jamais exposés par la Gateway.
+
+paths:
+  # =====================================================================
+  # Auth — M1 (auth-service, 8081)
+  # =====================================================================
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Créer un compte étudiant (BF1)
+      description: Le compte créé a toujours le rôle `STUDENT`. Les autres rôles sont attribués par un administrateur.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            example: { email: amina.manga@univ.test, password: 'Motdepasse2026!', firstName: Amina, lastName: MANGA }
+      responses:
+        '201':
+          description: Compte créé, utilisateur connecté.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+              example: &authExample
+                accessToken: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI1YjFlOGM2Mi0zZjRhLTRkMmItOWMxZS03YTZiNWM0ZDNlMmYiLCJlbWFpbCI6ImFtaW5hLm1hbmdhQHVuaXYudGVzdCIsInJvbGUiOiJTVFVERU5UIn0.signature
+                tokenType: Bearer
+                expiresIn: 900
+                role: STUDENT
+                userId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+        '409':
+          description: Adresse e-mail déjà utilisée.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: EMAIL_ALREADY_USED
+                status: 409
+                detail: Un compte existe déjà avec cette adresse e-mail.
+                path: /api/auth/register
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Se connecter (BF1)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example: { email: amina.manga@univ.test, password: 'Motdepasse2026!' }
+      responses:
+        '200':
+          description: Connexion réussie.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+              example: *authExample
+        '401':
+          description: Identifiants incorrects (message volontairement générique).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: BAD_CREDENTIALS
+                status: 401
+                detail: Adresse e-mail ou mot de passe incorrect.
+                path: /api/auth/login
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Utilisateur connecté (ajout au cahier, pour l'en-tête de l'interface)
+      responses:
+        '200':
+          description: Utilisateur connecté.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+              example: &userExample
+                id: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+                email: amina.manga@univ.test
+                firstName: Amina
+                lastName: MANGA
+                role: STUDENT
+                enabled: true
+                createdAt: '2026-09-01T08:15:00Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/auth/users:
+    get:
+      tags: [Auth]
+      operationId: listUsers
+      summary: Lister les comptes (BF13) — ADMIN
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/Role' }
+        - name: q
+          in: query
+          description: Recherche sur l'e-mail, le nom ou le prénom.
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Page de comptes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserPage' }
+              example:
+                content:
+                  - *userExample
+                  - id: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87
+                    email: agent.inscriptions@univ.test
+                    firstName: Paul
+                    lastName: NDONGO
+                    role: INSCRIPTION_AGENT
+                    enabled: true
+                    createdAt: '2026-08-20T10:00:00Z'
+                page: { size: 20, number: 0, totalElements: 2, totalPages: 1 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/auth/users/{userId}/role:
+    patch:
+      tags: [Auth]
+      operationId: changeUserRole
+      summary: Changer le rôle d'un compte (BF13) — ADMIN, tracé (RG5)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleChangeRequest' }
+            example: { role: FINANCE_AGENT }
+      responses:
+        '200':
+          description: Rôle modifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Jeton émis par `POST /api/auth/login`. Claims : `sub` (UUID utilisateur), `email`,
+        `role` (`STUDENT`, `INSCRIPTION_AGENT`, `FINANCE_AGENT`, `ACADEMIC_AGENT`, `ADMIN`). Durée : 15 min.
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Service-Token
+      description: Secret partagé entre services pour les routes `/internal/`.
+    callbackSignature:
+      type: apiKey
+      in: header
+      name: X-Signature
+      description: |
+        `hex(HMAC-SHA256(secret, X-Timestamp + "." + corps brut))`. Refus si invalide
+        ou si `X-Timestamp` a plus de 5 minutes.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Numéro de page, à partir de 0.
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      description: Taille de page.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Identifiant de corrélation. Généré par la Gateway s'il est absent.
+      schema: { type: string, format: uuid }
+    UserIdPath:
+      name: userId
+      in: path
+      required: true
+      description: UUID de l'utilisateur (claim `sub` du JWT).
+      schema: { type: string, format: uuid }
+    EnrollmentIdPath:
+      name: id
+      in: path
+      required: true
+      description: UUID de la demande d'inscription.
+      schema: { type: string, format: uuid }
+    PaymentIdPath:
+      name: id
+      in: path
+      required: true
+      description: UUID du paiement.
+      schema: { type: string, format: uuid }
+    DocumentIdPath:
+      name: documentId
+      in: path
+      required: true
+      description: UUID de la pièce justificative.
+      schema: { type: string, format: uuid }
+    NotificationIdPath:
+      name: id
+      in: path
+      required: true
+      description: UUID de la notification.
+      schema: { type: string, format: uuid }
+    AcademicYearQuery:
+      name: academicYear
+      in: query
+      required: false
+      schema: { $ref: '#/components/schemas/AcademicYear' }
+    SemesterQuery:
+      name: semester
+      in: query
+      required: false
+      schema: { $ref: '#/components/schemas/Semester' }
+
+  headers:
+    X-Correlation-Id:
+      description: Identifiant de corrélation de la requête (journaux de tous les services).
+      schema: { type: string, format: uuid }
+
+  responses:
+    BadRequest:
+      description: Requête illisible (JSON mal formé, UUID invalide…).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: INVALID_REQUEST
+            status: 400
+            detail: Le format ou la valeur d'un champ est invalide.
+            path: /api/enrollments
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    Unauthorized:
+      description: JWT absent, expiré ou falsifié.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: UNAUTHORIZED
+            status: 401
+            detail: Votre session a expiré. Veuillez vous reconnecter.
+            path: /api/enrollments/my
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    Forbidden:
+      description: Rôle insuffisant ou ressource appartenant à un autre utilisateur (RG3).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: FORBIDDEN
+            status: 403
+            detail: Vous n'avez pas accès à cette ressource.
+            path: /api/students/2b6f0a52-0c1d-4e8f-9a7b-3c4d5e6f7a8b
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    NotFound:
+      description: Ressource inconnue.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: NOT_FOUND
+            status: 404
+            detail: La ressource demandée est introuvable.
+            path: /api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    Conflict:
+      description: Conflit d'état (doublon RG6, état final, paiement non confirmé RG1).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: STATE_CONFLICT
+            status: 409
+            detail: Ce dossier a déjà reçu une décision définitive.
+            path: /api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f/decide
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    PayloadTooLarge:
+      description: Fichier supérieur à 5 Mo.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: FILE_TOO_LARGE
+            status: 413
+            detail: Le fichier dépasse la taille maximale de 5 Mo.
+            path: /api/students/me/documents
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    UnsupportedMediaType:
+      description: Type de fichier refusé (PDF, JPEG, PNG uniquement).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: UNSUPPORTED_FILE_TYPE
+            status: 415
+            detail: Seuls les fichiers PDF, JPEG et PNG sont acceptés.
+            path: /api/students/me/documents
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+    Unprocessable:
+      description: Champs invalides ou règle métier non respectée.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: VALIDATION_ERROR
+            status: 422
+            detail: Certains champs sont invalides.
+            path: /api/enrollments
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors:
+              - field: academicYear
+                message: 'Format attendu : AAAA-AAAA'
+    ServiceUnavailable:
+      description: Service partenaire indisponible ou délai de 3 s dépassé. Aucune donnée n'a été modifiée.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: about:blank
+            title: SERVICE_UNAVAILABLE
+            status: 503
+            detail: Service momentanément indisponible, votre dossier n'a pas été modifié.
+            path: /api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f/decide
+            correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+            errors: []
+
+  schemas:
+    # ---------- Transverses ----------
+    Problem:
+      type: object
+      description: Format d'erreur unique (RFC 9457, exigence N4).
+      required: [title, status, detail, path, correlationId, errors]
+      properties:
+        type: { type: string, default: about:blank }
+        title:
+          type: string
+          description: Code stable en majuscules, utilisé par l'interface.
+          examples: [ENROLLMENT_INCOMPLETE]
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail:
+          type: string
+          description: Message lisible en français, affichable tel quel.
+        path: { type: string }
+        correlationId: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    PageMetadata:
+      type: object
+      required: [size, number, totalElements, totalPages]
+      properties:
+        size: { type: integer, examples: [20] }
+        number: { type: integer, description: Numéro de page (à partir de 0). }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    AcademicYear:
+      type: string
+      pattern: '^20[0-9]{2}-20[0-9]{2}$'
+      examples: ['2026-2027']
+    Semester:
+      type: string
+      enum: [S1, S2]
+    Role:
+      type: string
+      enum: [STUDENT, INSCRIPTION_AGENT, FINANCE_AGENT, ACADEMIC_AGENT, ADMIN]
+    AmountXaf:
+      type: integer
+      minimum: 1
+      description: Montant entier en FCFA (XAF).
+      examples: [50000]
+
+    # ---------- Auth ----------
+    RegisterRequest:
+      type: object
+      required: [email, password, firstName, lastName]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+          description: 8 caractères minimum (limite BCrypt de 72 octets).
+        firstName: { type: string, maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, writeOnly: true }
+    AuthResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn, role, userId]
+      properties:
+        accessToken: { type: string }
+        tokenType: { type: string, const: Bearer }
+        expiresIn: { type: integer, description: Durée de validité en secondes., examples: [900] }
+        role: { $ref: '#/components/schemas/Role' }
+        userId: { type: string, format: uuid }
+    User:
+      type: object
+      required: [id, email, firstName, lastName, role, enabled, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        firstName: { type: string }
+        lastName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        enabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    UserPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/User' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    RoleChangeRequest:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
