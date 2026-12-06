@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --proxy-config proxy.mock.json",
+    "start:gateway": "ng serve --proxy-config proxy.gateway.json",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:ci": "ng test --watch=false"
   },
   "prettier": {
     "printWidth": 100,
@@ -32,6 +34,7 @@
     "@angular/material": "~21.2.0",
     "@angular/platform-browser": "^21.1.0",
     "@angular/router": "^21.1.0",
+    "material-symbols": "0.50.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

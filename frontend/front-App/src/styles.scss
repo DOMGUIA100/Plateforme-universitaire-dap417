@@ -1,1 +1,77 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+
+// Les icônes (paquet material-symbols, hébergé localement) sont chargées par angular.json.
+
+// Thème Material 3 : bleu « institutionnel », contrastes AA vérifiés par Material
+// pour les paires couleur / « on-couleur » (exigence N9).
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$orange-palette,
+        theme-type: light,
+      ),
+      typography: (
+        plain-family: 'Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+        brand-family: 'Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+// Focus clavier toujours visible (N9).
+:focus-visible {
+  outline: 3px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// Lien d'évitement : invisible jusqu'à ce qu'il reçoive le focus clavier.
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 8px;
+  z-index: 1000;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  text-decoration: none;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+// Texte réservé aux lecteurs d'écran.
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

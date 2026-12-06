@@ -1,0 +1,92 @@
+<a class="skip-link" href="#contenu" (click)="skipToContent($event)">Aller au contenu</a>
+
+<mat-toolbar class="topbar" role="banner">
+  @if (isHandset()) {
+    <button
+      mat-icon-button
+      type="button"
+      (click)="drawer.toggle()"
+      [attr.aria-expanded]="drawer.opened"
+      aria-controls="menu-principal"
+      aria-label="Ouvrir le menu"
+      data-testid="menu-toggle"
+    >
+      <mat-icon>menu</mat-icon>
+    </button>
+  }
+  <a class="brand" routerLink="/">
+    <mat-icon aria-hidden="true">account_balance</mat-icon>
+    <span>{{ appName }}</span>
+  </a>
+
+  <span class="spacer"></span>
+
+  @if (isStudent()) {
+    <a
+      mat-icon-button
+      routerLink="/etudiant/notifications"
+      aria-label="Notifications"
+      data-testid="notifications-link"
+    >
+      <mat-icon>notifications</mat-icon>
+    </a>
+  }
+
+  <button
+    mat-button
+    type="button"
+    class="user-button"
+    [matMenuTriggerFor]="userMenu"
+    data-testid="user-menu"
+  >
+    <mat-icon>account_circle</mat-icon>
+    <span class="user-name">{{ displayName() }}</span>
+    <mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+  </button>
+  <mat-menu #userMenu="matMenu" xPosition="before">
+    <div class="menu-identity" aria-hidden="true">
+      <strong>{{ displayName() }}</strong>
+      <span>{{ roleLabel() }}</span>
+    </div>
+    <button mat-menu-item type="button" (click)="logout()" data-testid="logout">
+      <mat-icon>logout</mat-icon>
+      <span>Se déconnecter</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<mat-sidenav-container class="container">
+  <mat-sidenav
+    #drawer
+    id="menu-principal"
+    class="sidenav"
+    [mode]="isHandset() ? 'over' : 'side'"
+    [opened]="!isHandset()"
+  >
+    <nav aria-label="Navigation principale">
+      <p class="role-label">{{ roleLabel() }}</p>
+      <mat-nav-list>
+        @for (item of navItems(); track item.path) {
+          <a
+            mat-list-item
+            [routerLink]="item.path"
+            routerLinkActive
+            #link="routerLinkActive"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            [activated]="link.isActive"
+          >
+            <mat-icon matListItemIcon aria-hidden="true">{{ item.icon }}</mat-icon>
+            <span matListItemTitle>{{ item.label }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <main id="contenu" #main tabindex="-1" class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

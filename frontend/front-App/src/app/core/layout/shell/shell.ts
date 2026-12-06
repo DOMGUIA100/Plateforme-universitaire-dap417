@@ -1,0 +1,79 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+
+import { ROLE_LABELS } from '../../auth/role';
+import { SessionService } from '../../auth/session.service';
+import { APP_NAME } from '../page-title.strategy';
+import { navigationFor } from '../navigation';
+
+/** Sous 768 px : menu compact (tiroir) ; au-delà : menu latéral fixe (cahier §11.2). */
+export const HANDSET_QUERY = '(max-width: 767.98px)';
+
+@Component({
+  selector: 'app-shell',
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatToolbarModule,
+    MatSidenavModule,
+    MatListModule,
+    MatIconModule,
+    MatButtonModule,
+    MatMenuModule,
+  ],
+  templateUrl: './shell.html',
+  styleUrl: './shell.scss',
+})
+export class Shell {
+  private readonly router = inject(Router);
+  private readonly session = inject(SessionService);
+
+  private readonly drawer = viewChild.required<MatSidenav>('drawer');
+  private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+
+  protected readonly appName = APP_NAME;
+  protected readonly displayName = this.session.displayName;
+  protected readonly roleLabel = computed(() => {
+    const role = this.session.role();
+    return role ? ROLE_LABELS[role] : '';
+  });
+  protected readonly isStudent = computed(() => this.session.role() === 'STUDENT');
+  protected readonly navItems = computed(() => navigationFor(this.session.role()));
+
+  protected readonly isHandset = toSignal(
+    inject(BreakpointObserver)
+      .observe(HANDSET_QUERY)
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+
+  constructor() {
+    // Sur téléphone, le tiroir se referme après chaque navigation.
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      if (this.isHandset()) {
+        void this.drawer().close();
+      }
+    });
+  }
+
+  /** Lien d'évitement : place le focus clavier sur le contenu principal. */
+  protected skipToContent(event: Event): void {
+    event.preventDefault();
+    this.main().nativeElement.focus();
+  }
+
+  protected logout(): void {
+    this.session.end();
+    void this.router.navigateByUrl('/connexion');
+  }
+}
