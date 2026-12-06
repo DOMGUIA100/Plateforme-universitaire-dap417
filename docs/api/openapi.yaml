@@ -204,6 +204,566 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  # =====================================================================
+  # Students — M2 (student-service, 8082)
+  # =====================================================================
+  /api/students/profile:
+    post:
+      tags: [Students]
+      operationId: createProfile
+      summary: Créer son profil étudiant (BF2) — STUDENT
+      description: Le matricule est généré par le serveur. L'e-mail est repris du JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProfileRequest' }
+            example: { firstName: Amina, lastName: MANGA, birthDate: '2004-03-12', phone: '+237 6 90 00 00 00', address: Bonamoussadi, Douala }
+      responses:
+        '201':
+          description: Profil créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+              example: &studentExample
+                id: 3a9d7c5e-1b2f-4e6d-8c0a-9b8a7f6e5d4c
+                userId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+                matricule: ETU-2026-AB12C345
+                firstName: Amina
+                lastName: MANGA
+                fullName: Amina MANGA
+                email: amina.manga@univ.test
+                birthDate: '2004-03-12'
+                phone: '+237 6 90 00 00 00'
+                address: Bonamoussadi, Douala
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Un profil existe déjà pour ce compte.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: PROFILE_ALREADY_EXISTS
+                status: 409
+                detail: Votre profil étudiant existe déjà.
+                path: /api/students/profile
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/students/me:
+    get:
+      tags: [Students]
+      operationId: getMyProfile
+      summary: Consulter son profil (BF2) — STUDENT
+      responses:
+        '200':
+          description: Profil de l'étudiant connecté.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+              example: *studentExample
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Profil pas encore créé (l'interface propose alors de le créer).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: PROFILE_NOT_FOUND
+                status: 404
+                detail: Vous n'avez pas encore créé votre profil étudiant.
+                path: /api/students/me
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+
+  /api/students/{userId}:
+    get:
+      tags: [Students]
+      operationId: getStudentProfile
+      summary: Consulter un profil — propriétaire, INSCRIPTION_AGENT, ADMIN (RG3)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      responses:
+        '200':
+          description: Profil étudiant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+              example: *studentExample
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/students/me/documents:
+    post:
+      tags: [Students]
+      operationId: uploadDocument
+      summary: Déposer une pièce justificative (BF3) — STUDENT
+      description: PDF, JPEG ou PNG, 5 Mo au plus. Le fichier est stocké sous un nom UUID ; la pièce part en `EN_ATTENTE`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [docType, file]
+              properties:
+                docType: { $ref: '#/components/schemas/DocumentType' }
+                file: { type: string, format: binary }
+            encoding:
+              file:
+                contentType: application/pdf, image/jpeg, image/png
+      responses:
+        '201':
+          description: Pièce déposée, en attente de vérification.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+              example: &documentPendingExample
+                id: 8e7d6c5b-4a39-4281-9f0e-d1c2b3a49586
+                docType: PHOTO
+                originalFilename: photo-identite.jpg
+                mimeType: image/jpeg
+                sizeBytes: 245760
+                complianceStatus: EN_ATTENTE
+                rejectionReason: null
+                verifiedBy: null
+                verifiedAt: null
+                uploadedAt: '2026-12-01T09:12:00Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/students/{userId}/documents:
+    get:
+      tags: [Students]
+      operationId: listStudentDocuments
+      summary: Lister les pièces d'un étudiant — propriétaire, INSCRIPTION_AGENT, ADMIN (RG3)
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      responses:
+        '200':
+          description: Pièces de l'étudiant (liste vide possible).
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Document' }
+              example:
+                - id: 1f2e3d4c-5b6a-4798-8a9b-0c1d2e3f4a5b
+                  docType: RELEVE_NOTES
+                  originalFilename: releve-bac.pdf
+                  mimeType: application/pdf
+                  sizeBytes: 512000
+                  complianceStatus: CONFORME
+                  rejectionReason: null
+                  verifiedBy: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87
+                  verifiedAt: '2026-12-02T10:00:00Z'
+                  uploadedAt: '2026-12-01T09:05:00Z'
+                - id: 2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d
+                  docType: CNI
+                  originalFilename: cni.png
+                  mimeType: image/png
+                  sizeBytes: 1048576
+                  complianceStatus: NON_CONFORME
+                  rejectionReason: Photo illisible
+                  verifiedBy: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87
+                  verifiedAt: '2026-12-02T10:02:00Z'
+                  uploadedAt: '2026-12-01T09:08:00Z'
+                - *documentPendingExample
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/students/documents/{documentId}/download:
+    get:
+      tags: [Students]
+      operationId: downloadDocument
+      summary: Télécharger une pièce — propriétaire, INSCRIPTION_AGENT, ADMIN (RG3)
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdPath'
+      responses:
+        '200':
+          description: Contenu du fichier.
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename*=UTF-8''releve-bac.pdf
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/students/documents/{documentId}/review:
+    patch:
+      tags: [Students]
+      operationId: reviewDocument
+      summary: Vérifier la conformité d'une pièce (BF4) — INSCRIPTION_AGENT, ADMIN, tracé (RG5)
+      parameters:
+        - $ref: '#/components/parameters/DocumentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewRequest' }
+            examples:
+              conforme:
+                value: { status: CONFORME }
+              nonConforme:
+                value: { status: NON_CONFORME, reason: Photo illisible }
+      responses:
+        '200':
+          description: Décision enregistrée et auditée ; l'étudiant est notifié (RG7).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Motif obligatoire pour `NON_CONFORME`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: REASON_REQUIRED
+                status: 422
+                detail: Indiquez le motif de non-conformité.
+                path: /api/students/documents/2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d/review
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors:
+                  - field: reason
+                    message: Le motif est obligatoire.
+
+  /api/students/internal/{userId}/dossier-summary:
+    get:
+      tags: [Internal, Students]
+      operationId: internalGetDossierSummary
+      summary: Complétude du dossier (appelé par Inscriptions, timeout 3 s)
+      security:
+        - internalToken: []
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Résumé du dossier.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DossierSummary' }
+              example:
+                studentId: 3a9d7c5e-1b2f-4e6d-8c0a-9b8a7f6e5d4c
+                userId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+                matricule: ETU-2026-AB12C345
+                fullName: Amina MANGA
+                email: amina.manga@univ.test
+                missingDocs: [PHOTO]
+                allDocsCompliant: false
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # =====================================================================
+  # Enrollments — M2 (enrollment-service, 8083, orchestrateur)
+  # =====================================================================
+  /api/formations:
+    get:
+      tags: [Enrollments]
+      operationId: listFormations
+      summary: Formations ouvertes
+      description: |
+        Les frais de test pilotent l'opérateur de paiement simulé (cahier §7.4) :
+        50000 succès, 50001 refus, 50002 lenteur, 50003 panne, 50004 callback en double.
+      security: []
+      responses:
+        '200':
+          description: Formations actives.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Formation' }
+              example:
+                - { id: 11111111-1111-4111-8111-111111111111, code: M1-INFO, title: Master 1 Informatique, academicYear: '2026-2027', tuitionFee: 50000 }
+                - { id: 22222222-2222-4222-8222-222222222222, code: L3-MATH, title: Licence 3 Mathématiques, academicYear: '2026-2027', tuitionFee: 50001 }
+
+  /api/enrollments:
+    post:
+      tags: [Enrollments]
+      operationId: submitEnrollment
+      summary: Soumettre une inscription ou réinscription (BF5) — STUDENT
+      description: |
+        Inscriptions appelle Étudiants (`dossier-summary`, 3 s). Dossier complet → `SOUMIS` ;
+        sinon → `INCOMPLET`. Une seule demande active par étudiant et par année (RG6).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EnrollmentSubmitRequest' }
+            example: { formationId: 11111111-1111-4111-8111-111111111111, academicYear: '2026-2027', type: INSCRIPTION }
+      responses:
+        '201':
+          description: Demande créée (`SOUMIS` ou `INCOMPLET`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+              example: &enrollmentExample
+                id: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f
+                studentUserId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+                matricule: ETU-2026-AB12C345
+                formationId: 11111111-1111-4111-8111-111111111111
+                formationCode: M1-INFO
+                formationTitle: Master 1 Informatique
+                academicYear: '2026-2027'
+                type: INSCRIPTION
+                status: SOUMIS
+                paymentRef: null
+                rejectionReason: null
+                decidedBy: null
+                decidedAt: null
+                createdAt: '2026-12-03T08:00:00Z'
+                updatedAt: '2026-12-03T08:00:00Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Demande active déjà existante pour cette année (RG6).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: ACTIVE_ENROLLMENT_EXISTS
+                status: 409
+                detail: Vous avez déjà une demande en cours pour l'année 2026-2027.
+                path: /api/enrollments
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    get:
+      tags: [Enrollments]
+      operationId: listEnrollments
+      summary: File des demandes (BF7) — INSCRIPTION_AGENT, ADMIN
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/EnrollmentStatus' }
+        - name: academicYear
+          in: query
+          schema: { $ref: '#/components/schemas/AcademicYear' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page de demandes, plus anciennes en premier.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentPage' }
+              example:
+                content: [*enrollmentExample]
+                page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/enrollments/my:
+    get:
+      tags: [Enrollments]
+      operationId: listMyEnrollments
+      summary: Mes demandes (BF6) — STUDENT
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page des demandes de l'étudiant connecté (vide possible).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentPage' }
+              example:
+                content: [*enrollmentExample]
+                page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/enrollments/{id}:
+    get:
+      tags: [Enrollments]
+      operationId: getEnrollment
+      summary: Détail d'une demande — propriétaire, INSCRIPTION_AGENT, ADMIN (RG3)
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentIdPath'
+      responses:
+        '200':
+          description: Demande.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+              example: *enrollmentExample
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/enrollments/{id}/history:
+    get:
+      tags: [Enrollments]
+      operationId: getEnrollmentHistory
+      summary: Historique des changements d'état (BF6, RG5) — propriétaire, INSCRIPTION_AGENT, ADMIN
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentIdPath'
+      responses:
+        '200':
+          description: Transitions, de la plus ancienne à la plus récente.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/EnrollmentHistory' }
+              example:
+                - id: a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d
+                  enrollmentId: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f
+                  fromStatus: null
+                  toStatus: SOUMIS
+                  actorUserId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+                  comment: Demande soumise
+                  correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                  createdAt: '2026-12-03T08:00:00Z'
+                - id: b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e
+                  enrollmentId: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f
+                  fromStatus: SOUMIS
+                  toStatus: EN_COURS_VERIFICATION
+                  actorUserId: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87
+                  comment: Prise en charge par l'agent
+                  correlationId: 4e5f6a7b-8c9d-4e0f-a1b2-c3d4e5f6a7b8
+                  createdAt: '2026-12-04T09:30:00Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/enrollments/{id}/take:
+    patch:
+      tags: [Enrollments]
+      operationId: takeEnrollment
+      summary: Prendre en charge une demande — INSCRIPTION_AGENT, ADMIN
+      description: '`SOUMIS` → `EN_COURS_VERIFICATION`. Tracé (RG5), notifié (RG7).'
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentIdPath'
+      responses:
+        '200':
+          description: Demande prise en charge.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/enrollments/{id}/decide:
+    patch:
+      tags: [Enrollments]
+      operationId: decideEnrollment
+      summary: Valider ou rejeter une demande (BF7) — INSCRIPTION_AGENT, ADMIN
+      description: |
+        - `VALIDER` : Inscriptions interroge Paiements (3 s). Paiement `CONFIRME` → `VALIDE` (RG1).
+          Paiement absent ou non confirmé → 409. Paiements injoignable → 503, état inchangé ou `A_VERIFIER`.
+        - `REJETER` : motif obligatoire. Si un paiement est confirmé, Paiements reçoit un signalement (scénario 4).
+        - Dossier `INCOMPLET` → 422 (RG2). Dossier `VALIDE` ou `REJETE` → 409 (scénario 6).
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionRequest' }
+            examples:
+              valider:
+                value: { decision: VALIDER }
+              rejeter:
+                value: { decision: REJETER, reason: Pièce justificative non conforme. }
+      responses:
+        '200':
+          description: Décision enregistrée, tracée (RG5) et notifiée (RG7).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+              example:
+                id: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f
+                studentUserId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f
+                matricule: ETU-2026-AB12C345
+                formationId: 11111111-1111-4111-8111-111111111111
+                formationCode: M1-INFO
+                formationTitle: Master 1 Informatique
+                academicYear: '2026-2027'
+                type: INSCRIPTION
+                status: VALIDE
+                paymentRef: PAY-2026-00412
+                rejectionReason: null
+                decidedBy: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87
+                decidedAt: '2026-12-05T11:00:00Z'
+                createdAt: '2026-12-03T08:00:00Z'
+                updatedAt: '2026-12-05T11:00:00Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: État final (scénario 6) ou paiement non confirmé (RG1).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: PAYMENT_NOT_CONFIRMED
+                status: 409
+                detail: Impossible de valider ce dossier tant que le paiement n'est pas confirmé.
+                path: /api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f/decide
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+        '422':
+          description: Dossier incomplet (RG2) ou motif de rejet absent.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: ENROLLMENT_INCOMPLETE
+                status: 422
+                detail: Ce dossier est incomplet et ne peut pas être validé.
+                path: /api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f/decide
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/enrollments/{id}/resubmit:
+    post:
+      tags: [Enrollments]
+      operationId: resubmitEnrollment
+      summary: Soumettre à nouveau après régularisation — propriétaire
+      description: '`INCOMPLET` → `SOUMIS` si toutes les pièces sont conformes.'
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentIdPath'
+      responses:
+        '200':
+          description: Demande repassée à `SOUMIS`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Enrollment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -514,3 +1074,145 @@ components:
       required: [role]
       properties:
         role: { $ref: '#/components/schemas/Role' }
+
+    # ---------- Students ----------
+    ProfileRequest:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName: { type: string, maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+        birthDate: { type: string, format: date, description: Date passée. }
+        phone: { type: string, pattern: '^[+0-9() .-]{6,30}$' }
+        address: { type: string, maxLength: 500 }
+    Student:
+      type: object
+      required: [id, userId, matricule, firstName, lastName, fullName, email]
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        matricule: { type: string, examples: [ETU-2026-AB12C345] }
+        firstName: { type: string }
+        lastName: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        birthDate: { type: [string, 'null'], format: date }
+        phone: { type: [string, 'null'] }
+        address: { type: [string, 'null'] }
+    DocumentType:
+      type: string
+      enum: [CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO]
+    ComplianceStatus:
+      type: string
+      enum: [EN_ATTENTE, CONFORME, NON_CONFORME]
+    Document:
+      type: object
+      required: [id, docType, originalFilename, mimeType, sizeBytes, complianceStatus, uploadedAt]
+      properties:
+        id: { type: string, format: uuid }
+        docType: { $ref: '#/components/schemas/DocumentType' }
+        originalFilename: { type: string }
+        mimeType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+        sizeBytes: { type: integer, minimum: 1, maximum: 5242880 }
+        complianceStatus: { $ref: '#/components/schemas/ComplianceStatus' }
+        rejectionReason: { type: [string, 'null'] }
+        verifiedBy: { type: [string, 'null'], format: uuid }
+        verifiedAt: { type: [string, 'null'], format: date-time }
+        uploadedAt: { type: string, format: date-time }
+    ReviewRequest:
+      type: object
+      required: [status]
+      description: '`reason` est obligatoire quand `status` vaut `NON_CONFORME`.'
+      properties:
+        status: { type: string, enum: [CONFORME, NON_CONFORME] }
+        reason: { type: string, maxLength: 1000 }
+    DossierSummary:
+      type: object
+      required: [studentId, userId, matricule, fullName, email, missingDocs, allDocsCompliant]
+      properties:
+        studentId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        matricule: { type: string }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        missingDocs:
+          type: array
+          description: Pièces absentes ou non conformes.
+          items: { $ref: '#/components/schemas/DocumentType' }
+        allDocsCompliant: { type: boolean }
+
+    # ---------- Enrollments ----------
+    Formation:
+      type: object
+      required: [id, code, title, academicYear, tuitionFee]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        title: { type: string }
+        academicYear: { $ref: '#/components/schemas/AcademicYear' }
+        tuitionFee: { $ref: '#/components/schemas/AmountXaf' }
+    EnrollmentStatus:
+      type: string
+      description: |
+        `SOUMIS` → `EN_COURS_VERIFICATION` → `VALIDE` | `REJETE` (finals).
+        `INCOMPLET` : pièce manquante ou non conforme. `A_VERIFIER` : validation suspendue (Paiements indisponible).
+      enum: [SOUMIS, EN_COURS_VERIFICATION, INCOMPLET, A_VERIFIER, VALIDE, REJETE]
+    EnrollmentType:
+      type: string
+      enum: [INSCRIPTION, REINSCRIPTION]
+    EnrollmentSubmitRequest:
+      type: object
+      required: [formationId, academicYear, type]
+      properties:
+        formationId: { type: string, format: uuid }
+        academicYear: { $ref: '#/components/schemas/AcademicYear' }
+        type: { $ref: '#/components/schemas/EnrollmentType' }
+    Enrollment:
+      type: object
+      required: [id, studentUserId, matricule, formationId, formationCode, formationTitle, academicYear, type, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        studentUserId: { type: string, format: uuid }
+        matricule: { type: string }
+        formationId: { type: string, format: uuid }
+        formationCode: { type: string }
+        formationTitle: { type: string }
+        academicYear: { $ref: '#/components/schemas/AcademicYear' }
+        type: { $ref: '#/components/schemas/EnrollmentType' }
+        status: { $ref: '#/components/schemas/EnrollmentStatus' }
+        paymentRef: { type: [string, 'null'], description: Référence du paiement confirmé retenu pour la validation. }
+        rejectionReason: { type: [string, 'null'] }
+        decidedBy: { type: [string, 'null'], format: uuid }
+        decidedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EnrollmentPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Enrollment' }
+        page: { $ref: '#/components/schemas/PageMetadata' }
+    EnrollmentHistory:
+      type: object
+      required: [id, enrollmentId, toStatus, correlationId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        enrollmentId: { type: string, format: uuid }
+        fromStatus:
+          oneOf:
+            - $ref: '#/components/schemas/EnrollmentStatus'
+            - type: 'null'
+        toStatus: { $ref: '#/components/schemas/EnrollmentStatus' }
+        actorUserId: { type: [string, 'null'], format: uuid }
+        comment: { type: [string, 'null'] }
+        correlationId: { type: string }
+        createdAt: { type: string, format: date-time }
+    DecisionRequest:
+      type: object
+      required: [decision]
+      description: '`reason` est obligatoire quand `decision` vaut `REJETER`.'
+      properties:
+        decision: { type: string, enum: [VALIDER, REJETER] }
+        reason: { type: string, maxLength: 1000 }
