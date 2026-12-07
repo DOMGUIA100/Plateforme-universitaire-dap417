@@ -47,7 +47,17 @@ export function sessionFromAuthResponse(response: AuthResponse, now: number = Da
 
 /** Partie centrale d'un JWT, décodée en UTF-8 (noms accentués). Objet vide si illisible. */
 export function decodeJwtPayload(token: string): Record<string, unknown> {
-  const part = token.split('.')[1];
+  return decodeJwtPart(token, 1);
+}
+
+/** Algorithme de signature annoncé dans l'en-tête du jeton (`RS256` pour le service Authentification). */
+export function jwtAlgorithm(token: string): string | null {
+  const alg = decodeJwtPart(token, 0)['alg'];
+  return typeof alg === 'string' ? alg : null;
+}
+
+function decodeJwtPart(token: string, index: number): Record<string, unknown> {
+  const part = token.split('.')[index];
   if (!part) {
     return {};
   }

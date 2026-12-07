@@ -9,7 +9,7 @@ Règle appliquée : **aucun résultat n'est inscrit tant que le test n'a pas ét
 
 | Niveau (cahier §12.1) | Outil | Exécuté par | Résultat du dernier passage | Preuve |
 |---|---|---|---|---|
-| Unitaire — interface | Vitest (`ng test`) | M4 | **97 / 97 réussis** (22 fichiers) | `cd frontend/front-App ; npm run test:ci` |
+| Unitaire — interface | Vitest (`ng test`) | M4 | **103 / 103 réussis** (23 fichiers) | `cd frontend/front-App ; npm run test:ci` |
 | Unitaire et intégration — Étudiants, Inscriptions | JUnit, Testcontainers | M4, sur la branche `membre-2` (`3fa904e`) | **15 / 15 réussis** (dont PostgreSQL réel via Testcontainers) | [`tests/m2-junit.md`](tests/m2-junit.md) |
 | Unitaire et intégration — Authentification | JUnit, Testcontainers (PostgreSQL 16 réel) | M1 (lot réalisé par M4) | **36 / 36 réussis** | `cd services/auth ; mvn -B verify` ; [`services/auth/README.md`](../services/auth/README.md) |
 | Isolation SQL des 6 schémas | `infra/postgres/test-isolation.ps1` | M1 (lot réalisé par M4) | **25 / 25 vérifications** | `.\infra\postgres\test-isolation.ps1` |
@@ -19,7 +19,8 @@ Règle appliquée : **aucun résultat n'est inscrit tant que le test n'a pas ét
 | API et sécurité — Authentification en marche | `contract_smoke.py --scenario auth` (vrais jetons RS256) | M1 (lot réalisé par M4) | Comportement **14 / 14** ; format conforme **14 / 14** | [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) |
 | API et sécurité — à travers la Gateway en marche | `contract_smoke.py --scenario gateway` (pile `docker compose`) | M1 (lot réalisé par M4) | Comportement **22 / 22** ; format conforme **22 / 22** | [`tests/conformite-contrat-gateway.md`](tests/conformite-contrat-gateway.md) |
 | Acceptation | Playwright, ordinateur 1280 px et téléphone 360 × 640 | M4 | **97 / 97 réussis**, 1 ignoré volontairement (clavier : ordinateur seulement) | [`tests/e2e-resultats.md`](tests/e2e-resultats.md) |
-| Acceptation — pile réelle (Connexion, Création de compte) | Playwright contre `docker compose` (Gateway, Authentification, PostgreSQL) | M1 (lot réalisé par M4) | **3 / 3 réussis** | `npm run e2e:real` (voir `playwright.real.config.ts`) |
+| Acceptation — pile réelle (Connexion, Création de compte, M2 à travers la Gateway) | Playwright contre `infra/integration/start.ps1` (Gateway, Authentification, Étudiants, Inscriptions, PostgreSQL) | M1 (lot réalisé par M4) | **5 / 5 réussis** | `npm run e2e:real` (voir `playwright.real.config.ts`) |
+| API et sécurité — intégration de bout en bout (jetons RS256 réels, M2 derrière la Gateway) | `contract_smoke.py --scenario integration` | M1 (lot réalisé par M4), services de M2 avec le correctif RS256 | Comportement **28 / 29** (écart connu M2-2 : 400 au lieu de 422) ; format conforme **18 / 29** (écarts M2-1, M2-3) | [`tests/conformite-contrat-integration.md`](tests/conformite-contrat-integration.md) |
 | Accessibilité WCAG 2.1 AA | axe-core | M4 | **20 / 20 réussis** (10 situations × 2 appareils) | `a11y.spec.ts` ; résultats axe joints au rapport HTML |
 | Performance | k6 | M1 | À FAIRE | — |
 | Résilience (arrêt réel d'un conteneur) | `docker compose stop` | M3 | À FAIRE | — |
@@ -43,6 +44,7 @@ Les données « simulées » viennent du serveur simulé (Prism, exemples du con
 | S01-AUTH | Service Authentification : sans jeton, expiré, autre clé RSA, HS256 de développement, rôle modifié dans le jeton, autre émetteur ; mauvais mot de passe | Sécurité | JUnit + PostgreSQL réel ; service en marche | 401 `Problem` | **401** avec corps `Problem` dans les 7 cas ; même message pour une adresse inconnue et un mauvais mot de passe | `AuthApiIntegrationTest$S01JetonInvalide` ; [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) | RÉUSSI |
 | S01-IHM | Session expirée côté interface | Acceptation | Réponse 401 injectée | Retour à la connexion avec message, puis à la page demandée | conforme | `auth.spec.ts` | RÉUSSI |
 | S01-M1 | Connexion et création de compte : mauvais mot de passe, adresse déjà utilisée, règles du mot de passe, compte créé puis reconnexion | Acceptation | Simulées (401, 409, 429 injectés) et pile réelle | Message générique sans fuite, erreur sous le champ, session RS256 ouverte | conforme ; 3 / 3 sur la pile réelle | `login.spec.ts`, `real/auth-real.spec.ts` | RÉUSSI |
+| S01-INT | Jeton HS256 de développement (accepté par M2 avant l'étape 5) présenté à Étudiants ; jeton RS256 du service Authentification présenté à Étudiants et Inscriptions | Sécurité | Pile complète, services réels | HS256 : 401 ; RS256 : accepté, droits appliqués (S02, S03) | **401** pour le HS256 ; RS256 accepté, 403 pour S02 et S03 | [`tests/conformite-contrat-integration.md`](tests/conformite-contrat-integration.md), `real/integration-real.spec.ts` | RÉUSSI |
 | S02 | Étudiant appelle `PATCH …/decide` ; liste des demandes | Sécurité | Jeton étudiant, service réel | 403 | **403** dans les 2 cas | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | RÉUSSI |
 | S02-AUTH | Étudiant sur `GET /api/auth/users` et `PATCH /api/auth/users/{id}/role` | Sécurité | Jeton étudiant réel | 403, rôle inchangé | **403**, rôle inchangé en base | `AuthApiIntegrationTest$GestionDesComptes` ; [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) | RÉUSSI |
 | S01-GW | Jeton absent, expiré, d'une autre clé, d'un autre émetteur, présenté à la Gateway | Sécurité | Gateway réelle et test d'intégration | 401 `Problem`, requête non transmise | **401** ; aucune requête n'atteint le service | `GatewayIntegrationTest.s01…` ; [`tests/conformite-contrat-gateway.md`](tests/conformite-contrat-gateway.md) | RÉUSSI |
@@ -133,6 +135,7 @@ Après chaque correction, on rejoue le test échoué, puis toute la suite déjà
 | 06/12/2026 | ANO-001, ANO-002, ANO-003 (`1675e02`) | 82 / 82 | 75 / 75 | 18 / 18 |
 | 06/12/2026 | ANO-008, ANO-009 (`38fe240`) | 82 / 82 | 75 / 75 | 18 / 18, trois fois de suite |
 | 07/12/2026 | Pages Connexion et Création de compte (lot M1, étape 4) | 97 / 97 | 97 / 97 (+ 3 / 3 sur la pile réelle) | 20 / 20 |
+| 07/12/2026 | Intégration de bout en bout, M2 en RS256 (lot M1, étape 5) | 103 / 103 | 97 / 97 (+ 5 / 5 sur la pile réelle) | 20 / 20 |
 
 ## 5. Rejouer les tests
 
@@ -141,7 +144,7 @@ cd frontend/front-App
 npm run test:ci                                        # unitaire
 npm run e2e ; npm run e2e:summary                      # acceptation et accessibilité, résumé dans docs/tests
 npm run e2e:report                                     # captures et traces de chaque test
-npm run e2e:real                                       # connexion et création de compte sur la pile docker compose
+npm run e2e:real                                       # pile réelle : .\infra\integration\start.ps1 puis npm run start:gateway
 cd ../../docs/api ; npm run lint                       # contrat
 cd ../.. ; .\infra\integration\start.ps1               # services réels de M2
 python docs/api/scripts/contract_smoke.py --report docs/tests/conformite-contrat-M2.md

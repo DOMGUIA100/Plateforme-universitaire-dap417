@@ -13,7 +13,8 @@ Les URL par défaut visent les services directement ; --gateway http://localhost
 
 Parcours (--scenario) : « m2 » (Étudiants et Inscriptions, défaut), « auth » (service Authentification de M1,
 vrais jetons RS256 obtenus par la connexion), « gateway » (parcours auth à travers la Gateway, puis ses règles propres :
-S04, 503, santé ; avec --gateway), « all » (m2 et auth).
+S04, 503, santé ; avec --gateway), « integration » (parcours m2 avec de vrais jetons RS256 à travers la Gateway,
+puis les règles de la Gateway : pile infra/integration/start.ps1), « all » (m2 et auth).
 """
 import argparse
 import base64
@@ -214,11 +215,33 @@ def is_behaviour(problem: str) -> bool:
     return problem.startswith("code ") or problem.startswith("service injoignable") or " = " in problem
 
 
-def scenario(run: Runner):
+def dev_identities(run: Runner):
+    """Jetons HS256 fabriqués avec la clé de développement (services de M2 seuls, ancien mode)."""
     student_id, other_id, agent_id = (str(uuid.uuid4()) for _ in range(3))
-    student = make_jwt(student_id, "integration.etudiant@univ.test", "STUDENT", run.secret)
-    other = make_jwt(other_id, "integration.autre@univ.test", "STUDENT", run.secret)
-    agent = make_jwt(agent_id, "integration.agent@univ.test", "INSCRIPTION_AGENT", run.secret)
+    return (student_id, make_jwt(student_id, "integration.etudiant@univ.test", "STUDENT", run.secret),
+            other_id, make_jwt(other_id, "integration.autre@univ.test", "STUDENT", run.secret),
+            make_jwt(agent_id, "integration.agent@univ.test", "INSCRIPTION_AGENT", run.secret))
+
+
+def auth_identities(run: Runner, demo_password: str):
+    """Vrais jetons RS256 : deux comptes étudiants créés par le service Authentification, et l'agent de démonstration."""
+    identities = []
+    for label in ("étudiant", "2e étudiant"):
+        account = {"email": f"m2-{uuid.uuid4().hex[:8]}@univ.test", "password": "Motdepasse2026!",
+                   "firstName": "Amina", "lastName": "MANGA"}
+        created = run.call(f"Compte {label} (service Authentification)", "POST", "/api/auth/register",
+                           "/api/auth/register", {201}, body=account)
+        created = created if isinstance(created, dict) else {}
+        identities += [created.get("userId", str(uuid.uuid4())), created.get("accessToken")]
+    agent = run.call("Connexion de l'agent des inscriptions (démonstration)", "POST", "/api/auth/login",
+                     "/api/auth/login", {200}, body={"email": "agent.inscriptions@univ.test", "password": demo_password},
+                     rule=("role", "INSCRIPTION_AGENT"))
+    identities.append(agent.get("accessToken") if isinstance(agent, dict) else None)
+    return tuple(identities)
+
+
+def scenario(run: Runner, identities, real_tokens: bool = False):
+    student_id, student, other_id, other, agent = identities
     examples = run.contract.doc["paths"]
 
     # Les identifiants entre crochets renvoient au catalogue du cahier (§12.2) et au rapport de tests.
@@ -226,6 +249,10 @@ def scenario(run: Runner):
     run.call("[S01] Sans jeton", "GET", "/api/enrollments/my", "/api/enrollments/my", {401})
     run.call("[S01] Jeton falsifié (autre clé)", "GET", "/api/enrollments/my", "/api/enrollments/my", {401},
              token=make_jwt(student_id, "x@univ.test", "STUDENT", "une-autre-cle-de-32-octets-minimum!!"))
+    if real_tokens:
+        # Ancien jeton HS256 accepté par M2 avant le passage au RS256 : il doit maintenant être refusé.
+        run.call("[S01] Jeton HS256 de développement refusé", "GET", "/api/students/me", "/api/students/me", {401},
+                 token=make_jwt(student_id, "x@univ.test", "STUDENT", DEV_SECRET))
     run.call("Profil absent", "GET", "/api/students/me", "/api/students/me", {404}, token=student)
     profile = examples["/api/students/profile"]["post"]["requestBody"]["content"]["application/json"]["example"]
     run.call("[N3] Profil incomplet refusé", "POST", "/api/students/profile", "/api/students/profile", {422},
@@ -318,7 +345,9 @@ def gateway_scenario(run: Runner, demo_password: str):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gateway", help="URL de la Gateway (remplace les URL de chaque service)")
-    parser.add_argument("--scenario", choices=["m2", "auth", "gateway", "all"], default="m2")
+    parser.add_argument("--scenario", choices=["m2", "auth", "gateway", "integration", "all"], default="m2")
+    parser.add_argument("--tokens", choices=["dev", "auth"], default="dev",
+                        help="jetons du parcours m2 : HS256 fabriqués (dev) ou vrais RS256 du service Authentification (auth)")
     parser.add_argument("--auth", default="http://localhost:8081")
     parser.add_argument("--demo-password", default="Demo2026!", help="mot de passe des comptes de démonstration")
     parser.add_argument("--students", default="http://localhost:8082")
@@ -339,7 +368,13 @@ def main():
         auth_scenario(run, args.demo_password)
         gateway_scenario(run, args.demo_password)
     if args.scenario in ("m2", "all"):
-        scenario(run)
+        if args.tokens == "auth":
+            scenario(run, auth_identities(run, args.demo_password), real_tokens=True)
+        else:
+            scenario(run, dev_identities(run))
+    if args.scenario == "integration":
+        scenario(run, auth_identities(run, args.demo_password), real_tokens=True)
+        gateway_scenario(run, args.demo_password)
     text = run.report()
     sys.stdout.reconfigure(encoding="utf-8")
     print(text)

@@ -10,7 +10,7 @@ Suivi de la liste de contrôle du cahier (§15.3), à compléter par l'équipe a
 | Schémas : architecture, états, séquence | Figures 1 à 4 du cahier ; `docs/schemas/` | À déposer |
 | Contrat d'API | [`docs/api/openapi.yaml`](api/openapi.yaml) et ses règles [`docs/api/CONVENTIONS.md`](api/CONVENTIONS.md) | Fait : 41 opérations, Redocly sans erreur |
 | Maquettes | [`docs/04-maquettes.md`](04-maquettes.md) : captures réelles en 1280 px et 360 px | Fait pour les écrans M4 ; écrans M2 et M3 à ajouter |
-| Application Web fonctionnelle | Dépôt, tag `v1.0.0`, README (`docker compose up`) | En cours : Gateway et services M1 et M3 à intégrer |
+| Application Web fonctionnelle | Dépôt, tag `v1.0.0`, README (`docker compose up`) | En cours : Authentification, Gateway et services de M2 intégrés de bout en bout en RS256 (`infra/integration/start.ps1`, étape 5) ; services de M3 et Notifications à intégrer |
 | Rapport de tests | [`docs/05-rapport-tests.md`](05-rapport-tests.md) : tableau, preuves, anomalies, régression | Ouvert : lignes M4 remplies, autres lignes « À FAIRE » avec leur responsable |
 | Présentation orale | Section 15.1 ; support de la minute 6:00-7:00 : [`docs/presentation/rapport-de-tests-6-7min.md`](presentation/rapport-de-tests-6-7min.md) | À répéter 2 à 3 fois, chronomètre en main |
 

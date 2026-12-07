@@ -1,51 +1,71 @@
-# Pile d'intégration (lot M4)
+# Pile d'intégration de bout en bout (lot M1, étape 5)
 
-Fait tourner le front avec **les vrais services déjà livrés** et le **serveur simulé (Prism)** pour les autres, avec de vrais JWT. Quand un membre livre un service, on bascule ses routes de Prism vers le service réel, sans attendre que tout soit prêt.
+Fait tourner l'interface avec **les vrais services déjà livrés**, tous **derrière la Gateway** et avec **un seul jeton** : le JWT RS256 obtenu par `POST /api/auth/login`.
 
-| Routes | Servies par | État au 06/12/2026 |
+```
+interface (ng serve) ──> API Gateway ──> Authentification (M1) ─┐
+                         JWT RS256       Étudiants (M2)         ├─> PostgreSQL (1 base, 6 schémas)
+                         X-Correlation-Id Inscriptions (M2)     ┘
+                                          └─> WireMock (Paiements, Notifications simulés pour les appels internes de M2)
+```
+
+| Routes à travers la Gateway | Servies par | État au 07/12/2026 |
 |---|---|---|
-| `/api/students/**` | Service Étudiants (M2), port 8082 | réel |
-| `/api/formations`, `/api/enrollments/**` | Service Inscriptions (M2), port 8083 | réel |
-| `/api/auth/**`, `/api/payments/**`, `/api/results/**`, `/api/notifications/**`, `/api/admin/**` | Prism, port 4010 | simulé (M1 et M3 pas encore livrés) |
-
-Pour les appels entre services, M2 utilise le WireMock de sa branche, qui simule Paiements et Notifications (port 8089).
+| `/api/auth/**`, `/api/admin/services/health` | Authentification, Gateway (M1) | réel |
+| `/api/students/**` | Étudiants (M2) | réel, jeton RS256 vérifié par le JWKS |
+| `/api/formations`, `/api/enrollments/**` | Inscriptions (M2) | réel, jeton RS256 vérifié par le JWKS |
+| `/api/payments/**`, `/api/results/**`, `/api/notifications/**` | pas encore livrés (M3, Notifications) | **503** de la Gateway, comme prévu (§10) |
 
 ## Lancer
 
 Prérequis : Docker Desktop démarré.
 
 ```powershell
-.\infra\integration\start.ps1                 # 1. services M2 + Postgres (dernière version de la branche membre-2)
-cd docs/api ; npm run mock                     # 2. Prism, dans un autre terminal
-cd frontend/front-App ; npm run start:integration   # 3. le front, http://localhost:4200
+.\infra\integration\start.ps1                 # 1. code de M2 + correctif RS256, puis toute la pile
+cd frontend/front-App ; npm run start:gateway  # 2. l'interface, http://localhost:4200
 ```
+
+Se connecter avec un compte de démonstration (mot de passe `Demo2026!`) : `amina.manga@univ.test` (étudiante), `agent.inscriptions@univ.test`, `agent.finances@univ.test`, `agent.scolarite@univ.test`, `admin@univ.test`. En développement, les boutons « Connexion de démonstration » ouvrent ces mêmes comptes.
 
 Arrêter : `.\infra\integration\start.ps1 -Down`. Repartir d'une base vide : `-Down -Purge`.
 
-Le script récupère la branche `membre-2` dans `.integration/membre-2`, une copie de travail git ignorée par le dépôt, puis lance son `docker-compose.yml` avec la surcharge [`compose.integration.yml`](compose.integration.yml). Cette surcharge passe les services en **mode JWT** : ils sont alors utilisés comme derrière la Gateway, et non en mode démo par en-têtes.
-
-## Authentification
-
-La connexion de démonstration (`/connexion`) produit un **vrai JWT HS256** avec les claims du contrat (`sub`, `email`, `role`). Il est signé avec la clé de développement, valeur par défaut de `JWT_SECRET` dans les services (`core/auth/dev-jwt.ts`). Les services réels l'acceptent comme ils accepteront celui de M1. Prism, lui, se contente de vérifier qu'un jeton est présent.
-
-## Vérifier la conformité au contrat
+**Port 8080 déjà pris** : choisir un autre port pour la Gateway et l'indiquer à l'interface.
 
 ```powershell
-python docs/api/scripts/contract_smoke.py --report docs/tests/conformite-contrat-M2.md
+$env:GATEWAY_PORT='8090' ; .\infra\integration\start.ps1
+cd frontend/front-App ; $env:GATEWAY_URL='http://localhost:8090' ; npm run start:gateway
 ```
 
-Le script joue un parcours réel (profil, demande, règles RG1 et RG6, droits, erreurs). Pour chaque appel, il contrôle :
-- le **code HTTP** et la **règle métier** (le comportement) ;
-- le **corps** de la réponse, comparé au schéma du contrat (le format) ;
-- les **champs absents du contrat**, que le front ne verrait pas.
+## Ce que fait le script
 
-Avec la Gateway (M1), ajouter `--gateway http://localhost:8080` pour tester le chemin complet.
+1. Il récupère la branche `membre-2` dans `.integration/membre-2`, une copie de travail git ignorée par le dépôt.
+2. Il y applique [`patches/membre-2-jwks-rs256.patch`](patches/membre-2-jwks-rs256.patch) : les services de M2 vérifient alors le RS256 par `http://auth-service:8081/.well-known/jwks.json` au lieu du HS256. Si M2 a déjà intégré le correctif, il le signale et passe ; si la branche a trop changé, il prévient.
+3. Il lance [`docker-compose.yml`](../../docker-compose.yml) avec la surcharge [`compose.m2.yml`](compose.m2.yml) : les services de M2 utilisent la base, les schémas et les utilisateurs de `infra/postgres/init-schemas.sql`.
 
-Dernier résultat : [`docs/tests/conformite-contrat-M2.md`](../../docs/tests/conformite-contrat-M2.md). Les écarts sont reportés dans [`docs/api/CONVENTIONS.md`](../../docs/api/CONVENTIONS.md) §8.
+## Correctif RS256 pour M2
 
-## Ajouter un service livré
+Le correctif modifie `JwtSecurityConfiguration` et `application.yml` des deux services (38 lignes). Il est **rétrocompatible** : sans `JWT_JWK_SET_URI`, rien ne change (mode HS256, tests de M2 : 15/15 avec le correctif). Pour l'intégrer à la branche `membre-2` :
 
-1. Dans `frontend/front-App/proxy.integration.json`, ajouter son préfixe **avant** la ligne `/api`, avec son port.
-2. Lancer le service, par exemple en complétant `start.ps1` avec la branche du membre.
-3. Étendre `scenario()` dans `contract_smoke.py` avec ses routes, puis relancer le contrôle.
-4. Quand la Gateway est prête : `npm run start:gateway`. Toutes les routes passent alors par le port 8080.
+```powershell
+git checkout membre-2
+git apply infra/integration/patches/membre-2-jwks-rs256.patch   # fichier à prendre sur la branche membre-4
+```
+
+Puis, dans le `docker-compose.yml` de M2 ou dans celui du dépôt : `JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json`.
+
+## Vérifier
+
+```powershell
+# Parcours M2 avec de vrais jetons RS256, puis règles de la Gateway (S04, 503, santé)
+python docs/api/scripts/contract_smoke.py --scenario integration --gateway http://localhost:8080 --report docs/tests/conformite-contrat-integration.md
+# Interface sur la pile réelle (connexion, création de compte, M2 à travers la Gateway)
+cd frontend/front-App ; npm run e2e:real          # REAL_BASE_URL si l'interface n'est pas sur le port 4200
+```
+
+Derniers résultats : [`docs/tests/conformite-contrat-integration.md`](../../docs/tests/conformite-contrat-integration.md) et le rapport de tests (`docs/05-rapport-tests.md`). Les écarts de format de M2 restent ceux de [`docs/api/CONVENTIONS.md`](../../docs/api/CONVENTIONS.md) §8 ; le front les convertit en attendant (`legacy-compat.interceptor.ts`).
+
+## Ajouter un service livré (M3, Notifications)
+
+1. Ajouter le service à `docker-compose.yml` (ou à une surcharge comme `compose.m2.yml`) avec le nom déjà attendu par la Gateway : `payment-service:8084`, `result-service:8085`, `notification-service:8086`.
+2. Lui donner `JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json`.
+3. Étendre `contract_smoke.py` avec ses routes, puis relancer le contrôle et `npm run e2e:real`.

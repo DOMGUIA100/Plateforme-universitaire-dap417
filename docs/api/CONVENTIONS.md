@@ -43,6 +43,12 @@ Décisions d'équipe prises le 06/12/2026 :
   la configuration (lecture de `role`, `sub`, préfixe `ROLE_`) ne change pas. Vérifier aussi `iss = dap417-auth`
   (`JwtValidators.createDefaultWithIssuer("dap417-auth")`).
 
+  **Pour M2, correctif prêt à appliquer** : [`infra/integration/patches/membre-2-jwks-rs256.patch`](../../infra/integration/patches/membre-2-jwks-rs256.patch)
+  (`git apply`, depuis la racine de la branche `membre-2`). Il ajoute `security.jwt.jwk-set-uri` (`JWT_JWK_SET_URI`) et
+  `security.jwt.issuer` aux deux services : renseigné, le service vérifie le RS256 par le JWKS ; vide, il garde
+  l'ancien mode HS256, donc ses tests et son `docker-compose.yml` ne changent pas (15/15 tests réussis avec le correctif).
+  Il est appliqué automatiquement par `infra/integration/start.ps1` et vérifié le 07/12/2026 sur la pile complète.
+
 ## 3. Format d'erreur unique (N4)
 
 Type de contenu `application/problem+json`. Exemple :
@@ -149,7 +155,7 @@ M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** l
 
 | # | Point | Action |
 |---|---|---|
-| M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | **Décidé : RS256** avec clé publique sur `/.well-known/jwks.json` (§2). Le service Authentification refuse les jetons HS256. **M2 et M3** : remplacer `withSecretKey` par `withJwkSetUri` (une ligne) |
+| M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | **Décidé : RS256** avec clé publique sur `/.well-known/jwks.json` (§2). Le service Authentification refuse les jetons HS256. **M2** : correctif fourni et vérifié à travers la Gateway (§2), à intégrer dans la branche `membre-2`. **M3** : même chose pour Paiements et Résultats dès qu'ils vérifient un jeton |
 | M1-2 | Claims attendus par M2 | **Fait** : `sub` (UUID), `email`, `role`, plus `name`, `iss`, `iat`, `exp`, `jti` |
 | M1-3 | Blocage de `/internal/` à la Gateway | **Fait** : 403 `INTERNAL_ROUTE`, avant l'authentification, sur le chemin décodé et sans tenir compte de la casse. La Gateway retire aussi `X-Internal-Service-Token` et `X-User-Id` des requêtes externes |
 | M1-4 | Ajouts demandés par le front | `GET /api/auth/me` et `GET /api/admin/services/health` **faits** ; `GET /api/notifications/my/unread-count` avec le service Notifications |

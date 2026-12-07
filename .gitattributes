@@ -10,3 +10,4 @@ Dockerfile text eol=lf
 *.jpg  binary
 *.pdf  binary
 *.jar  binary
+*.patch -text

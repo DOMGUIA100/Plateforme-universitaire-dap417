@@ -5,8 +5,8 @@ declare const process: { env: Record<string, string | undefined> };
 /**
  * Tests contre la VRAIE pile (pas de serveur simulé) : interface → Gateway → services.
  * Prérequis, depuis la racine du dépôt :
- *   docker compose up -d --build
- *   cd frontend/front-App ; npm run start:gateway      (interface sur http://localhost:4200)
+ *   .\infra\integration\start.ps1                     (Gateway, Authentification, services de M2, PostgreSQL)
+ *   cd frontend/front-App ; npm run start:gateway      (interface sur http://localhost:4200 ; GATEWAY_URL si autre port)
  * puis : npm run e2e:real
  * REAL_BASE_URL permet de viser une autre adresse (ex. http://localhost:4300).
  */

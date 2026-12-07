@@ -39,6 +39,8 @@ describe('LoginPage', () => {
       imports: [LoginPage],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    // Le panneau de démonstration est chargé à la demande (@defer) : sa compilation est asynchrone.
+    await TestBed.compileComponents();
     http = TestBed.inject(HttpTestingController);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(LoginPage);

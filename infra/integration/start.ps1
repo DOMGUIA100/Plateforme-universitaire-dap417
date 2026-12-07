@@ -1,51 +1,82 @@
 ﻿<#
-  Pile d'intégration (lot M4, étape 5).
-  - Récupère la dernière version de la branche de M2 dans .integration/membre-2 (copie de travail git séparée).
-  - Lance Postgres, les services Étudiants (8082) et Inscriptions (8083) en mode JWT,
-    et le WireMock de M2 qui simule Paiements et Notifications pour ces services.
-  Les autres routes de l'API sont servies par Prism (docs/api : npm run mock).
+  Pile d'intégration de bout en bout (lot M1, étape 5) :
+    interface -> API Gateway -> Authentification (RS256) + Étudiants et Inscriptions (M2) -> PostgreSQL.
+
+  1. Récupère la dernière version de la branche membre-2 dans .integration/membre-2 (copie de travail git séparée).
+  2. Y applique patches/membre-2-jwks-rs256.patch (vérification RS256 par le JWKS), sauf si M2 l'a déjà intégré.
+  3. Lance docker-compose.yml + compose.m2.yml : un seul jeton, celui de POST /api/auth/login, sert partout.
 
   Utilisation :  .\infra\integration\start.ps1          (démarre ou met à jour)
                  .\infra\integration\start.ps1 -Down    (arrête ; -Down -Purge efface aussi la base)
+  Puis :         cd frontend/front-App ; npm run start:gateway
+  Variables utiles (.env ou session) : GATEWAY_PORT (8080 par défaut), POSTGRES_PORT, CORS_ALLOWED_ORIGINS.
 #>
 param([switch]$Down, [switch]$Purge)
 $ErrorActionPreference = 'Stop'
 
 $root = (git rev-parse --show-toplevel).Trim()
 $worktree = Join-Path $root '.integration/membre-2'
-$compose = Join-Path $worktree 'dap417-membre2/docker-compose.yml'
-$override = Join-Path $PSScriptRoot 'compose.integration.yml'
-$project = 'dap417-integration'
+$patch = Join-Path $PSScriptRoot 'patches/membre-2-jwks-rs256.patch'
+$files = @('-f', (Join-Path $root 'docker-compose.yml'), '-f', (Join-Path $PSScriptRoot 'compose.m2.yml'))
+
+# Docker écrit sa progression sur stderr : sous PowerShell 5.1 ce n'est pas une erreur, seul le code de retour compte.
+function Invoke-Native([scriptblock]$command, [string]$what) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { & $command 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $previous }
+  if ($LASTEXITCODE -ne 0) { throw "$what a échoué (code $LASTEXITCODE)." }
+}
 
 if ($Down) {
   $extra = @(); if ($Purge) { $extra = @('--volumes') }
-  docker compose -p $project -f $compose -f $override down @extra
+  Invoke-Native { docker compose @files down @extra } 'docker compose down'
   return
 }
 
+# 1. Code de M2
 git -C $root fetch --quiet origin membre-2
-if (Test-Path $worktree) {
-  git -C $worktree checkout --quiet --detach origin/membre-2
-} else {
+if (-not (Test-Path $worktree)) {
   git -C $root worktree add --quiet --detach $worktree origin/membre-2
 }
-# Sous Windows, git extrait les scripts shell en CRLF : Linux (conteneur Postgres) refuse alors
-# de les exécuter (« cannot execute: required file not found »). On les remet en LF.
+git -C $worktree reset --quiet --hard origin/membre-2
+Write-Host "Branche membre-2 : $((git -C $worktree log -1 --format='%h %s').Trim())"
+
+# 2. Vérification RS256 (correctif proposé à M2)
+$previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+git -C $worktree apply --check $patch 2>$null; $applicable = $LASTEXITCODE -eq 0
+git -C $worktree apply --reverse --check $patch 2>$null; $alreadyThere = $LASTEXITCODE -eq 0
+$ErrorActionPreference = $previous
+if ($applicable) {
+  git -C $worktree apply $patch
+  Write-Host 'Correctif RS256 appliqué à la copie de M2.'
+} elseif ($alreadyThere) {
+  Write-Host 'Correctif RS256 déjà présent dans la branche membre-2.'
+} else {
+  Write-Warning "Le correctif RS256 ne s'applique plus : la branche membre-2 a changé. Vérifier que ses services lisent JWT_JWK_SET_URI."
+}
+
+# Sous Windows, git extrait les scripts shell en CRLF : Linux les refuse (« required file not found »).
 Get-ChildItem $worktree -Recurse -Filter *.sh | ForEach-Object {
   $text = [IO.File]::ReadAllText($_.FullName)
   if ($text.Contains("`r`n")) { [IO.File]::WriteAllText($_.FullName, $text.Replace("`r`n", "`n")) }
 }
-Write-Host "Branche membre-2 :$((git -C $worktree log -1 --format='%h %s').Trim())"
 
-docker compose -p $project -f $compose -f $override up -d --build
-if ($LASTEXITCODE -ne 0) { throw 'docker compose a échoué.' }
+# 3. Pile complète
+Invoke-Native { docker compose @files up -d --build } 'docker compose up'
 
-foreach ($port in 8082, 8083) {
-  $ok = $false
-  for ($i = 0; $i -lt 60 -and -not $ok; $i++) {
-    try { $ok = (Invoke-RestMethod "http://localhost:$port/actuator/health" -TimeoutSec 2).status -eq 'UP' } catch { Start-Sleep 2 }
-  }
-  if ($ok) { Write-Host "Service sur le port $port : disponible" } else { Write-Warning "Service sur le port $port : pas de réponse (docker compose -p $project logs)" }
+$gatewayPort = if ($env:GATEWAY_PORT) { $env:GATEWAY_PORT } else { '8080' }
+$ok = $false
+for ($i = 0; $i -lt 90 -and -not $ok; $i++) {
+  try {
+    $health = Invoke-RestMethod "http://localhost:$gatewayPort/actuator/health" -TimeoutSec 2
+    $ok = $health.status -eq 'UP'
+  } catch { Start-Sleep 2 }
 }
-Write-Host ''
-Write-Host 'Ensuite : cd docs/api ; npm run mock    puis    cd frontend/front-App ; npm run start:integration'
+if (-not $ok) { Write-Warning "Gateway muette sur le port $gatewayPort (docker compose @files logs api-gateway)." ; return }
+
+# Les services M2 démarrent après la base : on attend qu'ils répondent à travers la Gateway.
+for ($i = 0; $i -lt 60; $i++) {
+  try { Invoke-RestMethod "http://localhost:$gatewayPort/api/formations" -TimeoutSec 3 | Out-Null; break } catch { Start-Sleep 2 }
+}
+Write-Host "Gateway : http://localhost:$gatewayPort (comptes de démonstration : admin@univ.test, amina.manga@univ.test… / Demo2026!)"
+Write-Host 'Ensuite : cd frontend/front-App ; npm run start:gateway'
