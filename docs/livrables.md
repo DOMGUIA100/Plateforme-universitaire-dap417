@@ -22,7 +22,7 @@ Le dépôt a été créé avec des noms de dossiers en français, et le front An
 |---|---|---|
 | `backend/auth-service/` … `backend/notification-service/` | `services/auth/`, `services/etudiants/`, `services/inscriptions/`, `services/paiements/`, `services/resultats/`, `services/notifications/` | Le code de M2 est encore dans `dap417-membre2/backend/` sur sa branche : à ranger dans `services/` à la fusion |
 | `backend/auth-service/` | `services/auth/` | Fait (lot M1, étape 2) : 36 tests, conforme au contrat 14/14 |
-| `backend/api-gateway/` | `services/gateway/` | Créé vide ; code à l'étape 3 du lot M1 |
+| `backend/api-gateway/` | `services/gateway/` | Fait (lot M1, étape 3) : 27 tests, parcours réel à travers la Gateway 22/22 |
 | `frontend/src/app/{core, shared, features}` | `frontend/front-App/src/app/{core, shared, features}` | Même organisation interne |
 | `tests-e2e/` | `frontend/front-App/tests-e2e/` | Placé à côté du front pour réutiliser ses dépendances |
 | `docs/02-openapi.yaml` | `docs/api/openapi.yaml` | Avec ses conventions, son serveur simulé et ses scripts de vérification |

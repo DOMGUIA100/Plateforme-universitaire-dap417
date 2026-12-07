@@ -151,8 +151,8 @@ M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** l
 |---|---|---|
 | M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | **Décidé : RS256** avec clé publique sur `/.well-known/jwks.json` (§2). Le service Authentification refuse les jetons HS256. **M2 et M3** : remplacer `withSecretKey` par `withJwkSetUri` (une ligne) |
 | M1-2 | Claims attendus par M2 | **Fait** : `sub` (UUID), `email`, `role`, plus `name`, `iss`, `iat`, `exp`, `jti` |
-| M1-3 | Blocage de `/internal/` à la Gateway | Règle « tout chemin contenant `/internal/` → 403 » |
-| M1-4 | Ajouts demandés par le front | `GET /api/auth/me` **fait** ; `GET /api/admin/services/health` à l'étape Gateway ; `GET /api/notifications/my/unread-count` avec le service Notifications |
+| M1-3 | Blocage de `/internal/` à la Gateway | **Fait** : 403 `INTERNAL_ROUTE`, avant l'authentification, sur le chemin décodé et sans tenir compte de la casse. La Gateway retire aussi `X-Internal-Service-Token` et `X-User-Id` des requêtes externes |
+| M1-4 | Ajouts demandés par le front | `GET /api/auth/me` et `GET /api/admin/services/health` **faits** ; `GET /api/notifications/my/unread-count` avec le service Notifications |
 | M1-5 | Erreurs de l'Authentification non prévues par le contrat | `CANNOT_CHANGE_OWN_ROLE` (422) et `USER_NOT_FOUND` (404) sur `PATCH /api/auth/users/{userId}/role` ; `VALIDATION_ERROR` (422) pour `page`/`size` hors limites |
 
 ## 9. Ajouts au cahier (§7.2)

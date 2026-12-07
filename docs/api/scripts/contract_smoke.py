@@ -12,7 +12,8 @@ Utilisation (pile d'intégration démarrée par infra/integration/start.ps1) :
 Les URL par défaut visent les services directement ; --gateway http://localhost:8080 les remplace toutes.
 
 Parcours (--scenario) : « m2 » (Étudiants et Inscriptions, défaut), « auth » (service Authentification de M1,
-vrais jetons RS256 obtenus par la connexion), « all » (les deux).
+vrais jetons RS256 obtenus par la connexion), « gateway » (parcours auth à travers la Gateway, puis ses règles propres :
+S04, 503, santé ; avec --gateway), « all » (m2 et auth).
 """
 import argparse
 import base64
@@ -35,7 +36,10 @@ CONTRACT = pathlib.Path(__file__).resolve().parent.parent / "openapi.yaml"
 
 # Préfixe de chemin -> service (ports du cahier). Les plus longs d'abord.
 SERVICES = [
+    ("/api/admin", "gateway", 8080),
     ("/api/auth", "auth", 8081),
+    ("/api/payments", "payments", 8084),
+    ("/api/notifications", "notifications", 8086),
     ("/api/students", "students", 8082),
     ("/api/formations", "enrollments", 8083),
     ("/api/enrollments", "enrollments", 8083),
@@ -287,10 +291,34 @@ def auth_scenario(run: Runner, demo_password: str):
              "/api/auth/users/{userId}/role", {404}, token=admin, body={"role": "STUDENT"})
 
 
+def gateway_scenario(run: Runner, demo_password: str):
+    """Règles propres à la Gateway (M1), jouées sur la pile docker compose."""
+    login = run.call("Connexion administrateur", "POST", "/api/auth/login", "/api/auth/login", {200},
+                     body={"email": "admin@univ.test", "password": demo_password})
+    admin = login.get("accessToken") if isinstance(login, dict) else None
+    student_login = run.call("Connexion étudiante", "POST", "/api/auth/login", "/api/auth/login", {200},
+                             body={"email": "amina.manga@univ.test", "password": demo_password})
+    student = student_login.get("accessToken") if isinstance(student_login, dict) else None
+    run.call("[S04] Route interne appelée de l'extérieur, jeton ADMIN", "GET",
+             f"/api/payments/internal/by-enrollment/{uuid.uuid4()}",
+             "/api/payments/internal/by-enrollment/{enrollmentId}", {403}, token=admin)
+    run.call("[S04] Route interne déguisée (%69nternal), sans jeton", "GET",
+             f"/api/payments/%69nternal/by-enrollment/{uuid.uuid4()}",
+             "/api/payments/internal/by-enrollment/{enrollmentId}", {403})
+    run.call("[§10] Service non déployé : 503 et non 500", "GET", "/api/payments/my", "/api/payments/my", {503},
+             token=student)
+    run.call("[BF13] Santé des services (ADMIN)", "GET", "/api/admin/services/health",
+             "/api/admin/services/health", {200}, token=admin)
+    run.call("[S02] Santé des services refusée à un étudiant", "GET", "/api/admin/services/health",
+             "/api/admin/services/health", {403}, token=student)
+    run.call("[S01] Santé des services sans jeton", "GET", "/api/admin/services/health",
+             "/api/admin/services/health", {401})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gateway", help="URL de la Gateway (remplace les URL de chaque service)")
-    parser.add_argument("--scenario", choices=["m2", "auth", "all"], default="m2")
+    parser.add_argument("--scenario", choices=["m2", "auth", "gateway", "all"], default="m2")
     parser.add_argument("--auth", default="http://localhost:8081")
     parser.add_argument("--demo-password", default="Demo2026!", help="mot de passe des comptes de démonstration")
     parser.add_argument("--students", default="http://localhost:8082")
@@ -299,12 +327,17 @@ def main():
     parser.add_argument("--report", help="fichier Markdown où écrire le rapport")
     args = parser.parse_args()
 
-    bases = {"auth": args.auth, "students": args.students, "enrollments": args.enrollments}
+    bases = {"auth": args.auth, "students": args.students, "enrollments": args.enrollments,
+             "gateway": args.gateway or "http://localhost:8080", "payments": "http://localhost:8084",
+             "notifications": "http://localhost:8086"}
     if args.gateway:
         bases = {name: args.gateway for name in bases}
     run = Runner(Contract(CONTRACT), bases, args.secret)
     if args.scenario in ("auth", "all"):
         auth_scenario(run, args.demo_password)
+    if args.scenario == "gateway":
+        auth_scenario(run, args.demo_password)
+        gateway_scenario(run, args.demo_password)
     if args.scenario in ("m2", "all"):
         scenario(run)
     text = run.report()

@@ -16,11 +16,12 @@ docker compose up --build
 |---|---|---|
 | PostgreSQL 16 (6 schémas, 6 utilisateurs) | `localhost:5432` | en place |
 | MailHog (e-mails de démonstration) | http://localhost:8025 | en place |
-| API Gateway | http://localhost:8080 | lot M1, en cours |
-| Authentification, Étudiants, Inscriptions, Paiements, Résultats, Notifications | réseau interne uniquement, derrière la Gateway | ajoutés à `docker-compose.yml` à leur arrivée dans `services/` |
+| API Gateway (seul point d'entrée) | http://localhost:8080 | en place : [`services/gateway`](services/gateway/README.md) |
+| Service Authentification | réseau interne (et `127.0.0.1:8081` en développement) | en place : [`services/auth`](services/auth/README.md) ; comptes de test `admin@univ.test` … mot de passe `Demo2026!` |
+| Étudiants, Inscriptions, Paiements, Résultats, Notifications | réseau interne uniquement, derrière la Gateway | ajoutés à `docker-compose.yml` à leur arrivée dans `services/` |
 | Interface Angular | `frontend/front-App` (`npm start`) | voir son README |
 
-Si le port 5432 est déjà pris, changer `POSTGRES_PORT` dans `.env`.
+Si un port est déjà pris sur la machine, le changer dans `.env` : `POSTGRES_PORT`, `GATEWAY_PORT`, `AUTH_PORT`, `MAILHOG_UI_PORT`.
 
 ### Vérifier l'isolation SQL
 
