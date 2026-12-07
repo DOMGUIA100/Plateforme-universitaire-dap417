@@ -1,0 +1,18 @@
+# Production avec les services de M2 (deploy.ps1 -WithM2) : s'ajoute à infra/integration/compose.m2.yml.
+# Les services ne sont plus publiés sur la machine, seulement joignables par la Gateway ; journaux limités en taille.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  student-service:
+    ports: !reset []
+    logging: *logging
+  enrollment-service:
+    ports: !reset []
+    logging: *logging
+  mock-partners:
+    logging: *logging

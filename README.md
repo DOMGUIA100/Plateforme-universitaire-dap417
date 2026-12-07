@@ -33,6 +33,16 @@ cd frontend/front-App ; npm run start:gateway  # interface sur http://localhost:
 
 Un seul jeton (RS256, `POST /api/auth/login`) sert à tous les services. Détails, correctif RS256 pour M2 et vérifications : [`infra/integration/README.md`](infra/integration/README.md).
 
+### Production (HTTPS)
+
+```powershell
+.\infra\prod\init-secrets.ps1              # une fois : certificat, clé JWT, mots de passe tirés au hasard (.env.prod)
+.\infra\prod\deploy.ps1 -Tag v1.0.0 -Build # https://localhost ; seul Nginx est publié
+.\infra\prod\deploy.ps1 -Rollback          # retour à la version précédente, sans recompiler
+```
+
+Procédure complète, journaux et sauvegarde : [`docs/06-deploiement.md`](docs/06-deploiement.md). Mesures de sécurité : [`docs/03-securite.md`](docs/03-securite.md).
+
 ### Vérifier l'isolation SQL
 
 ```powershell

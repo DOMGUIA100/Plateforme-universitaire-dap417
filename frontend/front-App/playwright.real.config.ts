@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL: process.env['REAL_BASE_URL'] ?? 'http://localhost:4200',
     locale: 'fr-FR',
+    // Production locale : certificat auto-signé (infra/prod/init-secrets.ps1).
+    ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

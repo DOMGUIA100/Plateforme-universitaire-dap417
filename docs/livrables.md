@@ -27,7 +27,8 @@ Le dépôt a été créé avec des noms de dossiers en français, et le front An
 | `tests-e2e/` | `frontend/front-App/tests-e2e/` | Placé à côté du front pour réutiliser ses dépendances |
 | `docs/02-openapi.yaml` | `docs/api/openapi.yaml` | Avec ses conventions, son serveur simulé et ses scripts de vérification |
 | `docs/04-maquettes.md`, `docs/05-rapport-tests.md` | identiques | |
-| `infra/{postgres/init-schemas.sql, nginx/default.conf}` | `infra/postgres/init-schemas.sql` (avec `test-isolation.ps1`), `infra/integration/` | `nginx/` reste à créer (HTTPS, étape 7 du lot M1) |
+| `infra/{postgres/init-schemas.sql, nginx/default.conf}` | `infra/postgres/init-schemas.sql` (avec `test-isolation.ps1`), `infra/nginx/default.conf.template`, `infra/prod/` (secrets, déploiement, retour arrière), `infra/integration/` | Fait (étape 7) : modèle envsubst plutôt que `default.conf`, pour le port HTTPS de la redirection |
+| `docker-compose.prod.yml`, `docs/03-securite.md`, `docs/06-deploiement.md` | identiques | Fait (lot M1, étape 7) : HTTPS, seul Nginx publié, images par version, retour arrière vérifié |
 | `docker-compose.yml`, `.env.example` | identiques, à la racine | PostgreSQL et MailHog en place ; les services s'y ajoutent à leur arrivée |
 | `.github/pull_request_template.md`, `.github/CODEOWNERS` | identiques | CODEOWNERS : identifiants GitHub de M1 et M3 à compléter |
 | `tests-perf/` | identique | Scripts k6 à l'étape 8 du lot M1 |

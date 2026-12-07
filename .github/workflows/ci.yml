@@ -2,7 +2,7 @@
 #   - services : `mvn -B verify` pour chaque service présent dans services/ (tests JUnit, Testcontainers, WireMock) ;
 #   - contrat d'API : lint Redocly, et les types TypeScript du front doivent être à jour ;
 #   - interface : build de production, tests unitaires, tests de bout en bout et d'accessibilité (serveur simulé) ;
-#   - images Docker : docker-compose.yml valide et images des services construites.
+#   - images Docker : docker-compose.yml et docker-compose.prod.yml valides, images construites, configuration Nginx testée.
 # Rapports de tests joints à chaque exécution (onglet « Summary » de l'exécution, section « Artifacts »).
 
 name: CI
@@ -144,3 +144,15 @@ jobs:
         run: docker compose config --quiet
       - name: Construction des images des services
         run: docker compose build
+      # Production (docker-compose.prod.yml) : fichier valide, image de l'interface, configuration Nginx acceptée.
+      - name: docker-compose.prod.yml valide
+        run: |
+          { grep -v '^#' .env.example | grep '='; echo PUBLIC_ORIGIN=https://localhost; echo AUTH_DEMO_PASSWORD=ci-only; } > "$RUNNER_TEMP/env.ci"
+          docker compose --env-file "$RUNNER_TEMP/env.ci" -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - name: Image de l'interface (Nginx + Angular)
+        run: docker build --build-context nginx=infra/nginx -t dap417/frontend:ci frontend/front-App
+      - name: Configuration Nginx (nginx -t, certificat de test)
+        run: |
+          mkdir -p "$RUNNER_TEMP/certs"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost"             -keyout "$RUNNER_TEMP/certs/tls.key" -out "$RUNNER_TEMP/certs/tls.crt"
+          docker run --rm -e HTTPS_PORT=443 -v "$RUNNER_TEMP/certs:/etc/nginx/certs:ro"             --add-host api-gateway:127.0.0.1 dap417/frontend:ci sh -c '/docker-entrypoint.sh nginx -t'
