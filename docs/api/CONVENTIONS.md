@@ -121,7 +121,7 @@ Côté Spring : `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` s
 
 ## 8. Écarts entre le code actuel et le contrat
 
-Relevé le 06/12/2026 sur `origin/membre-2` (`3fa904e`) et `origin/membre-3` (`6c481bd`).
+Relevé le 06/12/2026 sur `origin/membre-2` (`3fa904e`) et `origin/membre-3` (`6c481bd`), complété le 07/12/2026 par une relecture complète du code des deux branches (M2-9 à M2-11, M3-9 à M3-11).
 
 ### M2 — Étudiants et Inscriptions
 
@@ -135,10 +135,13 @@ Relevé le 06/12/2026 sur `origin/membre-2` (`3fa904e`) et `origin/membre-3` (`6
 | M2-6 | `PaymentClient` attend un objet `{paymentRef, status}` | Rien à changer : c'est ce que définit le contrat (voir M3-4) |
 | M2-7 | 401 renvoyée **sans corps** (comportement par défaut de Spring) | Ajouter un `AuthenticationEntryPoint` qui écrit un `Problem` (`UNAUTHORIZED`), comme pour les autres erreurs |
 | M2-8 | Messages de validation en anglais (`must not be blank`) | Messages en français dans les annotations (`@NotBlank(message = "Le nom est obligatoire.")`) : le front les affiche tels quels |
+| M2-9 | `eventType` des notifications construit à partir du statut français (`ENROLLMENT_SOUMIS`, `ENROLLMENT_VALIDE`…, `DOCUMENT_NON_CONFORME`) | Valeurs de `NotificationEventType` : `ENROLLMENT_SUBMITTED`, `ENROLLMENT_INCOMPLETE`, `ENROLLMENT_IN_REVIEW`, `ENROLLMENT_VALIDATED`, `ENROLLMENT_REJECTED`, `DOCUMENT_REVIEWED` |
+| M2-10 | Codes d'erreur différents du contrat : `INCOMPLETE_DOSSIER`, `PROFILE_EXISTS`, `REJECTION_REASON_REQUIRED`, `INVALID_STATE` / `FINAL_STATE` / `INVALID_TRANSITION` | `ENROLLMENT_INCOMPLETE`, `PROFILE_ALREADY_EXISTS`, `REASON_REQUIRED`, `STATE_CONFLICT` (champ `title` du `Problem`) |
+| M2-11 | Rejet d'une demande impossible quand Paiements ne répond pas : `reject()` appelle `getPaymentByEnrollment()` sans traiter le 503 | Rejeter quand même, noter « paiement non vérifié » dans l'historique et envoyer le signalement financier plus tard |
 
 M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** le 06/12/2026 (pile d'intégration, JWT réel) : voir [`docs/tests/conformite-contrat-M2.md`](../tests/conformite-contrat-M2.md). Les codes HTTP et les règles RG1, RG6 sont corrects. En attendant les corrections, le front convertit M2-1 à M2-4 à son entrée (`core/api/legacy-compat.interceptor.ts`, à supprimer ensuite).
 
-### M3 — Paiements
+### M3 — Paiements et Résultats
 
 | # | Écart | Action |
 |---|---|---|
@@ -150,6 +153,9 @@ M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** l
 | M3-6 | Routes manquantes | `GET /api/payments`, `GET /api/payments/{id}`, `PATCH …/offline-confirmation`, `GET /api/payments/alerts`, `POST /api/payments/callback`, `POST …/internal/flag-rejected-enrollment` |
 | M3-7 | Montant en `BigDecimal` avec minimum 0,01 | Entier FCFA ≥ 1 (§7) |
 | M3-8 | Aucun format d'erreur | `ProblemDetail` (§3) |
+| M3-9 | Spring Boot **4.2.0** et base H2 en mémoire (`ddl-auto: update`) | Spring Boot **3.5.16** comme le reste du projet ; PostgreSQL `schema_payments` avec `payment_user`, tables créées par Flyway, `ddl-auto: validate` |
+| M3-10 | Route `…/internal/by-enrollment/{id}` sans contrôle de `X-Internal-Service-Token` | Vérifier le jeton interne (comparaison en temps constant), 403 sinon |
+| M3-11 | Service Résultats absent (`services/resultats/` vide) | Les 5 routes `/api/results/**` du contrat, import CSV et publication (RG7) |
 
 ### M1 — Gateway, Authentification, Notifications
 
