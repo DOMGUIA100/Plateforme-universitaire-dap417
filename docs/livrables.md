@@ -31,7 +31,7 @@ Le dépôt a été créé avec des noms de dossiers en français, et le front An
 | `docker-compose.yml`, `.env.example` | identiques, à la racine | PostgreSQL et MailHog en place ; les services s'y ajoutent à leur arrivée |
 | `.github/pull_request_template.md`, `.github/CODEOWNERS` | identiques | CODEOWNERS : identifiants GitHub de M1 et M3 à compléter |
 | `tests-perf/` | identique | Scripts k6 à l'étape 8 du lot M1 |
-| `.github/workflows/ci.yml` | à créer | Partie front proposée : `npm ci`, `ng build`, `ng test --watch=false`, puis `npx playwright test` |
+| `.github/workflows/ci.yml` | identique | Fait (lot M1, étape 6) : services (`mvn -B verify`, matrice automatique), contrat (lint, types à jour), interface (build, unitaires, Playwright), images Docker |
 
 ## Points à harmoniser dans le document final
 

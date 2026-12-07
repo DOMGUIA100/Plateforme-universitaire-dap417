@@ -60,3 +60,16 @@ tests-perf/         tests de charge k6 (P01)
 - `main` ne reçoit que des versions étiquetées `vX.Y.Z` ; `develop` intègre les fonctionnalités par PR, avec la CI verte.
 - Une branche par sujet, `feature/<membre>-<sujet>`, relue par le binôme. Les corrections `fix/*` citent leur fiche ANO-xxx.
 - Aucun secret dans le dépôt : tous passent par `.env` (modèle : `.env.example`).
+
+### Intégration continue
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) tourne sur chaque PR vers `develop` et `main`, et sur chaque poussée vers `develop`, `main` et les branches `membre-*`. Quatre vérifications :
+
+| Tâche | Ce qui est vérifié |
+|---|---|
+| Service `<nom>` | `mvn -B verify` pour **chaque** dossier de `services/` qui contient un `pom.xml` : un service livré est testé sans toucher au workflow |
+| Contrat d'API | lint Redocly de `docs/api/openapi.yaml` ; `api-types.ts` du front régénéré et identique au fichier commité |
+| Interface Angular | build de production, tests unitaires, tests de bout en bout et d'accessibilité (ordinateur et téléphone, serveur simulé) |
+| Images Docker | `docker-compose.yml` valide, images des services construites |
+
+Les rapports JUnit et le rapport Playwright (captures, traces) sont joints à chaque exécution (« Artifacts »). Pour rendre la CI obligatoire : *Settings → Branches → Branch protection rules* sur `develop` et `main`, cocher « Require status checks to pass » et choisir les tâches ci-dessus.

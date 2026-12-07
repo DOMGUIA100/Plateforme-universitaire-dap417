@@ -9,7 +9,7 @@
 
 ## Vérifications
 
-- [ ] La CI est verte (`mvn -B verify`, `ng build`, `ng test`)
+- [ ] La CI est verte (services, contrat d'API, interface, images Docker : `.github/workflows/ci.yml`)
 - [ ] Tests ajoutés ou mis à jour ; identifiant du catalogue §12.2 cité (U…, A…, S…, I…, R…)
 - [ ] Contrat `docs/api/openapi.yaml` à jour si une route ou un champ change
 - [ ] Aucun secret commité (`.env`, clés, mots de passe)
