@@ -2,6 +2,7 @@ import { inject, isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { authenticatedGuard, roleGuard } from './core/auth/auth.guards';
+import { guestGuard } from './core/auth/guest.guard';
 import { SessionService } from './core/auth/session.service';
 import { homePathFor } from './core/layout/navigation';
 import { StatusPage } from './shared/ui/status-page/status-page';
@@ -10,7 +11,14 @@ export const routes: Routes = [
   {
     path: 'connexion',
     title: 'Connexion',
-    loadComponent: () => import('./features/auth/demo-login/demo-login').then((m) => m.DemoLogin),
+    canMatch: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login-page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'inscription',
+    title: 'Créer un compte',
+    canMatch: [guestGuard],
+    loadComponent: () => import('./features/auth/register/register-page').then((m) => m.RegisterPage),
   },
   {
     path: 'acces-refuse',

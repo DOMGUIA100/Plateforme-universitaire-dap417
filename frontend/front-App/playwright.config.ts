@@ -14,6 +14,8 @@ const CI = !!process.env['CI'];
 
 export default defineConfig({
   testDir: './tests-e2e',
+  // tests-e2e/real : contre la vraie pile (playwright.real.config.ts), pas contre le serveur simulé.
+  testIgnore: '**/real/**',
   outputDir: './tests-e2e/results',
   fullyParallel: true,
   forbidOnly: CI,

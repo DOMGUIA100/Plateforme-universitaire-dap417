@@ -7,7 +7,7 @@ Ces captures remplacent les maquettes dessinées du cahier (§11.3, figure 5). E
 
 Pour les régénérer : `cd frontend/front-App ; npm run captures`. Le script [`tests-e2e/captures.capture.ts`](../frontend/front-App/tests-e2e/captures.capture.ts) se trouve à côté des tests de bout en bout. Les captures suivent donc l'évolution de l'interface.
 
-> Écrans du lot M4 : connexion de démonstration, tableau de bord étudiant, notifications, comptes et rôles, santé des services, catalogue des composants. Les écrans de M2 (profil, pièces, inscription, dossier) et de M3 (paiements, résultats) s'ajouteront ici quand ils remplaceront les écrans provisoires.
+> Écrans du lot M4 et des pages M1 : connexion, création de compte, tableau de bord étudiant, notifications, comptes et rôles, santé des services, catalogue des composants. Les écrans de M2 (profil, pièces, inscription, dossier) et de M3 (paiements, résultats) s'ajouteront ici quand ils remplaceront les écrans provisoires.
 
 ## 1. Connexion
 
@@ -15,7 +15,21 @@ Pour les régénérer : `cd frontend/front-App ; npm run captures`. Le script [`
 |---|---|
 | ![Connexion, ordinateur](captures/1280/01-connexion.png) | ![Connexion, téléphone](captures/360/01-connexion.png) |
 
-Connexion de démonstration : en attendant la page de M1, chaque profil ouvre une session avec un vrai JWT de développement. Après une session expirée, un message l'explique et l'utilisateur revient ensuite à la page qu'il avait demandée.
+Page de connexion du lot M1 (`/connexion`) : adresse e-mail et mot de passe envoyés à `POST /api/auth/login` à travers la Gateway ; la session est ouverte avec le vrai jeton RS256 et l'utilisateur arrive sur l'accueil de son rôle (ou revient à la page qu'il avait demandée). Après une session expirée, un message l'explique. Le panneau « Connexion de démonstration » n'existe qu'en développement : il est chargé à la demande (`@defer`) et absent du build de production.
+
+| Identifiants refusés (401) | Champs vides |
+|---|---|
+| ![Connexion refusée](captures/1280/01c-connexion-refusee.png) | ![Champs vides](captures/1280/01b-connexion-champs-obligatoires.png) |
+
+Refus : message générique (sans dire si le compte existe), mot de passe vidé, focus sur le message. Champs vides : erreurs sous les champs, rattachées au champ pour les lecteurs d'écran, focus sur le premier champ en erreur, aucun envoi.
+
+### 1 bis. Création de compte étudiant
+
+| Ordinateur (1280 px) | Téléphone (360 px) |
+|---|---|
+| ![Création de compte, ordinateur](captures/1280/01d-creation-de-compte.png) | ![Création de compte, téléphone](captures/360/01d-creation-de-compte.png) |
+
+`/inscription` : prénom, nom, adresse e-mail, mot de passe (8 caractères au moins, 72 octets au plus) et confirmation, vérifiés avant l'envoi à `POST /api/auth/register`. Une adresse déjà utilisée (409) est signalée sous le champ avec un lien « Se connecter avec ce compte » ; les erreurs 422 du serveur s'affichent sous les champs concernés. Après la création, la session étudiante est ouverte avec le message « Votre compte est créé. Bienvenue ! ».
 
 ## 2. Tableau de bord étudiant
 

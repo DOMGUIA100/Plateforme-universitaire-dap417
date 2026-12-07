@@ -12,6 +12,7 @@
     "test:ci": "ng test --watch=false",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
+    "e2e:real": "playwright test --config playwright.real.config.ts",
     "e2e:report": "playwright show-report tests-e2e/report",
     "e2e:summary": "node tests-e2e/export-summary.mjs",
     "captures": "playwright test -c playwright.captures.config.ts"

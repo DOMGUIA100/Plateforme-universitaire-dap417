@@ -6,12 +6,14 @@ import {
   HealthPage,
   LoginPage,
   NotificationsPage,
+  RegisterPage,
   Role,
   Shell,
 } from './pages';
 
 interface Pages {
   login: LoginPage;
+  register: RegisterPage;
   shell: Shell;
   dashboard: DashboardPage;
   notifications: NotificationsPage;
@@ -23,6 +25,7 @@ interface Pages {
 
 export const test = base.extend<Pages>({
   login: async ({ page }, use) => use(new LoginPage(page)),
+  register: async ({ page }, use) => use(new RegisterPage(page)),
   shell: async ({ page }, use) => use(new Shell(page)),
   dashboard: async ({ page }, use) => use(new DashboardPage(page)),
   notifications: async ({ page }, use) => use(new NotificationsPage(page)),

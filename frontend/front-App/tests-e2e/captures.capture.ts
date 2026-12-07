@@ -33,7 +33,31 @@ async function shoot(page: Page, name: string, ready: string): Promise<void> {
 test.describe('Captures des écrans', () => {
   test('connexion', async ({ page, login }) => {
     await login.open();
-    await shoot(page, '01-connexion', 'Connexion de démonstration');
+    await shoot(page, '01-connexion', 'Se connecter');
+  });
+
+  test('connexion refusée', async ({ page, login }) => {
+    await login.open();
+    await login.submitButton().click();
+    await shoot(page, '01b-connexion-champs-obligatoires', 'est obligatoire');
+    await page.route('**/api/auth/login', (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({
+          type: 'about:blank', title: 'BAD_CREDENTIALS', status: 401,
+          detail: 'Adresse e-mail ou mot de passe incorrect.', path: '/api/auth/login',
+          correlationId: 'capture-401', errors: [],
+        }),
+      }),
+    );
+    await login.signInWith('amina.manga@univ.test', 'mauvais-mot-de-passe');
+    await shoot(page, '01c-connexion-refusee', 'Adresse e-mail ou mot de passe incorrect.');
+  });
+
+  test('création de compte', async ({ page, register }) => {
+    await register.open();
+    await shoot(page, '01d-creation-de-compte', 'Créer mon compte');
   });
 
   test('étudiant', async ({ page, signIn, dashboard, notifications }) => {

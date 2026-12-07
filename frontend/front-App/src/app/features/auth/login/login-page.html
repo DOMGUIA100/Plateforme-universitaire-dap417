@@ -1,0 +1,90 @@
+<main class="page" id="contenu">
+  <mat-card class="card" appearance="outlined">
+    <mat-card-content>
+      <p class="app-name">{{ appName }}</p>
+      <h1>Connexion</h1>
+
+      @if (expiree()) {
+        <p class="notice" role="status" data-testid="session-expired">
+          Votre session a expiré. Reconnectez-vous pour continuer.
+        </p>
+      }
+
+      @if (failure(); as failure) {
+        <div class="alert" role="alert" tabindex="-1" #alert data-testid="login-error">
+          <p>{{ failure.message }}</p>
+          @if (failure.correlationId && (failure.status === null || failure.status >= 500)) {
+            <p class="reference">Référence : {{ failure.correlationId }}</p>
+          }
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Connexion">
+        <mat-form-field appearance="outline">
+          <mat-label>Adresse e-mail</mat-label>
+          <input
+            matInput
+            formControlName="email"
+            type="email"
+            autocomplete="username"
+            inputmode="email"
+            required
+            data-testid="login-email"
+          />
+          <mat-icon matPrefix aria-hidden="true">mail</mat-icon>
+          @if (form.controls.email.invalid) {
+            <mat-error>{{ message('email') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Mot de passe</mat-label>
+          <input
+            matInput
+            formControlName="password"
+            [type]="passwordVisible() ? 'text' : 'password'"
+            autocomplete="current-password"
+            required
+            data-testid="login-password"
+          />
+          <mat-icon matPrefix aria-hidden="true">lock</mat-icon>
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-label]="passwordVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            [attr.aria-pressed]="passwordVisible()"
+          >
+            <mat-icon aria-hidden="true">{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (form.controls.password.invalid) {
+            <mat-error>{{ message('password') }}</mat-error>
+          }
+        </mat-form-field>
+
+        <button
+          mat-flat-button
+          class="submit"
+          type="submit"
+          [disabled]="submitting()"
+          data-testid="login-submit"
+        >
+          {{ submitting() ? 'Connexion…' : 'Se connecter' }}
+        </button>
+      </form>
+
+      <p class="switch">
+        Pas encore de compte ?
+        <a routerLink="/inscription" data-testid="go-register">Créer un compte étudiant</a>
+      </p>
+
+      @if (devMode) {
+        <!-- Chargé à la demande : jamais téléchargé par le build de production. -->
+        @defer {
+          <app-demo-sign-in [returnUrl]="retour()" />
+        }
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

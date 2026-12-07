@@ -31,7 +31,8 @@ async function audit(page: Page, testInfo: TestInfo): Promise<void> {
 }
 
 const SCREENS: { name: string; role: Role | null; path: string; ready: string }[] = [
-  { name: 'connexion', role: null, path: '/connexion', ready: 'Connexion de démonstration' },
+  { name: 'connexion', role: null, path: '/connexion', ready: 'Se connecter' },
+  { name: 'création de compte', role: null, path: '/inscription', ready: 'Créer mon compte' },
   { name: 'tableau de bord', role: 'STUDENT', path: '/etudiant', ready: 'Master 1 Informatique' },
   { name: 'notifications', role: 'STUDENT', path: '/etudiant/notifications', ready: 'Inscription validée' },
   { name: 'comptes et rôles', role: 'ADMIN', path: '/admin/comptes', ready: 'amina.manga@univ.test' },

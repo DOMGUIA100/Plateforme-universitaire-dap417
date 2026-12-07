@@ -17,9 +17,41 @@ export class LoginPage {
     await this.page.goto(`/connexion${query}`);
   }
 
+  readonly email = () => this.page.getByLabel('Adresse e-mail');
+  readonly password = () => this.page.getByLabel('Mot de passe', { exact: true });
+  readonly submitButton = () => this.page.getByRole('button', { name: 'Se connecter' });
+  readonly error = () => this.page.getByTestId('login-error');
+
+  /** Connexion de démonstration (développement) : une session par rôle sans service Authentification. */
   async signInAs(role: Role): Promise<void> {
     await this.page.getByTestId(`demo-login-${role}`).click();
     await this.page.waitForURL((url) => !url.pathname.startsWith('/connexion'));
+  }
+
+  /** Vrai formulaire de connexion (POST /api/auth/login). */
+  async signInWith(email: string, password: string): Promise<void> {
+    await this.email().fill(email);
+    await this.password().fill(password);
+    await this.submitButton().click();
+  }
+}
+
+export class RegisterPage {
+  constructor(private readonly page: Page) {}
+
+  readonly submitButton = () => this.page.getByRole('button', { name: 'Créer mon compte' });
+  readonly emailTaken = () => this.page.getByTestId('email-taken');
+
+  async open(): Promise<void> {
+    await this.page.goto('/inscription');
+  }
+
+  async fill(values: { firstName: string; lastName: string; email: string; password: string; confirm?: string }) {
+    await this.page.getByLabel('Prénom').fill(values.firstName);
+    await this.page.getByLabel('Nom', { exact: true }).fill(values.lastName);
+    await this.page.getByLabel('Adresse e-mail').fill(values.email);
+    await this.page.getByLabel('Mot de passe', { exact: true }).fill(values.password);
+    await this.page.getByLabel('Confirmer le mot de passe').fill(values.confirm ?? values.password);
   }
 }
 

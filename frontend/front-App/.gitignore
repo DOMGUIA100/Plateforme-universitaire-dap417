@@ -45,5 +45,6 @@ Thumbs.db
 
 # Playwright : resultats bruts (captures, traces) et rapport HTML, regeneres a chaque execution
 /tests-e2e/results/
+/tests-e2e/results-real/
 /tests-e2e/report/
 /tests-e2e/report-data/
