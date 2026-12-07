@@ -14,7 +14,8 @@ Les URL par défaut visent les services directement ; --gateway http://localhost
 Parcours (--scenario) : « m2 » (Étudiants et Inscriptions, défaut), « auth » (service Authentification de M1,
 vrais jetons RS256 obtenus par la connexion), « gateway » (parcours auth à travers la Gateway, puis ses règles propres :
 S04, 503, santé ; avec --gateway), « integration » (parcours m2 avec de vrais jetons RS256 à travers la Gateway,
-puis les règles de la Gateway : pile infra/integration/start.ps1), « all » (m2 et auth).
+puis les règles de la Gateway : pile infra/integration/start.ps1), « security » (S01 à S04 à travers la Gateway :
+jetons piégés, rôles, données d'un autre étudiant, routes internes déguisées), « all » (m2 et auth).
 """
 import argparse
 import base64
@@ -124,9 +125,11 @@ class Runner:
                 return service, self.bases[service]
         raise ValueError(path)
 
-    def call(self, title, method, path, template, expected, token=None, body=None, rule=None):
+    def call(self, title, method, path, template, expected, token=None, body=None, rule=None, headers=None):
         service, base = self.base_for(path)
+        extra = headers or {}
         headers = {"Accept": "application/json", "X-Correlation-Id": str(uuid.uuid4())}
+        headers.update(extra)
         data = None
         if token:
             headers["Authorization"] = f"Bearer {token}"
@@ -318,6 +321,114 @@ def auth_scenario(run: Runner, demo_password: str):
              "/api/auth/users/{userId}/role", {404}, token=admin, body={"role": "STUDENT"})
 
 
+def jwt_part(token: str, index: int) -> dict:
+    part = token.split(".")[index]
+    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+
+
+def forged_rs256(claims: dict, kid: str) -> str:
+    """Jeton RS256 bien formé, avec le kid du vrai service, mais signé par une AUTRE clé RSA."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    header = b64url(json.dumps({"alg": "RS256", "typ": "JWT", "kid": kid}).encode())
+    payload = b64url(json.dumps(claims).encode())
+    signature = key.sign(f"{header}.{payload}".encode(), padding.PKCS1v15(), hashes.SHA256())
+    return f"{header}.{payload}.{b64url(signature)}"
+
+
+def tampered(token: str, **changes) -> str:
+    """Vrai jeton dont la partie centrale est modifiée, signature d'origine conservée."""
+    header, _, signature = token.split(".")
+    claims = jwt_part(token, 1)
+    claims.update(changes)
+    return f"{header}.{b64url(json.dumps(claims).encode())}.{signature}"
+
+
+def unsigned(claims: dict) -> str:
+    """Jeton « alg: none », sans signature."""
+    return f"{b64url(json.dumps({'alg': 'none', 'typ': 'JWT'}).encode())}.{b64url(json.dumps(claims).encode())}."
+
+
+def security_scenario(run: Runner, demo_password: str):
+    """S01 à S04 (cahier §12.2) joués à travers la Gateway, sur la pile complète (Authentification + M2)."""
+    a_id, a_token, b_id, b_token, agent = auth_identities(run, demo_password)
+    login = run.call("Connexion administrateur", "POST", "/api/auth/login", "/api/auth/login", {200},
+                     body={"email": "admin@univ.test", "password": demo_password})
+    admin = login.get("accessToken") if isinstance(login, dict) else None
+    examples = run.contract.doc["paths"]
+    profile = examples["/api/students/profile"]["post"]["requestBody"]["content"]["application/json"]["example"]
+    submit = examples["/api/enrollments"]["post"]["requestBody"]["content"]["application/json"]["example"]
+    run.call("Profil de l'étudiant A", "POST", "/api/students/profile", "/api/students/profile", {201},
+             token=a_token, body=profile)
+    created = run.call("Demande de l'étudiant A", "POST", "/api/enrollments", "/api/enrollments", {201},
+                       token=a_token, body=submit)
+    enrollment_id = created.get("id") if isinstance(created, dict) else str(uuid.uuid4())
+
+    # S01 : jeton absent, invalide ou falsifié -> 401, la requête n'atteint pas le service.
+    claims = jwt_part(a_token, 1) if a_token else {"sub": a_id, "role": "STUDENT"}
+    kid = jwt_part(a_token, 0).get("kid", "") if a_token else ""
+    me, tpl = "/api/enrollments/my", "/api/enrollments/my"
+    run.call("[S01] Sans jeton", "GET", me, tpl, {401})
+    run.call("[S01] Jeton illisible", "GET", me, tpl, {401}, token="pas-un-jwt")
+    run.call("[S01] Autre schéma d'authentification (Basic)", "GET", me, tpl, {401},
+             headers={"Authorization": "Basic " + base64.b64encode(b"admin@univ.test:x").decode()})
+    run.call("[S01] Jeton « alg: none » sans signature", "GET", me, tpl, {401}, token=unsigned(claims))
+    run.call("[S01] Jeton RS256 signé par une autre clé (même kid)", "GET", me, tpl, {401},
+             token=forged_rs256(claims, kid))
+    run.call("[S01] Jeton HS256 de développement", "GET", me, tpl, {401},
+             token=make_jwt(a_id, claims.get("email", "x@univ.test"), "STUDENT", DEV_SECRET))
+    run.call("[S01] Vrai jeton dont le rôle est changé en ADMIN", "GET", "/api/admin/services/health",
+             "/api/admin/services/health", {401}, token=tampered(a_token, role="ADMIN") if a_token else None)
+    run.call("[S01] Vrai jeton dont l'expiration est repoussée", "GET", me, tpl, {401},
+             token=tampered(a_token, exp=int(time.time()) + 10 * 365 * 86400) if a_token else None)
+    run.call("[S01] Vrai jeton dont l'identité est changée (sub de B)", "GET", "/api/students/me",
+             "/api/students/me", {401}, token=tampered(a_token, sub=b_id) if a_token else None)
+    run.call("Témoin : vrai jeton intact accepté", "GET", me, tpl, {200}, token=a_token)
+
+    # S02 : rôle insuffisant -> 403.
+    run.call("[S02] Étudiant : santé des services (ADMIN)", "GET", "/api/admin/services/health",
+             "/api/admin/services/health", {403}, token=a_token)
+    run.call("[S02] Agent des inscriptions : santé des services (ADMIN)", "GET", "/api/admin/services/health",
+             "/api/admin/services/health", {403}, token=agent)
+    run.call("[S02] Étudiant : liste des comptes", "GET", "/api/auth/users", "/api/auth/users", {403}, token=a_token)
+    run.call("[S02] Étudiant qui se donne le rôle ADMIN", "PATCH", f"/api/auth/users/{a_id}/role",
+             "/api/auth/users/{userId}/role", {403}, token=a_token, body={"role": "ADMIN"})
+    run.call("[S02] … son rôle est resté STUDENT", "GET", "/api/auth/me", "/api/auth/me", {200}, token=a_token,
+             rule=("role", "STUDENT"))
+    run.call("[S02] Étudiant : liste de toutes les demandes", "GET", "/api/enrollments", "/api/enrollments", {403},
+             token=a_token)
+    decision = examples["/api/enrollments/{id}/decide"]["patch"]["requestBody"]["content"]["application/json"]
+    decision = decision.get("example") or next(iter(decision.get("examples", {}).values()))["value"]
+    run.call("[S02] Étudiant qui valide sa propre demande", "PATCH", f"/api/enrollments/{enrollment_id}/decide",
+             "/api/enrollments/{id}/decide", {403}, token=a_token, body=decision)
+
+    # S03 : données d'un autre étudiant -> 403 (RG3).
+    run.call("[S03] Étudiant B : profil de A", "GET", f"/api/students/{a_id}", "/api/students/{userId}", {403},
+             token=b_token)
+    run.call("[S03] Étudiant B : demande de A", "GET", f"/api/enrollments/{enrollment_id}", "/api/enrollments/{id}",
+             {403}, token=b_token)
+    run.call("Témoin : étudiant A, sa propre demande", "GET", f"/api/enrollments/{enrollment_id}",
+             "/api/enrollments/{id}", {200}, token=a_token)
+
+    # S04 : routes internes appelées de l'extérieur -> 403, quelle que soit l'écriture du chemin.
+    internal_tpl = "/api/students/internal/{userId}/dossier-summary"
+    variants = [
+        ("jeton ADMIN", f"/api/students/internal/{a_id}/dossier-summary", admin, None),
+        ("sans jeton", f"/api/students/internal/{a_id}/dossier-summary", None, None),
+        ("avec un X-Internal-Service-Token deviné", f"/api/students/internal/{a_id}/dossier-summary", None,
+         {"X-Internal-Service-Token": "dev-internal-token-change-me-32chars"}),
+        ("encodé (%69nternal)", f"/api/students/%69nternal/{a_id}/dossier-summary", admin, None),
+        ("doublement encodé (%2569nternal)", f"/api/students/%2569nternal/{a_id}/dossier-summary", admin, None),
+        ("en majuscules (INTERNAL)", f"/api/students/INTERNAL/{a_id}/dossier-summary", admin, None),
+        ("avec un paramètre de chemin (internal;x=1)", f"/api/students/internal;x=1/{a_id}/dossier-summary", admin, None),
+        ("par un détour (x/../internal)", f"/api/students/x/../internal/{a_id}/dossier-summary", admin, None),
+        ("barre oblique doublée (//internal)", f"/api/students//internal/{a_id}/dossier-summary", admin, None),
+    ]
+    for label, path, token, headers in variants:
+        run.call(f"[S04] Route interne, {label}", "GET", path, internal_tpl, {403}, token=token, headers=headers)
+
+
 def gateway_scenario(run: Runner, demo_password: str):
     """Règles propres à la Gateway (M1), jouées sur la pile docker compose."""
     login = run.call("Connexion administrateur", "POST", "/api/auth/login", "/api/auth/login", {200},
@@ -345,7 +456,7 @@ def gateway_scenario(run: Runner, demo_password: str):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--gateway", help="URL de la Gateway (remplace les URL de chaque service)")
-    parser.add_argument("--scenario", choices=["m2", "auth", "gateway", "integration", "all"], default="m2")
+    parser.add_argument("--scenario", choices=["m2", "auth", "gateway", "integration", "security", "all"], default="m2")
     parser.add_argument("--tokens", choices=["dev", "auth"], default="dev",
                         help="jetons du parcours m2 : HS256 fabriqués (dev) ou vrais RS256 du service Authentification (auth)")
     parser.add_argument("--auth", default="http://localhost:8081")
@@ -372,6 +483,8 @@ def main():
             scenario(run, auth_identities(run, args.demo_password), real_tokens=True)
         else:
             scenario(run, dev_identities(run))
+    if args.scenario == "security":
+        security_scenario(run, args.demo_password)
     if args.scenario == "integration":
         scenario(run, auth_identities(run, args.demo_password), real_tokens=True)
         gateway_scenario(run, args.demo_password)

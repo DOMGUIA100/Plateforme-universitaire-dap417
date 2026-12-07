@@ -11,7 +11,7 @@ Suivi de la liste de contrôle du cahier (§15.3), à compléter par l'équipe a
 | Contrat d'API | [`docs/api/openapi.yaml`](api/openapi.yaml) et ses règles [`docs/api/CONVENTIONS.md`](api/CONVENTIONS.md) | Fait : 41 opérations, Redocly sans erreur |
 | Maquettes | [`docs/04-maquettes.md`](04-maquettes.md) : captures réelles en 1280 px et 360 px | Fait pour les écrans M4 ; écrans M2 et M3 à ajouter |
 | Application Web fonctionnelle | Dépôt, tag `v1.0.0`, README (`docker compose up`) | En cours : Authentification, Gateway et services de M2 intégrés de bout en bout en RS256 (`infra/integration/start.ps1`, étape 5) ; services de M3 et Notifications à intégrer |
-| Rapport de tests | [`docs/05-rapport-tests.md`](05-rapport-tests.md) : tableau, preuves, anomalies, régression | Ouvert : lignes M4 remplies, autres lignes « À FAIRE » avec leur responsable |
+| Rapport de tests | [`docs/05-rapport-tests.md`](05-rapport-tests.md) : tableau, preuves, anomalies, régression | Ouvert : lignes M1 et M4 remplies (S01 à S04 à travers la Gateway 35/35, P01 réussi) ; lignes de M2, M3 et Notifications « À FAIRE » avec leur responsable |
 | Présentation orale | Section 15.1 ; support de la minute 6:00-7:00 : [`docs/presentation/rapport-de-tests-6-7min.md`](presentation/rapport-de-tests-6-7min.md) | À répéter 2 à 3 fois, chronomètre en main |
 
 ## Arborescence : cahier (§13.2) et dépôt réel
@@ -31,7 +31,7 @@ Le dépôt a été créé avec des noms de dossiers en français, et le front An
 | `docker-compose.prod.yml`, `docs/03-securite.md`, `docs/06-deploiement.md` | identiques | Fait (lot M1, étape 7) : HTTPS, seul Nginx publié, images par version, retour arrière vérifié |
 | `docker-compose.yml`, `.env.example` | identiques, à la racine | PostgreSQL et MailHog en place ; les services s'y ajoutent à leur arrivée |
 | `.github/pull_request_template.md`, `.github/CODEOWNERS` | identiques | CODEOWNERS : identifiants GitHub de M1 et M3 à compléter |
-| `tests-perf/` | identique | Scripts k6 à l'étape 8 du lot M1 |
+| `tests-perf/` | identique | Fait (lot M1, étape 8) : P01 avec k6, 500 utilisateurs, p95 229 ms, réussi ([`tests/p01-resultats.md`](tests/p01-resultats.md)) |
 | `.github/workflows/ci.yml` | identique | Fait (lot M1, étape 6) : services (`mvn -B verify`, matrice automatique), contrat (lint, types à jour), interface (build, unitaires, Playwright), images Docker |
 
 ## Points à harmoniser dans le document final

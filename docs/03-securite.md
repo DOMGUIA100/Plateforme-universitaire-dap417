@@ -64,7 +64,20 @@ Seul Nginx est publié sur la machine (ports 80 et 443, [`docker-compose.prod.ym
 | Secrets | Aucun dans le dépôt. Développement : valeurs connues dans `.env.example`. Production : `infra/prod/init-secrets.ps1` tire au hasard les mots de passe et la clé JWT, dans `.env.prod` et `infra/prod/secrets/` (ignorés par git) |
 | Interface | Le panneau « Connexion de démonstration » n'est jamais affiché en production ; un 401 termine la session et renvoie à la connexion ; une adresse de retour n'est suivie que si elle reste sur le site |
 
-## 4. Limites connues du prototype
+## 4. Résultats des tests de sécurité
+
+Joués le 07/12/2026 à travers la Gateway, sur la pile complète (Authentification et services de M2, vrais jetons RS256) : [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md), rejouables avec `contract_smoke.py --scenario security`.
+
+| Test | Cas | Résultat |
+|---|---|---|
+| S01 : jeton absent ou falsifié | 9 cas : sans jeton, illisible, schéma Basic, `alg: none`, RS256 signé par une autre clé avec le vrai `kid`, HS256 de développement, vrai jeton dont le rôle, l'expiration ou l'identité est modifié | **401** dans les 9 cas ; le vrai jeton intact est accepté |
+| S02 : rôle insuffisant | 6 cas, dont un étudiant qui se donne le rôle ADMIN ou valide sa propre demande | **403** dans les 6 cas ; rôle resté `STUDENT` |
+| S03 : données d'un autre étudiant (RG3) | profil et demande | **403** dans les 2 cas |
+| S04 : route interne appelée de l'extérieur | 9 écritures du chemin (`%69nternal`, `%2569nternal`, `INTERNAL`, `internal;x=1`, `x/../internal`, `//internal`…), avec ou sans jeton, avec un jeton interne deviné | **403** dans les 9 cas |
+
+Bilan : **35 comportements corrects sur 35**. Le seul écart relevé est de format : les services de M2 répondent avec leur ancien format d'erreur (écart M2-1, [`api/CONVENTIONS.md`](api/CONVENTIONS.md) §8).
+
+## 5. Limites connues du prototype
 
 | Limite | Conséquence | Suite possible |
 |---|---|---|

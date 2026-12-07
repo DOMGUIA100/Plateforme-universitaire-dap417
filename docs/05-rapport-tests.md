@@ -2,7 +2,7 @@
 
 Projet DAP 417 — Plateforme universitaire intégrée. Tenu par M4 (cahier §12.3) et mis à jour à chaque passage.
 
-**Dernière mise à jour : 06/12/2026.** Statuts du cahier : À FAIRE · RÉUSSI · ÉCHOUÉ · CORRIGÉ-RETESTÉ.
+**Dernière mise à jour : 07/12/2026.** Statuts du cahier : À FAIRE · RÉUSSI · ÉCHOUÉ · CORRIGÉ-RETESTÉ.
 Règle appliquée : **aucun résultat n'est inscrit tant que le test n'a pas été exécuté**. Une ligne « À FAIRE » indique son responsable.
 
 ## 1. Synthèse
@@ -22,7 +22,8 @@ Règle appliquée : **aucun résultat n'est inscrit tant que le test n'a pas ét
 | Acceptation — pile réelle (Connexion, Création de compte, M2 à travers la Gateway) | Playwright contre `infra/integration/start.ps1` (Gateway, Authentification, Étudiants, Inscriptions, PostgreSQL) | M1 (lot réalisé par M4) | **5 / 5 réussis** | `npm run e2e:real` (voir `playwright.real.config.ts`) |
 | API et sécurité — intégration de bout en bout (jetons RS256 réels, M2 derrière la Gateway) | `contract_smoke.py --scenario integration` | M1 (lot réalisé par M4), services de M2 avec le correctif RS256 | Comportement **28 / 29** (écart connu M2-2 : 400 au lieu de 422) ; format conforme **18 / 29** (écarts M2-1, M2-3) | [`tests/conformite-contrat-integration.md`](tests/conformite-contrat-integration.md) |
 | Accessibilité WCAG 2.1 AA | axe-core | M4 | **20 / 20 réussis** (10 situations × 2 appareils) | `a11y.spec.ts` ; résultats axe joints au rapport HTML |
-| Performance | k6 | M1 | À FAIRE | — |
+| Sécurité S01 à S04 à travers la Gateway (pile complète, jetons piégés, routes internes déguisées) | `contract_smoke.py --scenario security` | M1 (lot réalisé par M4) | Comportement **35 / 35** ; format conforme 28 / 35 (écarts connus de M2 : M2-1, M2-3, M2-4) | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) |
+| Performance | k6 (P01, 500 utilisateurs) | M1 (lot réalisé par M4) | **RÉUSSI** : p95 = 229 ms (seuil 2 s), 0 erreur 5xx, 0 % d'échec sur 163 452 consultations | [`tests/p01-resultats.md`](tests/p01-resultats.md) ; `.\tests-perf\run-p01.ps1` |
 | Résilience (arrêt réel d'un conteneur) | `docker compose stop` | M3 | À FAIRE | — |
 
 ## 2. Tableau des tests (§12.2 et §12.3)
@@ -58,15 +59,19 @@ Les données « simulées » viennent du serveur simulé (Prism, exemples du con
 | S03 | Étudiant 1 lit le profil, puis la demande, de l'étudiant 2 (scénario 8, RG3) | Sécurité | 2 étudiants réels | 403, aucune donnée | **403** dans les 2 cas, aucune donnée renvoyée | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | RÉUSSI (appel direct au service ; à rejouer via la Gateway avec son journal) |
 | S03-IHM | Étudiant ouvre l'administration ; 403 renvoyé par un service | Acceptation | Jeton étudiant ; 403 injecté | Page « Accès refusé » ; erreur sans « Réessayer » | conforme | `auth.spec.ts`, capture 10 de [`04-maquettes.md`](04-maquettes.md) | RÉUSSI |
 | S04 | Appel externe vers `/internal/**` | Sécurité | Gateway réelle (docker compose) : jeton ADMIN ; chemin déguisé `%69nternal` sans jeton ; 8 variantes en test d'intégration | 403, aucune requête transmise au service | **403** `INTERNAL_ROUTE` dans tous les cas ; WireMock confirme qu'aucune requête n'a atteint un service | [`tests/conformite-contrat-gateway.md`](tests/conformite-contrat-gateway.md) ; `GatewayIntegrationTest.s04…` | RÉUSSI |
+| S01-GW+ | Jetons piégés présentés à la Gateway : illisible, schéma Basic, `alg: none`, RS256 signé par une autre clé avec le vrai `kid`, HS256 de développement, vrai jeton dont le rôle, l'expiration ou l'identité (`sub`) est modifié | Sécurité | Pile complète (Gateway, Authentification, M2), jetons réels | 401, la requête n'atteint pas le service ; témoin : vrai jeton intact accepté | **401** dans les 9 cas, **200** pour le témoin | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
+| S02-GW | Étudiant puis agent sur la santé des services (ADMIN) ; étudiant sur la liste des comptes, sur la liste des demandes, qui se donne le rôle ADMIN, qui valide sa propre demande | Sécurité | Pile complète, jetons réels | 403 ; rôle inchangé | **403** dans les 6 cas ; rôle toujours `STUDENT` | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
+| S03-GW | Étudiant B lit le profil puis la demande de l'étudiant A (RG3) | Sécurité | Pile complète, 2 comptes réels | 403 ; témoin : A lit sa demande | **403** dans les 2 cas, **200** pour le témoin | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
+| S04-GW | Route interne de M2 (`/api/students/internal/…`) appelée de l'extérieur : jeton ADMIN, sans jeton, jeton interne deviné, `%69nternal`, `%2569nternal`, `INTERNAL`, `internal;x=1`, `x/../internal`, `//internal` | Sécurité | Pile complète | 403 dans tous les cas | **403** dans les 9 cas | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
 | I01 | Soumission avec pièces complètes, base réelle | Intégration | — | SOUMIS puis EN_COURS, historique | non exécuté | — | À FAIRE (M2) |
 | I02 | Paiement CONFIRME, Inscriptions arrêté puis relancé (scénario 1) | Intégration | — | Rien perdu | non exécuté | — | À FAIRE (M2, M3) |
 | I03 | Rejet d'un dossier payé (scénario 4) | Intégration | `EnrollmentOrchestrationTest` (M2, Testcontainers + WireMock) | REJETE + CONFIRME, alerte financière | REJETE, référence de paiement gardée, alerte Paiements et notification financière envoyées | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI (appels inter-services simulés par Mockito) |
 | R01 | Paiements injoignable pendant la validation (scénario 7) — service | Résilience | `EnrollmentOrchestrationTest` (M2, simulateur en panne) | Dossier inchangé, état À VÉRIFIER, revalidation possible | Erreur levée ; dossier en **A_VERIFIER** (RG1 de l'analyse des besoins), validé ensuite quand le paiement revient CONFIRME | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI — voir la limite « scénario 7 » de m2-junit.md |
 | R01 | Même scénario avec `docker compose stop` du vrai service Paiements | Résilience | — | 503, dossier inchangé | non exécuté : Paiements (M3) pas encore intégré | — | À FAIRE (M3) |
 | R01-IHM | Service arrêté vu par l'étudiant (scénario 7, N6) | Acceptation | Réponse 503 au format `Problem` injectée | Erreur limitée à la carte concernée, message et référence, « Réessayer » rétablit | conforme sur ordinateur et téléphone | `student.spec.ts`, `admin.spec.ts`, capture 03 de [`04-maquettes.md`](04-maquettes.md) | RÉUSSI |
-| R02 | Notifications arrêté, puis redémarré (scénario 5) | Résilience | — | Notification livrée à la reprise | non exécuté | — | À FAIRE (M1) |
+| R02 | Notifications arrêté, puis redémarré (scénario 5) | Résilience | — | Notification livrée à la reprise | non exécuté : service Notifications pas encore réalisé (exclu du lot M1 réalisé par M4) | — | À FAIRE (Notifications) |
 | R03 | Callback dupliqué (montant 50004) | Résilience | — | Un seul effet | non exécuté | — | À FAIRE (M3) |
-| P01 | 500 utilisateurs consultent leurs résultats | Performance | — | p95 < 2 s, 0 erreur 5xx | non exécuté | — | À FAIRE (M1) |
+| P01 | 500 étudiants connectés consultent leur espace (compte, profil, demandes ; les résultats de M3 ne sont pas encore livrés), 1 à 3 s de lecture entre deux pages | Performance | 500 vrais comptes RS256, profils et demandes créés avant le test ; 1 min de montée, 3 min à 500, à travers la Gateway ; un seul PC portable (Docker Desktop) | p95 < 2 s, 0 erreur 5xx, < 1 % d'échecs | p95 **229 ms**, médiane 17 ms, p99 544 ms, max 2,4 s ; 548 requêtes/s ; **0** erreur 5xx ; 0 % d'échecs | [`tests/p01-resultats.md`](tests/p01-resultats.md) | RÉUSSI |
 | F01 | Parcours : connexion → tableau de bord (demande, paiements, notifications) → notifications | Acceptation | Simulées | Parcours sans aide | conforme sur ordinateur et téléphone | `student.spec.ts`, captures 01 à 04 | RÉUSSI |
 | F01 | Parcours complet compte → pièces → inscription → paiement → validation → résultats ; paiement refusé (50001) | Acceptation | — | Parcours sans aide | non exécuté : écrans M1, M2, M3 encore provisoires | — | À FAIRE (M4, après livraison) |
 | F02 | Écrans M4 à 360 × 640 | Acceptation | Simulées | Fiches, pas de défilement horizontal, état d'erreur visible | 429 px au 1er passage (ANO-002), **360 px** après correction | `responsive.spec.ts`, captures `docs/captures/360/` | CORRIGÉ-RETESTÉ |
@@ -141,6 +146,7 @@ Après chaque correction, on rejoue le test échoué, puis toute la suite déjà
 | 07/12/2026 | Pages Connexion et Création de compte (lot M1, étape 4) | 97 / 97 | 97 / 97 (+ 3 / 3 sur la pile réelle) | 20 / 20 |
 | 07/12/2026 | Intégration de bout en bout, M2 en RS256 (lot M1, étape 5) | 103 / 103 | 97 / 97 (+ 5 / 5 sur la pile réelle) | 20 / 20 |
 | 07/12/2026 | Production HTTPS et retour arrière (lot M1, étape 7) | 103 / 103 | 97 / 97 (+ 4 / 4 en HTTPS sur la pile de production) | 20 / 20 |
+| 07/12/2026 | Sécurité S01 à S04 et charge P01 à travers la Gateway (lot M1, étape 8) | 103 / 103 | 97 / 97 | 20 / 20 ; S01-S04 : 35 / 35 ; P01 : réussi |
 
 ## 5. Rejouer les tests
 
@@ -153,4 +159,6 @@ npm run e2e:real                                       # pile réelle : .\infra\
 cd ../../docs/api ; npm run lint                       # contrat
 cd ../.. ; .\infra\integration\start.ps1               # services réels de M2
 python docs/api/scripts/contract_smoke.py --report docs/tests/conformite-contrat-M2.md
+python docs/api/scripts/contract_smoke.py --scenario security --gateway http://localhost:8080 --report docs/tests/securite-S01-S04.md   # S01 à S04
+.\tests-perf\run-p01.ps1                               # P01 : 500 utilisateurs (k6 dans Docker)
 ```
