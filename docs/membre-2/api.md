@@ -15,7 +15,7 @@ Les chemins anglais `/api/students` et `/api/enrollments` sont les chemins canon
 | GET | `/api/students/{userId}/documents` | propriétaire / agent autorisé | 200 + pièces |
 | GET | `/api/students/documents/{documentId}/download` | propriétaire / agent autorisé | 200 fichier binaire |
 | PATCH | `/api/students/documents/{documentId}/review` | INSCRIPTION_AGENT / ADMIN | 200 + statut / motif |
-| GET | `/api/students/internal/{userId}/dossier-summary` | service interne + X-Internal-Service-Token | 200 + `missingDocs`, `allDocsCompliant` |
+| GET | `/api/students/internal/{userId}/dossier-summary` | service interne + X-Internal-Service-Token | 200 + `missingDocs` (pièces absentes ou refusées), `allDocsCompliant` (4 pièces vérifiées conformes) |
 
 Le POST multipart utilise `docType` (CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO) et `file`. Le serveur limite à 5 Mo, autorise PDF/JPEG/PNG, vérifie la signature binaire et stocke le fichier hors de PostgreSQL.
 

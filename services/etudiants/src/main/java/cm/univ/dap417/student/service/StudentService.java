@@ -95,7 +95,7 @@ public class StudentService {
         Student s=findByUserId(userId);
         List<StudentDocument> docs=documents.findByStudent_UserIdOrderByUploadedAtDesc(userId);
         List<String> missing=DocumentCompliance.missingTypes(docs);
-        return new DossierSummaryResponse(s.getId(),s.getUserId(),s.getMatricule(),s.getFirstName()+" "+s.getLastName(),s.getEmail(),missing,missing.isEmpty());
+        return new DossierSummaryResponse(s.getId(),s.getUserId(),s.getMatricule(),s.getFirstName()+" "+s.getLastName(),s.getEmail(),missing,DocumentCompliance.allCompliant(docs));
     }
     private void requireStudent(AppPrincipal principal){
         if(principal == null || !principal.hasRole("ROLE_STUDENT"))

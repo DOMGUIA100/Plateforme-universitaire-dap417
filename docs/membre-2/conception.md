@@ -32,7 +32,7 @@ Les fichiers PDF/JPEG/PNG de 5 Mo maximum sont dans un volume local, pas dans Po
 
 `SOUMIS -> EN_COURS_VERIFICATION -> VALIDE | REJETE`
 
-Si une ou plusieurs pièces sont manquantes/non conformes : passage à `INCOMPLET`. Après dépôt de pièces conformes, l'étudiant soumet à nouveau le dossier : il revient à `SOUMIS`, puis l'agent le reprend en charge (diagramme : [`docs/schemas/inscription-etats.mmd`](../schemas/inscription-etats.mmd)). `VALIDE` et `REJETE` sont finaux.
+Une pièce déposée reste `EN_ATTENTE` jusqu'à sa vérification par l'agent. À la soumission, la demande est `SOUMIS` si les 4 pièces obligatoires sont déposées et qu'aucune n'est refusée ; si une pièce est absente ou `NON_CONFORME`, elle est `INCOMPLET`. La validation exige en plus que les 4 pièces soient vérifiées `CONFORME` (RG2) : sinon l'API répond `422` sans changer l'état, et la demande passe `INCOMPLET` si une pièce est refusée. Après dépôt des pièces manquantes, l'étudiant soumet à nouveau le dossier : il revient à `SOUMIS`, puis l'agent le reprend en charge (diagramme : [`docs/schemas/inscription-etats.mmd`](../schemas/inscription-etats.mmd)). `VALIDE` et `REJETE` sont finaux.
 
 RG1 : `VALIDE` n'est possible qu'avec un paiement `CONFIRME`. Si Paiements ne répond pas sous 1 seconde (avant le délai de 3 s de la Gateway), l'API répond `503` et laisse le dossier dans son état courant. RG2 : `INCOMPLET` ne peut pas être validé (`422`). RG3 : contrôle de propriété dans chaque service (`403`). RG5 : historique et audit incluent l'acteur et la corrélation. RG6 : index unique partiel `(student_user_id, academic_year)` pour empêcher une deuxième demande active (`409`). RG7 : notification après chaque changement d'état, après commit.
 

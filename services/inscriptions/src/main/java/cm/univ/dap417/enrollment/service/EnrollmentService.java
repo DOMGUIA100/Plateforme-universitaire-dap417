@@ -59,11 +59,11 @@ public class EnrollmentService {
         enrollment.setFormation(formation);
         enrollment.setAcademicYear(request.academicYear());
         enrollment.setType(request.type());
-        enrollment.setStatus(dossier.allDocsCompliant() ? EnrollmentStatus.SOUMIS : EnrollmentStatus.INCOMPLET);
+        boolean provided = dossier.missingDocs().isEmpty();
+        enrollment.setStatus(provided ? EnrollmentStatus.SOUMIS : EnrollmentStatus.INCOMPLET);
         Enrollment saved = enrollments.saveAndFlush(enrollment);
 
-        String comment = dossier.allDocsCompliant() ? "Demande soumise." :
-                "Dossier incomplet : " + String.join(", ", dossier.missingDocs());
+        String comment = provided ? "Demande soumise." : "Pièces manquantes ou refusées : " + labels(dossier.missingDocs());
         addHistory(saved, null, saved.getStatus(), principal.userId(), comment);
         notifyStatus(saved, dossier.email());
         return EnrollmentResponse.from(saved);
@@ -97,7 +97,7 @@ public class EnrollmentService {
     private EnrollmentResponse validate(Enrollment enrollment, AppPrincipal principal) {
         if (enrollment.getStatus() == EnrollmentStatus.INCOMPLET) {
             throw ApiException.unprocessable("INCOMPLETE_DOSSIER",
-                    "Un dossier INCOMPLET ne peut pas être validé. Demandez à l'étudiant de déposer les pièces manquantes.");
+                    "Un dossier incomplet ne peut pas être validé : l'étudiant doit d'abord déposer les pièces manquantes.");
         }
         if (enrollment.getStatus() != EnrollmentStatus.EN_COURS_VERIFICATION) {
             throw ApiException.conflict("INVALID_STATE", "Le dossier doit être EN_COURS_VERIFICATION avant une décision.");
@@ -105,12 +105,16 @@ public class EnrollmentService {
 
         // RG2 : la conformité est revérifiée auprès du référentiel avant toute validation.
         DossierSummary dossier = students.getDossierSummary(enrollment.getStudentUserId(), MDC.get("correlationId"));
-        if (!dossier.allDocsCompliant()) {
+        if (!dossier.missingDocs().isEmpty()) {
             transition(enrollment, EnrollmentStatus.INCOMPLET, principal.userId(),
-                    "Pièces manquantes ou non conformes : " + String.join(", ", dossier.missingDocs()));
+                    "Pièces manquantes ou refusées : " + labels(dossier.missingDocs()));
             notifyStatus(enrollment, dossier.email());
             throw ApiException.unprocessable("INCOMPLETE_DOSSIER",
-                    "Dossier incomplet : " + String.join(", ", dossier.missingDocs()));
+                    "Dossier incomplet : " + labels(dossier.missingDocs()) + ".");
+        }
+        if (!dossier.allDocsCompliant()) {
+            throw ApiException.unprocessable("INCOMPLETE_DOSSIER",
+                    "Vérifiez d'abord chaque pièce : toutes doivent être conformes avant la validation.");
         }
 
         // RG1 (cahier de conception p.5 et p.14) : en cas de panne de Paiements,
@@ -195,9 +199,10 @@ public class EnrollmentService {
             throw ApiException.conflict("INVALID_STATE", "Seul un dossier INCOMPLET peut être soumis à nouveau.");
         }
         DossierSummary dossier = students.getDossierSummary(principal.userId(), MDC.get("correlationId"));
-        if (!dossier.allDocsCompliant()) {
+        if (!dossier.missingDocs().isEmpty()) {
             throw ApiException.unprocessable("INCOMPLETE_DOSSIER",
-                    "Pièces toujours manquantes : " + String.join(", ", dossier.missingDocs()));
+                    "Pièces encore manquantes ou refusées : " + labels(dossier.missingDocs())
+                            + ". Déposez-les depuis « Mes pièces ».");
         }
         enrollment.setMatricule(dossier.matricule());
         // Contrat d’équipe : un dossier complété revient à SOUMIS avant une nouvelle prise en charge.
@@ -303,5 +308,16 @@ public class EnrollmentService {
         int page = Math.max(pageable.getPageNumber(), 0);
         int size = Math.min(Math.max(pageable.getPageSize(), 1), 20);
         return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+    }
+
+    private static final java.util.Map<String, String> DOCUMENT_LABELS = java.util.Map.of(
+            "CNI", "carte nationale d'identité",
+            "BACCALAUREAT", "diplôme du baccalauréat",
+            "RELEVE_NOTES", "relevé de notes",
+            "PHOTO", "photo d'identité");
+
+    /** « CNI, PHOTO » → « carte nationale d'identité, photo d'identité ». */
+    static String labels(java.util.List<String> docTypes) {
+        return String.join(", ", docTypes.stream().map(t -> DOCUMENT_LABELS.getOrDefault(t, t)).toList());
     }
 }

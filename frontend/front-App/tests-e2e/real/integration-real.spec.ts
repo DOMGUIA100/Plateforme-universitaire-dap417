@@ -85,12 +85,6 @@ test("parcours complet : de la création du compte à l'inscription validée", a
     await page.getByTestId('logout').click();
     await expect(page).toHaveURL(/\/connexion$/);
   };
-  const signInAsStudent = async () => {
-    await page.getByLabel('Adresse e-mail').fill(email);
-    await page.getByLabel('Mot de passe', { exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(/\/etudiant$/);
-  };
   const openRequestAsAgent = async (matricule: string) => {
     await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
     await expect(page).toHaveURL(/\/agent\/inscriptions$/);
@@ -126,34 +120,28 @@ test("parcours complet : de la création du compte à l'inscription validée", a
     await expect(page.locator(`[data-doctype="${type}"]`)).toContainText('En attente');
   }
 
-  // 3. Demande : pièces pas encore vérifiées, donc INCOMPLET (RG2)
+  // 3. Demande : les 4 pièces sont déposées (en attente de vérification), donc SOUMIS
   await page.goto('/etudiant/inscription');
   await page.getByRole('radio', { name: /Informatique — Licence 3/ }).check();
   await page.getByTestId('enrollment-submit').click();
   await expect(page).toHaveURL(/\/etudiant\/dossier$/);
-  await expect(page.getByTestId('dossier-current')).toContainText('Incomplet');
+  await expect(page.getByTestId('dossier-current')).toContainText('Soumis');
   await logout();
 
-  // 4. L'agent vérifie les 4 pièces
+  // 4. L'agent prend en charge ; la validation est refusée tant que les pièces ne sont pas vérifiées (RG2)
   await openRequestAsAgent(matricule);
+  await page.getByTestId('take').click();
+  await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
+  await page.getByTestId('validate').click();
+  await expect(page.getByTestId('decision-error')).toContainText('Vérifiez d\'abord chaque pièce');
+  await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
+
+  // 5. L'agent vérifie les 4 pièces puis valide (paiement CONFIRME, RG1)
   for (const type of ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO']) {
     const row = page.locator(`[data-testid="review-document"][data-doctype="${type}"]`);
     await row.getByTestId('accept-document').click();
     await expect(row).toContainText('Conforme');
   }
-  await logout();
-
-  // 5. L'étudiant soumet à nouveau : SOUMIS
-  await signInAsStudent();
-  await page.goto('/etudiant/dossier');
-  await page.getByTestId('resubmit').click();
-  await expect(page.getByTestId('dossier-current')).toContainText('Soumis');
-  await logout();
-
-  // 6. L'agent prend en charge puis valide (paiement CONFIRME, RG1)
-  await openRequestAsAgent(matricule);
-  await page.getByTestId('take').click();
-  await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
   await page.getByTestId('validate').click();
   await expect(page.getByTestId('enrollment-status')).toContainText('Validé');
   // Historique du plus récent au plus ancien : la validation est en tête (RG5).

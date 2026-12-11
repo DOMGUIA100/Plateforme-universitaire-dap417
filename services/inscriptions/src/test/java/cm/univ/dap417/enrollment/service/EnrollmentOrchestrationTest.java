@@ -133,6 +133,22 @@ class EnrollmentOrchestrationTest {
     }
 
     @Test
+    void uploadedDocumentsAwaitingReviewAllowSubmissionButNotValidation() {
+        // Les 4 pièces sont déposées mais pas encore vérifiées par l'agent (EN_ATTENTE).
+        when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
+                new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local", java.util.List.of(), false));
+        EnrollmentResponse submitted = service.submit(request(), student);
+        assertThat(submitted.status()).isEqualTo(EnrollmentStatus.SOUMIS);
+
+        service.takeForReview(submitted.id(), agent);
+        assertThatThrownBy(() -> service.decide(submitted.id(), new DecisionRequest("VALIDER", null), agent))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Vérifiez d'abord chaque pièce");
+        assertThat(enrollments.findById(submitted.id()).orElseThrow().getStatus())
+                .isEqualTo(EnrollmentStatus.EN_COURS_VERIFICATION);
+    }
+
+    @Test
     void completedIncompleteDossierReturnsToSubmitted() {
         when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
                 new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local", java.util.List.of("CNI"), false));
