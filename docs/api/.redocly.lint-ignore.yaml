@@ -1,0 +1,6 @@
+# Exceptions justifiées aux règles Redocly. Toute nouvelle entrée doit être expliquée ici.
+openapi.yaml:
+  # Réponse 400 commune (JSON illisible, UUID mal formé) : produite par Spring sur toute route,
+  # gardée pour être référencée par les services qui la documentent explicitement.
+  no-unused-components:
+    - '#/components/responses/BadRequest'

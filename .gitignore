@@ -1,0 +1,19 @@
+# Copies de travail des branches des autres membres, créées par infra/integration/start.ps1
+.integration/
+
+# Python
+__pycache__/
+
+# Secrets locaux : copier .env.example en .env (cahier §9 : « .env non commité »)
+.env
+*.pem
+*.key
+!infra/**/*.example.pem
+
+# Maven
+target/
+
+# Production (infra/prod/init-secrets.ps1, deploy.ps1) : secrets, mots de passe, historique local des déploiements
+.env.prod
+infra/prod/secrets/
+infra/prod/deployments.log

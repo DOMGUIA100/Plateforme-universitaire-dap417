@@ -1,0 +1,102 @@
+diff --git a/dap417-membre2/backend/enrollment-service/src/main/java/cm/univ/dap417/enrollment/config/JwtSecurityConfiguration.java b/dap417-membre2/backend/enrollment-service/src/main/java/cm/univ/dap417/enrollment/config/JwtSecurityConfiguration.java
+index 1424af8..014ba33 100644
+--- a/dap417-membre2/backend/enrollment-service/src/main/java/cm/univ/dap417/enrollment/config/JwtSecurityConfiguration.java
++++ b/dap417-membre2/backend/enrollment-service/src/main/java/cm/univ/dap417/enrollment/config/JwtSecurityConfiguration.java
+@@ -14,7 +14,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+ import org.springframework.security.config.http.SessionCreationPolicy;
+ import org.springframework.security.core.authority.SimpleGrantedAuthority;
+ import org.springframework.security.oauth2.jwt.Jwt;
++import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+ import org.springframework.security.oauth2.jwt.JwtDecoder;
++import org.springframework.security.oauth2.jwt.JwtValidators;
+ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+ import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+ import org.springframework.security.web.SecurityFilterChain;
+@@ -26,8 +28,21 @@ import java.util.*;
+ @Configuration
+ @Profile("!demo")
+ public class JwtSecurityConfiguration {
++    /**
++     * Jetons RS256 du service Authentification (M1) quand security.jwt.jwk-set-uri est renseigné :
++     * la clé publique est lue sur le JWKS (/.well-known/jwks.json) et l'émetteur est vérifié.
++     * Sinon, ancien mode HS256 avec JWT_SECRET (développement isolé de M2).
++     */
+     @Bean
+-    JwtDecoder jwtDecoder(@Value("${security.jwt.secret}") String secret) {
++    JwtDecoder jwtDecoder(@Value("${security.jwt.jwk-set-uri:}") String jwkSetUri,
++                          @Value("${security.jwt.issuer:dap417-auth}") String issuer,
++                          @Value("${security.jwt.secret}") String secret) {
++        if (!jwkSetUri.isBlank()) {
++            NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
++                    .jwsAlgorithm(SignatureAlgorithm.RS256).build();
++            decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
++            return decoder;
++        }
+         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+         if (keyBytes.length < 32) throw new IllegalStateException("JWT_SECRET doit contenir au moins 32 octets.");
+         return NimbusJwtDecoder.withSecretKey(new SecretKeySpec(keyBytes, "HmacSHA256"))
+diff --git a/dap417-membre2/backend/enrollment-service/src/main/resources/application.yml b/dap417-membre2/backend/enrollment-service/src/main/resources/application.yml
+index b6ede0b..6dffc98 100644
+--- a/dap417-membre2/backend/enrollment-service/src/main/resources/application.yml
++++ b/dap417-membre2/backend/enrollment-service/src/main/resources/application.yml
+@@ -29,6 +29,9 @@ management:
+ security:
+   jwt:
+     secret: ${JWT_SECRET:local-demo-secret-change-this-to-at-least-32-bytes}
++    # RS256 (M1) : http://auth-service:8081/.well-known/jwks.json. Vide : mode HS256 ci-dessus.
++    jwk-set-uri: ${JWT_JWK_SET_URI:}
++    issuer: ${JWT_ISSUER:dap417-auth}
+   internal-token: ${INTERNAL_SERVICE_TOKEN:dev-internal-token-change-me-32chars}
+ partners:
+   students:
+diff --git a/dap417-membre2/backend/student-service/src/main/java/cm/univ/dap417/student/config/JwtSecurityConfiguration.java b/dap417-membre2/backend/student-service/src/main/java/cm/univ/dap417/student/config/JwtSecurityConfiguration.java
+index 59da258..3fd6db2 100644
+--- a/dap417-membre2/backend/student-service/src/main/java/cm/univ/dap417/student/config/JwtSecurityConfiguration.java
++++ b/dap417-membre2/backend/student-service/src/main/java/cm/univ/dap417/student/config/JwtSecurityConfiguration.java
+@@ -14,7 +14,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+ import org.springframework.security.config.http.SessionCreationPolicy;
+ import org.springframework.security.core.authority.SimpleGrantedAuthority;
+ import org.springframework.security.oauth2.jwt.Jwt;
++import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+ import org.springframework.security.oauth2.jwt.JwtDecoder;
++import org.springframework.security.oauth2.jwt.JwtValidators;
+ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+ import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+ import org.springframework.security.web.SecurityFilterChain;
+@@ -26,8 +28,21 @@ import java.util.*;
+ @Configuration
+ @Profile("!demo")
+ public class JwtSecurityConfiguration {
++    /**
++     * Jetons RS256 du service Authentification (M1) quand security.jwt.jwk-set-uri est renseigné :
++     * la clé publique est lue sur le JWKS (/.well-known/jwks.json) et l'émetteur est vérifié.
++     * Sinon, ancien mode HS256 avec JWT_SECRET (développement isolé de M2).
++     */
+     @Bean
+-    JwtDecoder jwtDecoder(@Value("${security.jwt.secret}") String secret) {
++    JwtDecoder jwtDecoder(@Value("${security.jwt.jwk-set-uri:}") String jwkSetUri,
++                          @Value("${security.jwt.issuer:dap417-auth}") String issuer,
++                          @Value("${security.jwt.secret}") String secret) {
++        if (!jwkSetUri.isBlank()) {
++            NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
++                    .jwsAlgorithm(SignatureAlgorithm.RS256).build();
++            decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
++            return decoder;
++        }
+         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+         if (keyBytes.length < 32) throw new IllegalStateException("JWT_SECRET doit contenir au moins 32 octets.");
+         return NimbusJwtDecoder.withSecretKey(new SecretKeySpec(keyBytes, "HmacSHA256"))
+diff --git a/dap417-membre2/backend/student-service/src/main/resources/application.yml b/dap417-membre2/backend/student-service/src/main/resources/application.yml
+index c563d8d..fc2d958 100644
+--- a/dap417-membre2/backend/student-service/src/main/resources/application.yml
++++ b/dap417-membre2/backend/student-service/src/main/resources/application.yml
+@@ -37,6 +37,9 @@ management:
+ security:
+   jwt:
+     secret: ${JWT_SECRET:local-demo-secret-change-this-to-at-least-32-bytes}
++    # RS256 (M1) : http://auth-service:8081/.well-known/jwks.json. Vide : mode HS256 ci-dessus.
++    jwk-set-uri: ${JWT_JWK_SET_URI:}
++    issuer: ${JWT_ISSUER:dap417-auth}
+   internal-token: ${INTERNAL_SERVICE_TOKEN:dev-internal-token-change-me-32chars}
+ app:
+   storage:

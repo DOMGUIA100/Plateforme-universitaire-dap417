@@ -1,0 +1,118 @@
+<header class="page-header">
+  <h1>Bonjour {{ firstName() }}</h1>
+  @if (action(); as next) {
+    <a mat-flat-button class="next-action" [routerLink]="next.link" data-testid="next-action">
+      <mat-icon>{{ next.icon }}</mat-icon>
+      {{ next.label }}
+    </a>
+  }
+</header>
+
+<div class="grid">
+  <section class="card enrollment" aria-labelledby="titre-inscription" data-testid="card-enrollment">
+    <h2 id="titre-inscription">Mon inscription</h2>
+    <app-async-state
+      [resource]="enrollments"
+      loadingLabel="Chargement de votre demande…"
+      emptyIcon="how_to_reg"
+      emptyTitle="Aucune demande d'inscription"
+      emptyMessage="Complétez votre profil et déposez vos pièces, puis choisissez votre formation."
+    >
+      <a mat-flat-button routerLink="/etudiant/inscription" emptyAction>Faire une demande</a>
+      <ng-template [appAsyncData]="enrollments" let-page>
+        @let enrollment = page.content[0];
+        <div class="summary">
+          <p class="formation">
+            <strong>{{ enrollment.formationTitle }}</strong>
+            <span class="muted">
+              {{ enrollment.formationCode }} · {{ enrollment.academicYear }} ·
+              {{ enrollment.type === 'REINSCRIPTION' ? 'Réinscription' : 'Inscription' }}
+            </span>
+          </p>
+          <app-status-badge [status]="enrollment.status" />
+        </div>
+        <app-enrollment-timeline [status]="enrollment.status" />
+        @if (enrollment.status === 'REJETE' && enrollment.rejectionReason) {
+          <p class="reason" data-testid="rejection-reason">
+            <strong>Motif :</strong> {{ enrollment.rejectionReason }}
+          </p>
+        }
+        <p class="muted small">
+          Matricule {{ enrollment.matricule }} · mise à jour le
+          {{ enrollment.updatedAt | date: 'd MMMM y à HH:mm' }}
+        </p>
+        <a mat-button routerLink="/etudiant/dossier">
+          Voir le détail
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </a>
+      </ng-template>
+    </app-async-state>
+  </section>
+
+  <section class="card" aria-labelledby="titre-paiements" data-testid="card-payments">
+    <h2 id="titre-paiements">Paiements</h2>
+    <app-async-state
+      [resource]="payments"
+      loadingLabel="Chargement des paiements…"
+      emptyIcon="payments"
+      emptyTitle="Aucun paiement"
+      emptyMessage="Les frais d'inscription se règlent par Mobile Money ou carte."
+    >
+      <a mat-stroked-button routerLink="/etudiant/paiements" emptyAction>Payer</a>
+      <ng-template [appAsyncData]="payments" let-page>
+        <ul class="rows">
+          @for (payment of page.content; track payment.id) {
+            <li>
+              <span class="row-main">
+                <strong>{{ payment.amount | currency: 'XAF' : 'symbol' : '1.0-0' }}</strong>
+                <span class="muted small">
+                  {{ payment.paymentRef }} · {{ payment.createdAt | date: 'd MMM y' }}
+                </span>
+              </span>
+              <app-status-badge [status]="payment.status" />
+            </li>
+          }
+        </ul>
+        <a mat-button routerLink="/etudiant/paiements">
+          Tous mes paiements
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </a>
+      </ng-template>
+    </app-async-state>
+  </section>
+
+  <section class="card" aria-labelledby="titre-notifications" data-testid="card-notifications">
+    <h2 id="titre-notifications">
+      Notifications
+      @if (unreadCount() > 0) {
+        <span class="count">{{ unreadCount() }} non lue{{ unreadCount() > 1 ? 's' : '' }}</span>
+      }
+    </h2>
+    <app-async-state
+      [resource]="notifications"
+      loadingLabel="Chargement des notifications…"
+      emptyIcon="notifications_none"
+      emptyTitle="Rien de nouveau"
+      emptyMessage="Vous êtes à jour."
+    >
+      <a mat-button routerLink="/etudiant/notifications" emptyAction>Historique</a>
+      <ng-template [appAsyncData]="notifications" let-page>
+        <ul class="rows">
+          @for (item of page.content; track item.id) {
+            <li>
+              <mat-icon class="event-icon" aria-hidden="true">{{ style(item.eventType).icon }}</mat-icon>
+              <span class="row-main">
+                <strong>{{ item.title }}</strong>
+                <span class="muted small">{{ ago(item.createdAt) }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+        <a mat-button routerLink="/etudiant/notifications">
+          Toutes les notifications
+          <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+        </a>
+      </ng-template>
+    </app-async-state>
+  </section>
+</div>

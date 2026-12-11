@@ -1,0 +1,49 @@
+@switch (view()) {
+  @case ('loading') {
+    <div class="loading" role="status" data-testid="state-loading">
+      <mat-progress-spinner mode="indeterminate" diameter="40" aria-hidden="true" />
+      <span>{{ loadingLabel() }}</span>
+    </div>
+  }
+  @case ('error') {
+    @if (error(); as err) {
+      <div class="error" role="alert" data-testid="state-error">
+        <mat-icon class="error-icon" aria-hidden="true">error</mat-icon>
+        <div class="error-body">
+          <p class="error-title">{{ err.title }}</p>
+          <p class="error-message">{{ err.message }}</p>
+          @if (err.correlationId) {
+            <p class="reference">Référence : {{ err.correlationId }}</p>
+          }
+          @if (err.retryable) {
+            <button mat-flat-button type="button" (click)="retry()" data-testid="retry">
+              <mat-icon>refresh</mat-icon>
+              Réessayer
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+  @case ('empty') {
+    <app-empty-state
+      [icon]="emptyIcon()"
+      [title]="emptyTitle()"
+      [message]="emptyMessage()"
+      data-testid="state-empty"
+    >
+      <ng-content select="[emptyAction]" />
+    </app-empty-state>
+  }
+  @case ('data') {
+    @if (refreshing()) {
+      <mat-progress-bar class="refresh" mode="indeterminate" aria-label="Actualisation" />
+    }
+    @if (dataTemplate(); as data) {
+      <ng-container
+        [ngTemplateOutlet]="data.template"
+        [ngTemplateOutletContext]="{ $implicit: resource().value() }"
+      />
+    }
+  }
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+.angular
+tests-e2e/results
+tests-e2e/results-real
+tests-e2e/report
+tests-e2e/report-data
+.vscode

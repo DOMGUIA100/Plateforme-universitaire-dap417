@@ -1,0 +1,20 @@
+{
+  "name": "dap417-api-contract",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Outils du contrat OpenAPI consolidé (lint, documentation, serveur simulé, types TypeScript).",
+  "scripts": {
+    "lint": "redocly lint openapi.yaml",
+    "docs": "redocly build-docs openapi.yaml --output dist/api-docs.html",
+    "bundle": "redocly bundle openapi.yaml --output dist/openapi.bundled.yaml",
+    "mock": "prism mock openapi.yaml --port 4010 --cors",
+    "mock:dynamic": "prism mock openapi.yaml --port 4010 --cors --dynamic",
+    "types": "openapi-typescript",
+    "check": "npm run lint && npm run types"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.87.0",
+    "@stoplight/prism-cli": "5.16.0",
+    "openapi-typescript": "7.13.0"
+  }
+}

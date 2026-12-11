@@ -1,0 +1,98 @@
+# Nginx de production (lot M1, étape 7, cahier §9 et §13.3) : seul conteneur publié sur la machine.
+#   - HTTP (80) : redirection permanente vers HTTPS ; /healthz pour la sonde du conteneur ;
+#   - HTTPS (443) : TLS 1.2 et 1.3, en-têtes de sécurité, interface Angular, /api/ vers la Gateway.
+# Modèle envsubst de l'image nginx : ${HTTPS_PORT} est remplacé au démarrage, les variables Nginx ($host…) restent.
+
+server_tokens off;
+
+# Pièces justificatives de M2 : 5 Mo par fichier, 6 Mo par requête.
+client_max_body_size 6m;
+
+# Identifiant de corrélation : celui du client s'il est fourni, sinon celui de Nginx.
+# Il est transmis à la Gateway, qui le garde et le renvoie aux services : une seule valeur dans tous les journaux.
+map $http_x_correlation_id $correlation_id {
+    default $http_x_correlation_id;
+    ""      $request_id;
+}
+
+log_format dap417 '$remote_addr [$time_local] "$request" $status $body_bytes_sent '
+                  '${request_time}s corr=$correlation_id upstream=$upstream_status';
+
+gzip on;
+gzip_types text/css application/javascript application/json application/problem+json image/svg+xml;
+gzip_min_length 1024;
+
+server {
+    listen 80;
+    server_name _;
+    access_log /var/log/nginx/access.log dap417;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 301 https://$host:${HTTPS_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+    access_log /var/log/nginx/access.log dap417;
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # En-têtes de sécurité, sur toutes les réponses (y compris les erreurs : « always »).
+    # Les blocs location ci-dessous n'utilisent pas add_header, pour hériter de ces lignes.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    # Scripts : uniquement ceux du site (aucun script en ligne, aucun eval).
+    # Styles en ligne autorisés : Angular insère les styles des composants dans des balises <style>.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    root /usr/share/nginx/html;
+
+    # API : tout passe par la Gateway (JWT, rôles, limite de débit, blocage de /internal/).
+    location /api/ {
+        proxy_pass http://api-gateway:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Adresse réelle du client, ÉCRASÉE (et non complétée) : un X-Forwarded-For envoyé par le client
+        # ne doit pas permettre de contourner la limite de débit par adresse de la Gateway.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Correlation-Id $correlation_id;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 15s;
+    }
+
+    # Fichiers produits par le build (nom avec empreinte) : mis en cache un an.
+    location ~* \.(?:js|css|woff2?)$ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # index.html toujours revalidé : après un déploiement ou un retour arrière, le navigateur prend la bonne version.
+    location = /index.html {
+        expires -1;
+    }
+
+    # Routes de l'application Angular (/connexion, /etudiant…) : servies par index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

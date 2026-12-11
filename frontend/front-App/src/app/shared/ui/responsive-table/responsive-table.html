@@ -1,0 +1,50 @@
+<div class="scroller">
+  <table class="table" role="table">
+    <caption [class.visually-hidden]="!showCaption()">{{ caption() }}</caption>
+    <thead role="rowgroup">
+      <tr role="row">
+        @for (column of columns(); track $index) {
+          <th role="columnheader" scope="col" [class.numeric]="column.numeric()">
+            {{ column.appColumn() }}
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      @for (row of rows(); track trackBy()(row, $index)) {
+        <tr role="row" data-testid="table-row">
+          @for (column of columns(); track $index) {
+            <td
+              role="cell"
+              [class.primary]="column.primary()"
+              [class.numeric]="column.numeric()"
+            >
+              @if (!column.primary()) {
+                <span class="cell-label" aria-hidden="true">{{ column.appColumn() }}</span>
+              }
+              <span class="cell-value">
+                <ng-container
+                  [ngTemplateOutlet]="column.template"
+                  [ngTemplateOutletContext]="{ $implicit: row }"
+                />
+              </span>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (showPaginator()) {
+  @if (page(); as meta) {
+    <mat-paginator
+      [length]="meta.totalElements"
+      [pageIndex]="meta.number"
+      [pageSize]="meta.size"
+      [hidePageSize]="true"
+      [showFirstLastButtons]="true"
+      (page)="onPage($event)"
+    />
+  }
+}

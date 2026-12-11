@@ -1,0 +1,81 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.topbar {
+  position: relative;
+  z-index: 2;
+  gap: 4px;
+  // La barre d'outils transmet SA couleur de texte à ses boutons : on la règle elle,
+  // sinon le nom de l'utilisateur reste gris foncé sur bleu (contraste 2,66 relevé par axe).
+  --mat-toolbar-container-background-color: var(--mat-sys-primary);
+  --mat-toolbar-container-text-color: var(--mat-sys-on-primary);
+  --mat-icon-button-icon-color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+  font: var(--mat-sys-title-large);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.menu-identity {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px 12px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.container {
+  flex: 1 1 auto;
+}
+
+.sidenav {
+  width: 264px;
+}
+
+.role-label {
+  margin: 16px 16px 4px;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  outline: none;
+}
+
+@media (max-width: 767.98px) {
+  // Masqués à l'écran mais lus par les lecteurs d'écran : sinon le lien d'accueil et
+  // le menu utilisateur n'ont plus de nom accessible (axe : link-name, button-name).
+  .brand span,
+  .user-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .content {
+    padding: 16px;
+  }
+}

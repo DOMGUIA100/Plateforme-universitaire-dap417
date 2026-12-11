@@ -1,0 +1,71 @@
+import AxeBuilder from '@axe-core/playwright';
+import { Page, TestInfo } from '@playwright/test';
+
+import { breakApi, expect, test, unavailable } from './support/fixtures';
+import { Role } from './support/pages';
+
+/** Règles WCAG 2.1 niveaux A et AA (cahier §11.2). */
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+async function audit(page: Page, testInfo: TestInfo): Promise<void> {
+  // Audit sur un écran stable : plus aucun chargement en cours.
+  await expect(page.getByTestId('state-loading')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  // axe reconnaît une icône de police (« manage_accounts ») seulement une fois la police chargée ;
+  // avant, il la prend pour du texte visible (faux positif label-content-name-mismatch).
+  const iconFontReady = await page.evaluate(async () => {
+    await document.fonts.load('24px "Material Symbols Outlined"', 'home');
+    await document.fonts.ready;
+    return document.fonts.check('24px "Material Symbols Outlined"', 'home');
+  });
+  expect(iconFontReady, "police d'icônes chargée avant l'audit").toBe(true);
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  await testInfo.attach('axe-resultats.json', {
+    body: JSON.stringify(results, null, 2),
+    contentType: 'application/json',
+  });
+  const summary = results.violations.map(
+    (v) => `${v.id} (${v.impact}) : ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+  expect(summary, 'violations WCAG relevées par axe-core').toEqual([]);
+}
+
+const SCREENS: { name: string; role: Role | null; path: string; ready: string }[] = [
+  { name: 'connexion', role: null, path: '/connexion', ready: 'Se connecter' },
+  { name: 'création de compte', role: null, path: '/inscription', ready: 'Créer mon compte' },
+  { name: 'tableau de bord', role: 'STUDENT', path: '/etudiant', ready: 'Master 1 Informatique' },
+  { name: 'notifications', role: 'STUDENT', path: '/etudiant/notifications', ready: 'Inscription validée' },
+  { name: 'comptes et rôles', role: 'ADMIN', path: '/admin/comptes', ready: 'amina.manga@univ.test' },
+  { name: 'santé des services', role: 'ADMIN', path: '/admin/sante', ready: 'Paiements' },
+  { name: 'catalogue des composants', role: 'ADMIN', path: '/composants', ready: 'Pièces justificatives' },
+  { name: 'accès refusé', role: 'STUDENT', path: '/acces-refuse', ready: 'Accès refusé' },
+];
+
+test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
+  for (const screen of SCREENS) {
+    test(`écran ${screen.name}`, async ({ page, signIn }, testInfo) => {
+      if (screen.role) {
+        await signIn(screen.role);
+      }
+      await page.goto(screen.path);
+      await expect(page.locator('body')).toContainText(screen.ready);
+      await audit(page, testInfo);
+    });
+  }
+
+  test('état d’erreur (service arrêté)', async ({ page, signIn, dashboard }, testInfo) => {
+    await signIn('STUDENT');
+    await breakApi(page, '/api/payments', (route) => route.fulfill(unavailable('des paiements')));
+    await dashboard.open();
+    await expect(dashboard.payments().error()).toBeVisible();
+    await audit(page, testInfo);
+  });
+
+  test('boîte de dialogue de changement de rôle', async ({ page, signIn, accounts }, testInfo) => {
+    await signIn('ADMIN');
+    await accounts.open();
+    await accounts.editRoleButton('Amina MANGA').click();
+    await expect(accounts.dialog()).toBeVisible();
+    await audit(page, testInfo);
+  });
+});

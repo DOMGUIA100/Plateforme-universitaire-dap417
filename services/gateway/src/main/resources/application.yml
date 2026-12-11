@@ -1,0 +1,71 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Clé publique du service Authentification (JWT RS256, cahier §9).
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            # Cahier §10 : un service qui ne répond pas en 3 s donne un 503 (jamais d'attente infinie).
+            connect-timeout: 1000
+            response-timeout: 3s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# Services routés par la Gateway : une seule liste sert au routage et à l'écran de santé.
+gateway:
+  jwt-issuer: ${JWT_ISSUER:dap417-auth}
+  # Derrière Nginx (production), l'adresse du client est lue dans X-Forwarded-For.
+  trust-forwarded-for: ${GATEWAY_TRUST_FORWARDED_FOR:false}
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  health-timeout: 2s
+  rate-limit:
+    # Par utilisateur connecté (sub du JWT) ou, sans jeton, par adresse IP.
+    requests-per-second: ${RATE_LIMIT_RPS:20}
+    burst: ${RATE_LIMIT_BURST:40}
+    # Connexion et création de compte : par adresse IP, contre les essais de mots de passe en série.
+    login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:10}
+  services:
+    - name: auth-service
+      label: Authentification
+      uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+      paths: [/api/auth/**]
+    - name: student-service
+      label: Étudiants
+      uri: ${STUDENT_SERVICE_URL:http://localhost:8082}
+      paths: [/api/students/**]
+    - name: enrollment-service
+      label: Inscriptions
+      uri: ${ENROLLMENT_SERVICE_URL:http://localhost:8083}
+      paths: [/api/formations/**, /api/enrollments/**]
+    - name: payment-service
+      label: Paiements
+      uri: ${PAYMENT_SERVICE_URL:http://localhost:8084}
+      paths: [/api/payments/**]
+    - name: result-service
+      label: Résultats
+      uri: ${RESULT_SERVICE_URL:http://localhost:8085}
+      paths: [/api/results/**]
+    - name: notification-service
+      label: Notifications
+      uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+      paths: [/api/notifications/**]
