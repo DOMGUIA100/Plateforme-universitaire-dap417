@@ -5,18 +5,25 @@ import { placeholderRoute } from '../../shared/ui/page-placeholder/placeholder-r
 
 /** Espaces des agents : chaque écran a ses propres rôles (mêmes règles que le contrat d'API). */
 export const AGENT_ROUTES: Routes = [
-  placeholderRoute({
+  {
     path: 'inscriptions',
-    title: "Demandes d'inscription",
-    owner: 'M2',
     canMatch: [roleGuard('INSCRIPTION_AGENT', 'ADMIN')],
-    apis: [
-      'GET /api/enrollments',
-      'PATCH /api/enrollments/{id}/take',
-      'PATCH /api/enrollments/{id}/decide',
-      'PATCH /api/students/documents/{documentId}/review',
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: "Demandes d'inscription",
+        loadComponent: () =>
+          import('./enrollments/enrollments-page').then((m) => m.AgentEnrollmentsPage),
+      },
+      {
+        path: ':id',
+        title: "Examen d'une demande",
+        loadComponent: () =>
+          import('./enrollment-detail/enrollment-detail-page').then((m) => m.EnrollmentDetailPage),
+      },
     ],
-  }),
+  },
   placeholderRoute({
     path: 'paiements',
     title: 'Paiements',

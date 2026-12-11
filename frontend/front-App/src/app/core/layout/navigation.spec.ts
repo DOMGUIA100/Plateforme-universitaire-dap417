@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -36,7 +38,10 @@ describe('navigation', () => {
 describe('navigation et gardes de route', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    // Les écrans ouverts appellent l'API : un faux client HTTP suffit (les réponses ne sont pas testées ici).
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
   for (const role of ROLES) {
@@ -50,7 +55,8 @@ describe('navigation et gardes de route', () => {
         const allowed = item.roles.includes(role);
         expect(router.url, `${role} → ${item.path}`).toBe(allowed ? item.path : '/acces-refuse');
       }
-    });
+      // Chaque écran est chargé à la demande (import dynamique) : plus long que le délai par défaut.
+    }, 30_000);
   }
 
   it('renvoie vers la connexion sans session', async () => {

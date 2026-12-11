@@ -5,8 +5,8 @@
 # Les services s'ajoutent ici au fur et à mesure qu'ils arrivent dans services/ :
 #   Gateway (8080) et Authentification (8081) : lot M1 ;
 #   Étudiants (8082) et Inscriptions (8083) : lot M2 ;
-#   Paiements (8084) et Résultats (8085) : lot M3 ;
-#   Notifications (8086).
+#   Paiements (8084) et Résultats (8085) : lot M3, simulés pour l'instant par mock-partners ;
+#   Notifications (8086), simulé pour l'instant par mock-partners.
 # Seule la Gateway sera publiée sur la machine : les services ne sont joignables que sur le réseau interne.
 
 name: dap417
@@ -90,5 +90,71 @@ services:
       postgres:
         condition: service_healthy
 
+
+  # Service Étudiants (M2) : profil, matricule, pièces justificatives (PDF/JPG/PNG, 5 Mo) et leur vérification.
+  # Jeton RS256 vérifié par le JWKS du service Authentification, émetteur dap417-auth.
+  student-service:
+    build: ./services/etudiants
+    image: dap417/student-service:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USERNAME: student_user
+      DB_PASSWORD: ${STUDENT_DB_PASS:-student_dev_pass}
+      JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
+      STUDENT_UPLOAD_DIR: /app/uploads/students
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://mock-partners:8080}
+    ports:
+      # Développement seulement (contract_smoke.py sans Gateway) ; en temps normal on passe par la Gateway.
+      - "127.0.0.1:${STUDENT_PORT:-8082}:8082"
+    volumes:
+      - student_uploads:/app/uploads/students
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+
+  # Service Inscriptions (M2) : formations, demandes, cycle de vie (SOUMIS -> EN_COURS_VERIFICATION -> VALIDE/REJETE),
+  # vérification du dossier auprès d'Étudiants et du paiement auprès de Paiements avant la décision de l'agent.
+  enrollment-service:
+    build: ./services/inscriptions
+    image: dap417/enrollment-service:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USERNAME: enrollment_user
+      DB_PASSWORD: ${ENROLLMENT_DB_PASS:-enrollment_dev_pass}
+      JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
+      STUDENT_SERVICE_URL: http://student-service:8082
+      PAYMENT_SERVICE_URL: ${PAYMENT_PARTNER_URL:-http://mock-partners:8080}
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://mock-partners:8080}
+      # Réponse du Paiements simulé : CONFIRME, EN_ATTENTE, DOWN (503) ou SLOW (4,5 s). Vide avec le vrai service.
+      DEMO_PAYMENT_MODE: ${DEMO_PAYMENT_MODE:-CONFIRME}
+      # Destinataire des alertes « rejet après paiement » : compte de démonstration « agent financier ».
+      FINANCE_AGENT_USER_ID: ${FINANCE_AGENT_USER_ID:-6d5c4b3a-2918-4f7e-8d6c-5b4a39281706}
+    ports:
+      - "127.0.0.1:${ENROLLMENT_PORT:-8083}:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      student-service:
+        condition: service_healthy
+
+  # Paiements et Notifications simulés pour les appels internes de M2, en attendant les vrais services
+  # (M3 : payment-service:8084 ; Notifications : notification-service:8086). Réponses au format du contrat :
+  # infra/mock-partners/mappings. Pour brancher un vrai service : PAYMENT_PARTNER_URL / NOTIFICATION_PARTNER_URL.
+  mock-partners:
+    image: wiremock/wiremock:3.13.1
+    restart: unless-stopped
+    command: ["--global-response-templating", "--disable-banner"]
+    volumes:
+      - ./infra/mock-partners:/home/wiremock:ro
+
 volumes:
   postgres_data:
+  student_uploads:

@@ -9,20 +9,20 @@ Règle appliquée : **aucun résultat n'est inscrit tant que le test n'a pas ét
 
 | Niveau (cahier §12.1) | Outil | Exécuté par | Résultat du dernier passage | Preuve |
 |---|---|---|---|---|
-| Unitaire — interface | Vitest (`ng test`) | M4 | **103 / 103 réussis** (23 fichiers) | `cd frontend/front-App ; npm run test:ci` |
-| Unitaire et intégration — Étudiants, Inscriptions | JUnit, Testcontainers | M4, sur la branche `membre-2` (`3fa904e`) | **15 / 15 réussis** (dont PostgreSQL réel via Testcontainers) | [`tests/m2-junit.md`](tests/m2-junit.md) |
+| Unitaire — interface | Vitest (`ng test`) | M4 | **128 / 128 réussis** (29 fichiers) | `cd frontend/front-App ; npm run test:ci` |
+| Unitaire et intégration — Étudiants, Inscriptions | JUnit, Testcontainers | M4, sur `services/etudiants` et `services/inscriptions` (11/12/2026) | **37 / 37 réussis** (16 + 21, dont PostgreSQL réel via Testcontainers) | [`tests/m2-junit.md`](tests/m2-junit.md) |
 | Unitaire et intégration — Authentification | JUnit, Testcontainers (PostgreSQL 16 réel) | M1 (lot réalisé par M4) | **36 / 36 réussis** | `cd services/auth ; mvn -B verify` ; [`services/auth/README.md`](../services/auth/README.md) |
 | Isolation SQL des 6 schémas | `infra/postgres/test-isolation.ps1` | M1 (lot réalisé par M4) | **25 / 25 vérifications** | `.\infra\postgres\test-isolation.ps1` |
 | Unitaire et intégration — API Gateway | JUnit, WireMock (services lents, arrêtés, absents du réseau) | M1 (lot réalisé par M4) | **27 / 27 réussis** | `cd services/gateway ; mvn -B verify` ; [`services/gateway/README.md`](../services/gateway/README.md) |
 | Contrat d'API | Redocly CLI | M4 | **0 erreur** sur 41 opérations | `cd docs/api ; npm run lint` |
-| API et sécurité — services réels | `contract_smoke.py` (JWT réel) | M4, sur Étudiants et Inscriptions (M2) | Comportement **16 / 17** ; format conforme **4 / 17** | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) |
+| API et sécurité — services réels | `contract_smoke.py` (JWT réel) | M4, sur Étudiants et Inscriptions (M2) | 06/12 : comportement 16 / 17, format 4 / 17. **11/12 : 35 / 35 et 35 / 35** | [`membre-2/rapport-tests.md`](membre-2/rapport-tests.md) |
 | API et sécurité — Authentification en marche | `contract_smoke.py --scenario auth` (vrais jetons RS256) | M1 (lot réalisé par M4) | Comportement **14 / 14** ; format conforme **14 / 14** | [`tests/conformite-contrat-auth.md`](tests/conformite-contrat-auth.md) |
 | API et sécurité — à travers la Gateway en marche | `contract_smoke.py --scenario gateway` (pile `docker compose`) | M1 (lot réalisé par M4) | Comportement **22 / 22** ; format conforme **22 / 22** | [`tests/conformite-contrat-gateway.md`](tests/conformite-contrat-gateway.md) |
-| Acceptation | Playwright, ordinateur 1280 px et téléphone 360 × 640 | M4 | **97 / 97 réussis**, 1 ignoré volontairement (clavier : ordinateur seulement) | [`tests/e2e-resultats.md`](tests/e2e-resultats.md) |
-| Acceptation — pile réelle (Connexion, Création de compte, M2 à travers la Gateway) | Playwright contre `infra/integration/start.ps1` (Gateway, Authentification, Étudiants, Inscriptions, PostgreSQL) | M1 (lot réalisé par M4) | **5 / 5 réussis** | `npm run e2e:real` (voir `playwright.real.config.ts`) |
-| API et sécurité — intégration de bout en bout (jetons RS256 réels, M2 derrière la Gateway) | `contract_smoke.py --scenario integration` | M1 (lot réalisé par M4), services de M2 avec le correctif RS256 | Comportement **28 / 29** (écart connu M2-2 : 400 au lieu de 422) ; format conforme **18 / 29** (écarts M2-1, M2-3) | [`tests/conformite-contrat-integration.md`](tests/conformite-contrat-integration.md) |
-| Accessibilité WCAG 2.1 AA | axe-core | M4 | **20 / 20 réussis** (10 situations × 2 appareils) | `a11y.spec.ts` ; résultats axe joints au rapport HTML |
-| Sécurité S01 à S04 à travers la Gateway (pile complète, jetons piégés, routes internes déguisées) | `contract_smoke.py --scenario security` | M1 (lot réalisé par M4) | Comportement **35 / 35** ; format conforme 28 / 35 (écarts connus de M2 : M2-1, M2-3, M2-4) | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) |
+| Acceptation | Playwright, ordinateur 1280 px et téléphone 360 × 640 | M4 | **137 / 137 réussis** (dont 28 pour les écrans M2), 1 ignoré volontairement (clavier : ordinateur seulement) | [`tests/e2e-resultats.md`](tests/e2e-resultats.md) |
+| Acceptation — pile réelle (Connexion, Création de compte, M2 à travers la Gateway) | Playwright contre `infra/integration/start.ps1` (Gateway, Authentification, Étudiants, Inscriptions, PostgreSQL) | M1 (lot réalisé par M4) | **6 / 6 réussis** (dont le parcours complet d'inscription, 11/12) | `npm run e2e:real` (voir `playwright.real.config.ts`) |
+| API et sécurité — intégration de bout en bout (jetons RS256 réels, M2 derrière la Gateway) | `contract_smoke.py --scenario integration` | M1 (lot réalisé par M4) | 07/12 : comportement 28 / 29, format 18 / 29. **11/12 : 29 / 29 et 29 / 29** | [`tests/conformite-contrat-integration.md`](tests/conformite-contrat-integration.md) |
+| Accessibilité WCAG 2.1 AA | axe-core | M4 | **32 / 32 réussis** (16 situations × 2 appareils, dont les 6 écrans M2) | `a11y.spec.ts` ; résultats axe joints au rapport HTML |
+| Sécurité S01 à S04 à travers la Gateway (pile complète, jetons piégés, routes internes déguisées) | `contract_smoke.py --scenario security` | M1 (lot réalisé par M4) | Comportement **35 / 35** ; format conforme **35 / 35** (11/12 ; 28 / 35 le 07/12) | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) |
 | Performance | k6 (P01, 500 utilisateurs) | M1 (lot réalisé par M4) | **RÉUSSI** : p95 = 229 ms (seuil 2 s), 0 erreur 5xx, 0 % d'échec sur 163 452 consultations | [`tests/p01-resultats.md`](tests/p01-resultats.md) ; `.\tests-perf\run-p01.ps1` |
 | Résilience (arrêt réel d'un conteneur) | `docker compose stop` | M3 | À FAIRE | — |
 
@@ -35,7 +35,7 @@ Les données « simulées » viennent du serveur simulé (Prism, exemples du con
 | U01 | Machine à états : INCOMPLET → VALIDE refusé (RG2), VALIDE et REJETE finaux | Unitaire | `EnrollmentStatusTest` (M2) | Transition refusée | Transitions refusées comme attendu (3 tests) | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI |
 | U02 | Rejet sans motif | Unitaire | `rejectionRequiresAReason` (M2) | Refusé (422) | Rejet refusé (« motif obligatoire »), état inchangé ; code 422 non vérifié par ce test | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI (niveau service) |
 | U03 | Callback avec mauvaise signature | Unitaire | — | Rejeté | non exécuté | — | À FAIRE (M3) |
-| A01 | `GET /api/enrollments/my` | API | Étudiant connecté, service réel | 200 + JSON conforme ; sans jeton 401 | 200 et 401 corrects, mais **format non conforme** : page Spring brute, dates sans fuseau | [`tests/conformite-contrat-M2.md`](tests/conformite-contrat-M2.md) | ÉCHOUÉ → ANO-004 |
+| A01 | `GET /api/enrollments/my` | API | Étudiant connecté, service réel | 200 + JSON conforme ; sans jeton 401 | 06/12 : format non conforme (page Spring brute, dates sans fuseau). 11/12 : 200 et 401, format conforme | [`membre-2/rapport-tests.md`](membre-2/rapport-tests.md) | CORRIGÉ-RETESTÉ (ANO-004) |
 | A02 | Double clic « Payer » (même `Idempotency-Key`) | API | — | 1 paiement | non exécuté : écran et service Paiements pas encore intégrés | — | À FAIRE (M3) |
 | A03 | Callback sur paiement déjà CONFIRME | API | — | 204, état inchangé | non exécuté | — | À FAIRE (M3) |
 | A04 | Agent valide un dossier déjà VALIDE (scénario 6) | API / service | `EnrollmentOrchestrationTest` (M2) | 409 | Seconde décision refusée (« ne peut plus être modifiée ») ; code 409 non vérifié par ce test | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI (niveau service ; 409 à vérifier par appel HTTP) |
@@ -63,10 +63,10 @@ Les données « simulées » viennent du serveur simulé (Prism, exemples du con
 | S02-GW | Étudiant puis agent sur la santé des services (ADMIN) ; étudiant sur la liste des comptes, sur la liste des demandes, qui se donne le rôle ADMIN, qui valide sa propre demande | Sécurité | Pile complète, jetons réels | 403 ; rôle inchangé | **403** dans les 6 cas ; rôle toujours `STUDENT` | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
 | S03-GW | Étudiant B lit le profil puis la demande de l'étudiant A (RG3) | Sécurité | Pile complète, 2 comptes réels | 403 ; témoin : A lit sa demande | **403** dans les 2 cas, **200** pour le témoin | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
 | S04-GW | Route interne de M2 (`/api/students/internal/…`) appelée de l'extérieur : jeton ADMIN, sans jeton, jeton interne deviné, `%69nternal`, `%2569nternal`, `INTERNAL`, `internal;x=1`, `x/../internal`, `//internal` | Sécurité | Pile complète | 403 dans tous les cas | **403** dans les 9 cas | [`tests/securite-S01-S04.md`](tests/securite-S01-S04.md) | RÉUSSI |
-| I01 | Soumission avec pièces complètes, base réelle | Intégration | — | SOUMIS puis EN_COURS, historique | non exécuté | — | À FAIRE (M2) |
+| I01 | Soumission avec pièces complètes, base réelle | Intégration | — | SOUMIS puis EN_COURS, historique | Parcours complet dans le navigateur : INCOMPLET → SOUMIS → EN_COURS_VERIFICATION → VALIDE, historique affiché | `real/integration-real.spec.ts`, [`membre-2/rapport-tests.md`](membre-2/rapport-tests.md) | RÉUSSI (11/12) |
 | I02 | Paiement CONFIRME, Inscriptions arrêté puis relancé (scénario 1) | Intégration | — | Rien perdu | non exécuté | — | À FAIRE (M2, M3) |
 | I03 | Rejet d'un dossier payé (scénario 4) | Intégration | `EnrollmentOrchestrationTest` (M2, Testcontainers + WireMock) | REJETE + CONFIRME, alerte financière | REJETE, référence de paiement gardée, alerte Paiements et notification financière envoyées | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI (appels inter-services simulés par Mockito) |
-| R01 | Paiements injoignable pendant la validation (scénario 7) — service | Résilience | `EnrollmentOrchestrationTest` (M2, simulateur en panne) | Dossier inchangé, état À VÉRIFIER, revalidation possible | Erreur levée ; dossier en **A_VERIFIER** (RG1 de l'analyse des besoins), validé ensuite quand le paiement revient CONFIRME | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI — voir la limite « scénario 7 » de m2-junit.md |
+| R01 | Paiements injoignable pendant la validation (scénario 7) — service | Résilience | `EnrollmentOrchestrationTest` (M2, simulateur en panne) | Dossier inchangé, état À VÉRIFIER, revalidation possible | Erreur levée ; dossier **inchangé** (EN_COURS_VERIFICATION, test `paymentOutageKeepsEnrollmentInReviewAndCanBeRetried`), validé ensuite quand le paiement revient CONFIRME | [`tests/m2-junit.md`](tests/m2-junit.md) | RÉUSSI. Sur la pile réelle (11/12) : 503 `DEPENDENCY_UNAVAILABLE`, demande inchangée (EN_COURS_VERIFICATION), puis VALIDE au retour de Paiements ([`membre-2/rapport-tests.md`](membre-2/rapport-tests.md)) |
 | R01 | Même scénario avec `docker compose stop` du vrai service Paiements | Résilience | — | 503, dossier inchangé | non exécuté : Paiements (M3) pas encore intégré | — | À FAIRE (M3) |
 | R01-IHM | Service arrêté vu par l'étudiant (scénario 7, N6) | Acceptation | Réponse 503 au format `Problem` injectée | Erreur limitée à la carte concernée, message et référence, « Réessayer » rétablit | conforme sur ordinateur et téléphone | `student.spec.ts`, `admin.spec.ts`, capture 03 de [`04-maquettes.md`](04-maquettes.md) | RÉUSSI |
 | R02 | Notifications arrêté, puis redémarré (scénario 5) | Résilience | — | Notification livrée à la reprise | non exécuté : service Notifications pas encore réalisé (exclu du lot M1 réalisé par M4) | — | À FAIRE (Notifications) |
@@ -103,26 +103,26 @@ Les données « simulées » viennent du serveur simulé (Prism, exemples du con
 - **Correction** : commit `1675e02` (texte masqué visuellement, mais toujours lu).
 - **Nouveau test** : `a11y.spec.ts` (projet mobile), réussi. **Régression** : F 75 / 75.
 
-### ANO-004 — Réponses des services M2 non conformes au contrat (ouverte)
+### ANO-004 — Réponses des services M2 non conformes au contrat (corrigée le 11/12/2026)
 - **Test concerné** : A01 et toutes les réponses d'erreur. **Date** : 06/12/2026. **Détectée par** : M4, `contract_smoke.py`. **Gravité** : majeure (le tableau de bord ne pouvait pas lire une liste vide).
 - **Obtenu** : erreurs au format `ApiError` au lieu de `Problem` ; page Spring brute au lieu de `{content, page}` ; dates sans fuseau horaire. **Attendu** : formats du contrat (CONVENTIONS §3, §5, §7).
 - **Correction** : à faire par M2 (écarts M2-1, M2-3, M2-4). En attendant, le front convertit ces formats à son entrée (`legacy-compat.interceptor.ts`, avec tests unitaires).
-- **Nouveau test** : relancer `contract_smoke.py` après correction.
+- **Nouveau test** : `contract_smoke.py` relancé le 11/12/2026 sur la pile complète : format conforme 35 / 35. L'adaptateur `legacy-compat.interceptor.ts` a été retiré du front. Voir [`membre-2/rapport-tests.md`](membre-2/rapport-tests.md).
 
-### ANO-005 — Validation en 400 et messages en anglais (ouverte)
+### ANO-005 — Validation en 400 et messages en anglais (corrigée le 11/12/2026)
 - **Test concerné** : N3. **Détectée par** : M4, `contract_smoke.py`. **Gravité** : mineure.
 - **Obtenu** : profil incomplet → **400** avec `must not be blank`. **Attendu** : **422** et messages en français, affichés tels quels sous les champs.
-- **Correction** : à faire par M2 (M2-2, M2-8) ; le front convertit déjà le 400 en 422.
+- **Correction** : M2 (M2-2, M2-8). **Nouveau test** : N3 renvoie 422 avec « Le prénom est obligatoire. » (`StudentControllerContractTest`, `contract_smoke.py`).
 
-### ANO-006 — 401 sans corps (ouverte)
+### ANO-006 — 401 sans corps (corrigée le 11/12/2026)
 - **Test concerné** : S01. **Gravité** : mineure. **Obtenu** : 401 au bon code, mais sans corps `Problem`.
-- **Correction** : à faire par M2 (M2-7, `AuthenticationEntryPoint`). Le front ne dépend pas de ce corps.
+- **Correction** : M2 (M2-7, `SecurityProblemHandlers`). **Nouveau test** : 401 avec un `Problem` `UNAUTHORIZED` (`*ControllerContractTest`, `contract_smoke.py`).
 
-### ANO-007 — Base de M2 non initialisée sous Windows (contournée)
+### ANO-007 — Base de M2 non initialisée sous Windows (corrigée)
 - **Détectée par** : M4, au lancement de la pile d'intégration. **Gravité** : bloquante pour un développeur sous Windows.
 - **Obtenu** : `01-init-member2.sh: cannot execute: required file not found` ; schémas et utilisateurs non créés.
 - **Cause** : le script shell est extrait avec des fins de ligne Windows (CRLF).
-- **Correction** : contournée dans `infra/integration/start.ps1`, qui remet les scripts en LF. Correction définitive proposée à M2 : `.gitattributes` avec `*.sh text eol=lf`.
+- **Correction** : `.gitattributes` (`*.sh` et `*.sql` en LF). Depuis le 11/12/2026, les schémas de M2 sont créés par `infra/postgres/init-schemas.sql` de la pile commune ; le script de M2 n'est plus utilisé.
 
 ### ANO-008 — Icônes de la barre grises et badge sans nombre
 - **Test concerné** : maquettes (captures). **Date** : 06/12/2026. **Détectée par** : M4, à la relecture des captures. **Gravité** : mineure.
@@ -147,6 +147,7 @@ Après chaque correction, on rejoue le test échoué, puis toute la suite déjà
 | 07/12/2026 | Intégration de bout en bout, M2 en RS256 (lot M1, étape 5) | 103 / 103 | 97 / 97 (+ 5 / 5 sur la pile réelle) | 20 / 20 |
 | 07/12/2026 | Production HTTPS et retour arrière (lot M1, étape 7) | 103 / 103 | 97 / 97 (+ 4 / 4 en HTTPS sur la pile de production) | 20 / 20 |
 | 07/12/2026 | Sécurité S01 à S04 et charge P01 à travers la Gateway (lot M1, étape 8) | 103 / 103 | 97 / 97 | 20 / 20 ; S01-S04 : 35 / 35 ; P01 : réussi |
+| 11/12/2026 | Intégration des services M2 et des écrans M2 ; ANO-004 à ANO-007 | 128 / 128 | 137 / 137 (+ 6 / 6 sur la pile réelle) | 32 / 32 ; S01-S04 : 35 / 35 |
 
 ## 5. Rejouer les tests
 

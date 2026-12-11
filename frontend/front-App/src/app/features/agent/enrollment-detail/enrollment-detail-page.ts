@@ -1,0 +1,189 @@
+import { DatePipe } from '@angular/common';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { UserError, toUserError } from '../../../core/errors/user-error';
+import {
+  DOCUMENT_LABELS,
+  DOCUMENT_TYPES,
+  DocumentDownloader,
+  DocumentType,
+  StudentDocument,
+  compliantCount,
+  formatSize,
+  latestByType,
+} from '../../../shared/domain/documents';
+import {
+  ENROLLMENT_TYPE_LABELS,
+  Enrollment,
+  EnrollmentHistory,
+  Student,
+  isFinal,
+} from '../../../shared/domain/enrollments';
+import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
+import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
+import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog/reason-dialog';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+
+type Decision = 'VALIDER' | 'REJETER';
+
+/**
+ * Examen d'une demande par l'agent des inscriptions (BF4, BF7) : profil de l'étudiant, vérification de chaque pièce,
+ * prise en charge, puis validation ou rejet motivé. Les règles sont celles du service : validation seulement si
+ * le dossier est complet (RG2) et le paiement confirmé (RG1) ; ses refus (409, 422, 503) sont affichés tels quels.
+ */
+@Component({
+  selector: 'app-enrollment-detail-page',
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    AsyncState,
+    AsyncData,
+    EnrollmentHistoryList,
+    StatusBadge,
+  ],
+  templateUrl: './enrollment-detail-page.html',
+  styleUrls: ['../../../shared/ui/page.scss', './enrollment-detail-page.scss'],
+})
+export class EnrollmentDetailPage {
+  private readonly http = inject(HttpClient);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly downloader = inject(DocumentDownloader);
+  private readonly alertBox = viewChild<ElementRef<HTMLElement>>('alert');
+
+  /** Identifiant de la demande, lu dans l'adresse (/agent/inscriptions/:id). */
+  readonly id = input.required<string>();
+
+  protected readonly types = DOCUMENT_TYPES;
+  protected readonly labels = DOCUMENT_LABELS;
+  protected readonly typeLabels = ENROLLMENT_TYPE_LABELS;
+  protected readonly size = formatSize;
+  protected readonly final = isFinal;
+
+  protected readonly enrollment = httpResource<Enrollment>(() => `/api/enrollments/${this.id()}`);
+  protected readonly history = httpResource<EnrollmentHistory[]>(() => `/api/enrollments/${this.id()}/history`);
+
+  private readonly studentUserId = computed(() =>
+    this.enrollment.hasValue() ? this.enrollment.value().studentUserId : undefined,
+  );
+  protected readonly student = httpResource<Student>(() => {
+    const userId = this.studentUserId();
+    return userId ? `/api/students/${userId}` : undefined;
+  });
+  protected readonly documents = httpResource<StudentDocument[]>(() => {
+    const userId = this.studentUserId();
+    return userId ? `/api/students/${userId}/documents` : undefined;
+  });
+
+  protected readonly latest = computed(() =>
+    this.documents.hasValue() ? latestByType(this.documents.value()) : new Map<DocumentType, StudentDocument>(),
+  );
+  protected readonly compliant = computed(() =>
+    this.documents.hasValue() ? compliantCount(this.documents.value()) : 0,
+  );
+  /** Les 4 cartes de pièces restent affichées même sans aucune pièce déposée. */
+  protected readonly neverEmpty = () => false;
+
+  /** Action en cours (prise en charge, décision ou vérification d'une pièce). */
+  protected readonly busy = signal<string | null>(null);
+  protected readonly failure = signal<UserError | null>(null);
+
+  async take(): Promise<void> {
+    await this.run('take', async () => {
+      const updated = await firstValueFrom(this.http.patch<Enrollment>(`/api/enrollments/${this.id()}/take`, null));
+      this.enrollment.set(updated);
+      this.snackBar.open('Demande prise en charge.', 'OK', { duration: 4000 });
+    });
+  }
+
+  async decide(decision: Decision): Promise<void> {
+    let reason: string | undefined;
+    if (decision === 'REJETER') {
+      reason = await this.askReason({
+        title: 'Rejeter la demande',
+        message: "Le motif est communiqué à l'étudiant et conservé dans l'historique.",
+        confirmLabel: 'Rejeter',
+      });
+      if (!reason) {
+        return;
+      }
+    }
+    await this.run(decision, async () => {
+      const updated = await firstValueFrom(
+        this.http.patch<Enrollment>(`/api/enrollments/${this.id()}/decide`, reason ? { decision, reason } : { decision }),
+      );
+      this.enrollment.set(updated);
+      this.snackBar.open(decision === 'VALIDER' ? 'Inscription validée.' : 'Demande rejetée.', 'OK', { duration: 5000 });
+    });
+  }
+
+  async review(document: StudentDocument, status: 'CONFORME' | 'NON_CONFORME'): Promise<void> {
+    let reason: string | undefined;
+    if (status === 'NON_CONFORME') {
+      reason = await this.askReason({
+        title: `Refuser : ${DOCUMENT_LABELS[document.docType]}`,
+        message: "Indiquez ce qui ne va pas : l'étudiant le verra et pourra déposer une nouvelle version.",
+        confirmLabel: 'Refuser la pièce',
+      });
+      if (!reason) {
+        return;
+      }
+    }
+    await this.run(document.id, async () => {
+      await firstValueFrom(
+        this.http.patch<StudentDocument>(
+          `/api/students/documents/${document.id}/review`,
+          reason ? { status, reason } : { status },
+        ),
+      );
+      this.documents.reload();
+    });
+  }
+
+  protected async download(document: StudentDocument): Promise<void> {
+    try {
+      await this.downloader.download(document);
+    } catch (error) {
+      const failure = toUserError(error);
+      this.snackBar.open(`${failure.title} : ${failure.message}`, 'Fermer', { duration: 8000 });
+    }
+  }
+
+  private async askReason(data: ReasonDialogData): Promise<string | undefined> {
+    const ref = this.dialog.open<ReasonDialog, ReasonDialogData, string>(ReasonDialog, {
+      data,
+      width: '520px',
+      maxWidth: '95vw',
+    });
+    return firstValueFrom(ref.afterClosed());
+  }
+
+  /** Exécute une action ; en cas de refus, affiche le message et recharge l'état réel de la demande. */
+  private async run(key: string, action: () => Promise<void>): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.failure.set(null);
+    this.busy.set(key);
+    try {
+      await action();
+    } catch (error) {
+      this.failure.set(toUserError(error));
+      // Une validation refusée peut avoir fait passer le dossier à INCOMPLET (RG2) : on relit l'état.
+      this.enrollment.reload();
+      setTimeout(() => this.alertBox()?.nativeElement.focus());
+    } finally {
+      this.busy.set(null);
+      this.history.reload();
+    }
+  }
+}

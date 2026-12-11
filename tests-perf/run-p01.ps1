@@ -14,7 +14,7 @@ param([int]$Users = 500, [string]$Hold = '3m')
 $ErrorActionPreference = 'Stop'
 
 $root = (git rev-parse --show-toplevel).Trim()
-$files = @('-f', (Join-Path $root 'docker-compose.yml'), '-f', (Join-Path $root 'infra/integration/compose.m2.yml'))
+$files = @('-f', (Join-Path $root 'docker-compose.yml'))
 $results = Join-Path $root 'tests-perf/results'
 New-Item -ItemType Directory -Force $results | Out-Null
 

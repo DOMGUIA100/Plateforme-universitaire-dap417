@@ -10,30 +10,26 @@ export const STUDENT_ROUTES: Routes = [
     title: 'Tableau de bord',
     loadComponent: () => import('./dashboard/student-dashboard').then((m) => m.StudentDashboard),
   },
-  placeholderRoute({
+  {
     path: 'profil',
     title: 'Mon profil',
-    owner: 'M2',
-    apis: ['GET /api/students/me', 'POST /api/students/profile'],
-  }),
-  placeholderRoute({
+    loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage),
+  },
+  {
     path: 'pieces',
     title: 'Mes pièces',
-    owner: 'M2',
-    apis: ['GET /api/students/{userId}/documents', 'POST /api/students/me/documents'],
-  }),
-  placeholderRoute({
+    loadComponent: () => import('./documents/documents-page').then((m) => m.DocumentsPage),
+  },
+  {
     path: 'inscription',
-    title: 'Inscription',
-    owner: 'M2',
-    apis: ['GET /api/formations', 'POST /api/enrollments'],
-  }),
-  placeholderRoute({
+    title: "Demande d'inscription",
+    loadComponent: () => import('./enrollment/enrollment-page').then((m) => m.EnrollmentPage),
+  },
+  {
     path: 'dossier',
     title: 'Mon dossier',
-    owner: 'M2',
-    apis: ['GET /api/enrollments/my', 'GET /api/enrollments/{id}/history'],
-  }),
+    loadComponent: () => import('./dossier/dossier-page').then((m) => m.DossierPage),
+  },
   placeholderRoute({
     path: 'paiements',
     title: 'Paiements',

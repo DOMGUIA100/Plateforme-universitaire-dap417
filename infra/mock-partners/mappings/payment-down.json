@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/payments/internal/by-enrollment/.*",
+    "headers": {
+      "X-Demo-Payment-Mode": {
+        "equalTo": "DOWN"
+      }
+    }
+  },
+  "response": {
+    "status": 503,
+    "headers": {
+      "Content-Type": "application/problem+json"
+    },
+    "jsonBody": {
+      "type": "about:blank",
+      "title": "Service Unavailable",
+      "status": 503,
+      "code": "SERVICE_UNAVAILABLE",
+      "detail": "Service Paiements indisponible (simulation)."
+    }
+  }
+}

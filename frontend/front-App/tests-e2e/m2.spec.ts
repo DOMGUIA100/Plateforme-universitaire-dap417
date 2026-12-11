@@ -1,0 +1,212 @@
+import { breakApi, expect, test, unavailable } from './support/fixtures';
+
+// Typage minimal de Buffer (Node, où tournent les tests), pour ne pas ajouter @types/node au projet.
+declare const Buffer: { from(text: string): Uint8Array };
+
+/**
+ * Écrans du lot M2 (Étudiants, Inscriptions) contre le serveur simulé du contrat (Prism).
+ * Les cas que Prism ne sait pas produire (absence de profil, refus du service) sont simulés avec page.route().
+ */
+const problem = (status: number, title: string, detail: string) => ({
+  status,
+  contentType: 'application/problem+json',
+  body: JSON.stringify({ type: 'about:blank', title, status, detail, path: '/api', correlationId: 'e2e-m2', errors: [] }),
+});
+
+const emptyPage = JSON.stringify({ content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } });
+
+test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => {
+  test.beforeEach(async ({ signIn }) => {
+    await signIn('STUDENT');
+  });
+
+  test('BF2 : le profil existant est affiché avec son matricule', async ({ page }) => {
+    await page.goto('/etudiant/profil');
+    await expect(page.getByTestId('matricule')).toHaveText('ETU-2026-AB12C345');
+    await expect(page.getByTestId('profile-card')).toContainText('Bonamoussadi, Douala');
+  });
+
+  test('BF2 : sans profil, le formulaire le crée et affiche le matricule attribué', async ({ page }) => {
+    let created = false;
+    await page.route('**/api/students/me', (route) =>
+      created ? route.fallback() : route.fulfill(problem(404, 'NOT_FOUND', 'Profil étudiant introuvable.')),
+    );
+    await page.goto('/etudiant/profil');
+    await expect(page.getByTestId('profile-form-card')).toBeVisible();
+    await expect(page.getByLabel('Prénom')).toHaveValue('Amina');
+
+    await page.getByLabel('Téléphone').fill('abc');
+    await page.getByTestId('profile-submit').click();
+    await expect(page.getByText('Numéro invalide')).toBeVisible();
+
+    await page.getByLabel('Téléphone').fill('+237 6 90 00 00 00');
+    const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/students/profile'));
+    created = true;
+    await page.getByTestId('profile-submit').click();
+    expect((await post).postDataJSON()).toMatchObject({ firstName: 'Amina', lastName: 'MANGA', phone: '+237 6 90 00 00 00' });
+    await expect(page.getByTestId('matricule')).toHaveText('ETU-2026-AB12C345');
+  });
+
+  test('BF3 : les 4 pièces, leur état, et le dépôt d’un fichier', async ({ page }) => {
+    await page.goto('/etudiant/pieces');
+    await expect(page.getByTestId('document-card')).toHaveCount(4);
+    await expect(page.locator('[data-doctype="CNI"]')).toContainText('Photo illisible');
+    await expect(page.locator('[data-doctype="BACCALAUREAT"]')).toContainText('À déposer');
+
+    // Refus avant l'envoi : format non accepté.
+    await page.getByTestId('file-BACCALAUREAT').setInputFiles({ name: 'bac.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
+    await expect(page.locator('[data-doctype="BACCALAUREAT"] [data-testid="document-error"]')).toContainText('PDF, JPEG et PNG');
+
+    const upload = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/students/me/documents'));
+    await page.getByTestId('file-BACCALAUREAT').setInputFiles({
+      name: 'bac.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 test'),
+    });
+    const request = await upload;
+    expect(request.headers()['content-type']).toContain('multipart/form-data');
+    await expect(page.getByText('Diplôme du baccalauréat déposée')).toBeVisible();
+  });
+
+  test('BF3 : sans profil, le dépôt renvoie vers sa création', async ({ page }) => {
+    await page.route('**/api/students/*/documents', (route) =>
+      route.fulfill(problem(404, 'NOT_FOUND', 'Profil étudiant introuvable.')),
+    );
+    await page.goto('/etudiant/pieces');
+    await expect(page.getByTestId('documents-no-profile')).toBeVisible();
+    await page.getByRole('link', { name: 'Créer mon profil' }).click();
+    await expect(page).toHaveURL(/\/etudiant\/profil$/);
+  });
+
+  test('RG6 : une demande en cours remplace le formulaire par son suivi', async ({ page }) => {
+    await page.goto('/etudiant/inscription');
+    await expect(page.getByTestId('enrollment-active')).toContainText('2026-2027');
+    await expect(page.getByTestId('formation-option')).toHaveCount(0);
+  });
+
+  test('BF5 : choisir une formation et envoyer la demande ouvre le suivi du dossier', async ({ page }) => {
+    await page.route('**/api/enrollments/my**', (route) =>
+      route.request().url().includes('size=1') ? route.fulfill({ contentType: 'application/json', body: emptyPage }) : route.fallback(),
+    );
+    await page.goto('/etudiant/inscription');
+    await page.getByTestId('enrollment-submit').click();
+    await expect(page.getByTestId('choose-formation')).toBeVisible();
+
+    await page.getByRole('radio', { name: /Licence 3 Mathématiques/ }).check();
+    await page.getByRole('radio', { name: 'Réinscription' }).check();
+    const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/enrollments'));
+    await page.getByTestId('enrollment-submit').click();
+    expect((await post).postDataJSON()).toEqual({
+      formationId: '22222222-2222-4222-8222-222222222222',
+      academicYear: '2026-2027',
+      type: 'REINSCRIPTION',
+    });
+    await expect(page).toHaveURL(/\/etudiant\/dossier$/);
+  });
+
+  test('BF5 : le refus du service est affiché sans quitter le formulaire', async ({ page }) => {
+    await page.route('**/api/enrollments/my**', (route) => route.fulfill({ contentType: 'application/json', body: emptyPage }));
+    await page.route(
+      (url) => url.pathname === '/api/enrollments',
+      (route) =>
+        route.request().method() === 'POST'
+          ? route.fulfill(problem(409, 'ACTIVE_ENROLLMENT_EXISTS', 'Une demande active existe déjà pour cette année.'))
+          : route.fallback(),
+    );
+    await page.goto('/etudiant/inscription');
+    await page.getByRole('radio', { name: /Master 1 Informatique/ }).check();
+    await page.getByTestId('enrollment-submit').click();
+    await expect(page.getByTestId('enrollment-error')).toContainText('Une demande active existe déjà');
+    await expect(page).toHaveURL(/\/etudiant\/inscription$/);
+  });
+
+  test('BF6 : le dossier montre l’étape actuelle et l’historique', async ({ page }) => {
+    await page.goto('/etudiant/dossier');
+    await expect(page.getByTestId('dossier-current')).toContainText('Master 1 Informatique');
+    await expect(page.getByTestId('timeline-summary')).toBeVisible();
+    await expect(page.getByTestId('history-entry')).toHaveCount(2);
+    await expect(page.getByTestId('history-entry').first()).toContainText("Prise en charge par l'agent");
+  });
+
+  test('dossier INCOMPLET : nouvelle soumission (POST resubmit)', async ({ page }) => {
+    await page.route('**/api/enrollments/my**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.content[0].status = 'INCOMPLET';
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto('/etudiant/dossier');
+    await expect(page.getByTestId('dossier-incomplete')).toBeVisible();
+    const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/resubmit'));
+    await page.getByTestId('resubmit').click();
+    await post;
+    await expect(page.getByText('Dossier soumis à nouveau')).toBeVisible();
+  });
+
+  test('N6 : Inscriptions arrêté, le dossier affiche l’erreur et « Réessayer »', async ({ page }) => {
+    const restore = await breakApi(page, '/api/enrollments', (route) => route.fulfill(unavailable('des inscriptions')));
+    await page.goto('/etudiant/dossier');
+    await expect(page.getByTestId('state-error')).toContainText('Le service des inscriptions est momentanément indisponible');
+    await restore();
+    await page.getByTestId('retry').click();
+    await expect(page.getByTestId('dossier-current')).toContainText('Master 1 Informatique');
+  });
+});
+
+test.describe("Agent des inscriptions : file et examen d'une demande", () => {
+  test.beforeEach(async ({ signIn }) => {
+    await signIn('INSCRIPTION_AGENT');
+  });
+
+  test('BF7 : la file des demandes, le filtre par statut et l’ouverture d’un dossier', async ({ page }) => {
+    await expect(page).toHaveURL(/\/agent\/inscriptions$/);
+    await expect(page.getByTestId('table-row')).toContainText(['ETU-2026-AB12C345']);
+
+    const filtered = page.waitForRequest((r) => r.url().includes('/api/enrollments?') && r.url().includes('status=INCOMPLET'));
+    await page.getByTestId('status-filter').click();
+    await page.getByRole('option', { name: 'Incomplet' }).click();
+    await filtered;
+
+    await page.getByTestId('open-enrollment').first().click();
+    await expect(page).toHaveURL(/\/agent\/inscriptions\/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('ETU-2026-AB12C345');
+    await expect(page.getByTestId('student-card')).toContainText('Amina MANGA');
+    await expect(page.getByTestId('review-document')).toHaveCount(4);
+  });
+
+  test('prise en charge (PATCH take) et vérification d’une pièce (PATCH review)', async ({ page }) => {
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    const take = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/take'));
+    await page.getByTestId('take').click();
+    await take;
+
+    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    await page.locator('[data-doctype="PHOTO"]').getByTestId('accept-document').click();
+    expect((await review).postDataJSON()).toEqual({ status: 'CONFORME' });
+  });
+
+  test('pièce non conforme : le motif est obligatoire et envoyé', async ({ page }) => {
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await page.locator('[data-doctype="PHOTO"]').getByTestId('refuse-document').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('reason-confirm').click();
+    await expect(dialog).toContainText('Le motif est obligatoire.');
+    await dialog.getByTestId('reason-input').fill('Photo floue');
+    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    await dialog.getByTestId('reason-confirm').click();
+    expect((await review).postDataJSON()).toEqual({ status: 'NON_CONFORME', reason: 'Photo floue' });
+  });
+
+  test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
+    await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), status: 'EN_COURS_VERIFICATION' } });
+    });
+    await page.route('**/decide', (route) =>
+      route.fulfill(problem(409, 'PAYMENT_NOT_CONFIRMED', "La validation est impossible tant que le paiement associé n'est pas CONFIRME.")),
+    );
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await page.getByTestId('validate').click();
+    await expect(page.getByTestId('decision-error')).toContainText('paiement associé');
+  });
+});

@@ -1,0 +1,89 @@
+<header class="page-header">
+  <h1>Demande d'inscription</h1>
+</header>
+
+@if (active(); as current) {
+  <section class="card" aria-labelledby="titre-en-cours" data-testid="enrollment-active">
+    <h2 id="titre-en-cours">
+      Vous avez déjà une demande pour {{ current.academicYear }}
+      <app-status-badge [status]="current.status" />
+    </h2>
+    <p class="muted">
+      {{ current.formationTitle }} ({{ current.formationCode }}). Une seule demande est possible par année universitaire.
+    </p>
+    <div class="actions">
+      <a mat-flat-button routerLink="/etudiant/dossier">
+        <mat-icon>timeline</mat-icon>
+        Suivre mon dossier
+      </a>
+    </div>
+  </section>
+} @else if (mine.hasValue() || mine.status() === 'error') {
+  <p class="intro">
+    Choisissez votre formation. Vos pièces sont vérifiées à l'envoi : si l'une d'elles manque ou n'est pas encore
+    conforme, la demande est enregistrée comme « Incomplet » et vous pourrez la compléter ensuite.
+  </p>
+
+  <section class="card" aria-labelledby="titre-formations" data-testid="formations-card">
+    <h2 id="titre-formations">Formations ouvertes</h2>
+    <app-async-state
+      [resource]="formations"
+      loadingLabel="Chargement des formations…"
+      emptyIcon="school"
+      emptyTitle="Aucune formation ouverte"
+      emptyMessage="Les inscriptions ne sont pas encore ouvertes. Revenez plus tard."
+    >
+      <ng-template [appAsyncData]="formations" let-list>
+        <mat-radio-group
+          class="formations"
+          aria-labelledby="titre-formations"
+          [value]="formationId()"
+          (change)="select($event.value)"
+        >
+          @for (formation of list; track formation.id) {
+            <mat-radio-button [value]="formation.id" data-testid="formation-option">
+              <span class="formation">
+                <strong>{{ formation.title }}</strong>
+                <span class="muted">
+                  {{ formation.code }} · {{ formation.academicYear }} ·
+                  frais : {{ formation.tuitionFee | currency: 'XAF' : 'symbol' : '1.0-0' }}
+                </span>
+              </span>
+            </mat-radio-button>
+          }
+        </mat-radio-group>
+        @if (chooseFirst()) {
+          <p class="alert" role="alert" data-testid="choose-formation">Choisissez une formation.</p>
+        }
+
+        <fieldset class="type">
+          <legend>Type de demande</legend>
+          <mat-radio-group [value]="type()" (change)="type.set($event.value)" aria-label="Type de demande">
+            @for (option of types; track option) {
+              <mat-radio-button [value]="option">{{ typeLabels[option] }}</mat-radio-button>
+            }
+          </mat-radio-group>
+        </fieldset>
+
+        @if (failure(); as failure) {
+          <div class="alert" role="alert" tabindex="-1" #alert data-testid="enrollment-error">
+            <p><strong>{{ failure.title }}</strong> : {{ failure.message }}</p>
+            @if (failure.correlationId) {
+              <p class="small">Référence : {{ failure.correlationId }}</p>
+            }
+          </div>
+        }
+
+        <div class="actions">
+          <button mat-flat-button type="button" (click)="submit()" [disabled]="submitting()" data-testid="enrollment-submit">
+            <mat-icon>send</mat-icon>
+            {{ submitting() ? 'Envoi…' : 'Envoyer ma demande' }}
+          </button>
+          <a mat-button routerLink="/etudiant/pieces">Vérifier mes pièces</a>
+        </div>
+      </ng-template>
+    </app-async-state>
+  </section>
+} @else {
+  <p class="muted" role="status">Chargement…</p>
+}

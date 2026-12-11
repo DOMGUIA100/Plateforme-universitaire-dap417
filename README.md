@@ -18,20 +18,20 @@ docker compose up --build
 | MailHog (e-mails de démonstration) | http://localhost:8025 | en place |
 | API Gateway (seul point d'entrée) | http://localhost:8080 | en place : [`services/gateway`](services/gateway/README.md) |
 | Service Authentification | réseau interne (et `127.0.0.1:8081` en développement) | en place : [`services/auth`](services/auth/README.md) ; comptes de test `admin@univ.test` … mot de passe `Demo2026!` |
-| Étudiants, Inscriptions (M2) | réseau interne, derrière la Gateway | branchés en RS256 par la pile d'intégration ci-dessous (code sur la branche `membre-2`) |
-| Paiements, Résultats, Notifications | réseau interne uniquement, derrière la Gateway | ajoutés à `docker-compose.yml` à leur arrivée dans `services/` ; d'ici là, la Gateway répond 503 |
+| Étudiants, Inscriptions (M2) | réseau interne, derrière la Gateway | en place : [`services/etudiants`](services/etudiants), [`services/inscriptions`](services/inscriptions) ; jeton RS256 vérifié par le JWKS ; documentation : [`docs/membre-2`](docs/membre-2/README.md) |
+| Paiements, Résultats, Notifications | réseau interne uniquement, derrière la Gateway | ajoutés à `docker-compose.yml` à leur arrivée dans `services/` ; d'ici là, la Gateway répond 503, et les appels internes de M2 vont au simulateur `mock-partners` |
 | Interface Angular | `frontend/front-App` : `npm start` (serveur simulé) ou `npm run start:gateway` (pile réelle) | voir son README |
 
 Si un port est déjà pris sur la machine, le changer dans `.env` : `POSTGRES_PORT`, `GATEWAY_PORT`, `AUTH_PORT`, `MAILHOG_UI_PORT`.
 
-### Pile complète avec les services de M2
+### Pile complète en une commande
 
 ```powershell
 .\infra\integration\start.ps1                 # Gateway, Authentification, Étudiants, Inscriptions, PostgreSQL
 cd frontend/front-App ; npm run start:gateway  # interface sur http://localhost:4200
 ```
 
-Un seul jeton (RS256, `POST /api/auth/login`) sert à tous les services. Détails, correctif RS256 pour M2 et vérifications : [`infra/integration/README.md`](infra/integration/README.md).
+Un seul jeton (RS256, `POST /api/auth/login`) sert à tous les services. Détails et vérifications : [`infra/integration/README.md`](infra/integration/README.md). `docker compose up --build` fait la même chose, sans l'attente de démarrage.
 
 ### Production (HTTPS)
 
@@ -60,7 +60,8 @@ Les schémas sont créés **au premier démarrage d'un volume vide**. Après une
 services/           gateway, auth, etudiants, inscriptions, paiements, resultats, notifications
 frontend/front-App/ interface Angular ; tests-e2e/ (Playwright)
 infra/postgres/     init-schemas.sql, test-isolation.ps1
-infra/integration/  pile complète avec les services des autres branches (compose.m2.yml, correctif RS256 pour M2)
+infra/integration/  démarrage de la pile complète (start.ps1) et vérifications
+infra/mock-partners/ Paiements et Notifications simulés (WireMock) pour les appels internes de M2
 docs/               contrat d'API, maquettes, rapport de tests, livrables
 tests-perf/         tests de charge k6 (P01)
 ```

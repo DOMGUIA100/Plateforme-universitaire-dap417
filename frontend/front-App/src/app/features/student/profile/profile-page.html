@@ -1,0 +1,100 @@
+<header class="page-header">
+  <h1>Mon profil</h1>
+</header>
+
+@if (missing()) {
+  <section class="card" aria-labelledby="titre-creation" data-testid="profile-form-card">
+    <h2 id="titre-creation">Créer mon profil étudiant</h2>
+    <p class="muted">
+      Votre profil est nécessaire pour déposer vos pièces et faire une demande d'inscription.
+      Un matricule vous sera attribué automatiquement.
+    </p>
+
+    @if (failure(); as failure) {
+      <div class="alert" role="alert" tabindex="-1" #alert data-testid="profile-error">
+        <p>{{ failure.message }}</p>
+        @if (failure.correlationId) {
+          <p class="small">Référence : {{ failure.correlationId }}</p>
+        }
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Création du profil">
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Prénom</mat-label>
+          <input matInput formControlName="firstName" autocomplete="given-name" required />
+          @if (form.controls.firstName.invalid) {
+            <mat-error>{{ message('firstName') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nom</mat-label>
+          <input matInput formControlName="lastName" autocomplete="family-name" required />
+          @if (form.controls.lastName.invalid) {
+            <mat-error>{{ message('lastName') }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Date de naissance</mat-label>
+          <input matInput type="date" formControlName="birthDate" autocomplete="bday" />
+          @if (form.controls.birthDate.invalid) {
+            <mat-error>{{ message('birthDate') }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Téléphone</mat-label>
+          <input matInput type="tel" formControlName="phone" autocomplete="tel" inputmode="tel" />
+          <mat-hint>Exemple : +237 6 90 00 00 00</mat-hint>
+          @if (form.controls.phone.invalid) {
+            <mat-error>{{ message('phone') }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Adresse</mat-label>
+        <textarea matInput formControlName="address" rows="2" autocomplete="street-address" maxlength="500"></textarea>
+        @if (form.controls.address.invalid) {
+          <mat-error>{{ message('address') }}</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="submitting()" data-testid="profile-submit">
+        <mat-icon>person_add</mat-icon>
+        {{ submitting() ? 'Création…' : 'Créer mon profil' }}
+      </button>
+    </form>
+  </section>
+} @else {
+  <section class="card" aria-labelledby="titre-profil" data-testid="profile-card">
+    <h2 id="titre-profil">Informations personnelles</h2>
+    <app-async-state [resource]="profile" loadingLabel="Chargement de votre profil…">
+      <ng-template [appAsyncData]="profile" let-student>
+        <dl class="details">
+          <dt>Matricule</dt>
+          <dd data-testid="matricule"><strong>{{ student.matricule }}</strong></dd>
+          <dt>Nom complet</dt>
+          <dd>{{ student.fullName }}</dd>
+          <dt>Adresse e-mail</dt>
+          <dd>{{ student.email }}</dd>
+          <dt>Date de naissance</dt>
+          <dd>{{ student.birthDate ? (student.birthDate | date: 'd MMMM y') : 'Non renseignée' }}</dd>
+          <dt>Téléphone</dt>
+          <dd>{{ student.phone || 'Non renseigné' }}</dd>
+          <dt>Adresse</dt>
+          <dd>{{ student.address || 'Non renseignée' }}</dd>
+        </dl>
+        <p class="muted small">
+          Pour corriger une information, adressez-vous au service des inscriptions.
+        </p>
+        <div class="actions">
+          <a mat-flat-button routerLink="/etudiant/pieces">
+            <mat-icon>upload_file</mat-icon>
+            Déposer mes pièces
+          </a>
+        </div>
+      </ng-template>
+    </app-async-state>
+  </section>
+}

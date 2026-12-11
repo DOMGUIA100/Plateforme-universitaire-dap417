@@ -9,7 +9,8 @@ Ce document décrit comment mettre la plateforme en service sur une machine avec
 | `web` : Nginx, interface Angular, HTTPS | `dap417/frontend:<version>` | **80** (redirigé vers HTTPS) et **443** |
 | `api-gateway` | `dap417/api-gateway:<version>` | non (réseau interne) |
 | `auth-service` | `dap417/auth-service:<version>` | non |
-| `student-service`, `enrollment-service` (option `-WithM2`) | `dap417/student-service:<version>`… | non |
+| `student-service`, `enrollment-service` | `dap417/student-service:<version>`, `dap417/enrollment-service:<version>` | non |
+| `mock-partners` : Paiements et Notifications simulés (en attendant M3) | `wiremock/wiremock:3.13.1` | non |
 | `postgres` : une base, 6 schémas | `postgres:16` | non |
 
 Fichiers : [`docker-compose.yml`](../docker-compose.yml) + [`docker-compose.prod.yml`](../docker-compose.prod.yml) (projet Docker `dap417-prod`, distinct de la pile de développement). Configuration Nginx : [`infra/nginx/default.conf.template`](../infra/nginx/default.conf.template). Mesures de sécurité : [03-securite.md](03-securite.md).
@@ -47,7 +48,7 @@ Le script :
 4. vérifie la chaîne complète : `https://localhost/connexion` répond 200, et `POST /api/auth/login` vide répond 422, preuve que Nginx, la Gateway et le service Authentification se parlent ;
 5. note la version dans `infra/prod/deployments.log` (date et étiquette).
 
-Avec les services de M2 : `.\infra\integration\start.ps1` une fois pour préparer leur code, puis `deploy.ps1 -Tag v1.0.0 -Build -WithM2`.
+Les services de M2 font partie de `docker-compose.yml` : ils sont construits et déployés avec les autres, sans option.
 
 État : `.\infra\prod\deploy.ps1 -Status` (version en service, conteneurs, historique). Arrêt : `-Down` (les données restent dans le volume).
 

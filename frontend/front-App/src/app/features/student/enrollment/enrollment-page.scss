@@ -1,0 +1,32 @@
+.formations {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  // Le cadre entier sert de zone de clic : le libellé occupe toute la largeur.
+  mat-radio-button {
+    display: block;
+    padding: 4px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    background: var(--mat-sys-surface);
+  }
+}
+
+.formation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.type {
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: 4px;
+    font: var(--mat-sys-title-small);
+  }
+}

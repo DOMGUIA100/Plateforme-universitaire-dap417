@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/payments/internal/by-enrollment/.*",
+    "headers": {
+      "X-Demo-Payment-Mode": {
+        "equalTo": "SLOW"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "enrollmentId": "{{request.pathSegments.[4]}}",
+      "paymentRef": "PAY-DEMO-0001",
+      "status": "CONFIRME"
+    },
+    "fixedDelayMilliseconds": 4500,
+    "transformers": [
+      "response-template"
+    ]
+  }
+}

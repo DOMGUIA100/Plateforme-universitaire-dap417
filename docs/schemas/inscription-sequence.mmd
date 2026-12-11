@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor E as Étudiant
+    participant G as Gateway
+    participant I as Inscriptions
+    participant S as Étudiants
+    participant P as Paiements
+    participant N as Notifications
+    E->>G: POST /api/enrollments + JWT
+    G->>I: Transmet X-Correlation-Id
+    I->>S: GET /api/students/internal/{userId}/dossier-summary
+    S-->>I: missingDocs, allDocsCompliant
+    I->>I: Vérifie RG6 et crée SOUMIS / INCOMPLET
+    I-->>G: 201 + statut
+    I-->>N: Évènement après commit (non bloquant)
+    Note over I,P: Lors de la décision VALIDER
+    I->>S: Recontrôle complétude (timeout 3 s)
+    S-->>I: allDocsCompliant = true
+    I->>P: GET /api/payments/internal/by-enrollment/{id} (timeout 3 s)
+    P-->>I: statut = CONFIRME
+    I->>I: Enregistre VALIDE + historique
+    I-->>N: ENROLLMENT_VALIDATED après commit
+    I-->>G: 200 VALIDE

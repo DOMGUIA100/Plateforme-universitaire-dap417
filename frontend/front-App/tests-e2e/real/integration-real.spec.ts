@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test';
  * Intégration de bout en bout (lot M1, étape 5) sur la pile infra/integration/start.ps1 :
  * interface -> Gateway -> Authentification (RS256) + Étudiants et Inscriptions (M2, vérification par JWKS).
  * Un seul jeton, obtenu à la création du compte, sert à tous les services.
- * Paiements et Notifications ne sont pas encore livrés : leurs cartes affichent une erreur, les autres restent utilisables (N6).
+ * Paiements et Notifications ne sont pas encore livrés : à travers la Gateway ils répondent 503 (leurs cartes sont en erreur,
+ * les autres restent utilisables, N6) ; pour les appels internes de M2, ils sont simulés (mock-partners).
  */
 test('étudiant : le jeton de connexion est accepté par les services de M2 à travers la Gateway', async ({ page }) => {
   await page.goto('/inscription');
@@ -65,4 +66,96 @@ test('agent des inscriptions (connexion de démonstration) : la liste des demand
   expect(alg).toBe('RS256');
   const list = await page.request.get('/api/enrollments?page=0&size=5', { headers: { Authorization: `Bearer ${token}` } });
   expect(list.status()).toBe(200);
+});
+
+// Typage minimal de Buffer (Node), pour ne pas ajouter @types/node au projet.
+declare const Buffer: { from(text: string): Uint8Array };
+
+/**
+ * Parcours complet d'une inscription (cahier §6, figure 2), uniquement dans l'interface et sur la vraie pile :
+ * profil → 4 pièces → demande (INCOMPLET, pièces non vérifiées) → l'agent vérifie les pièces → nouvelle soumission
+ * (SOUMIS) → prise en charge → validation. Le paiement est confirmé par le Paiements simulé (DEMO_PAYMENT_MODE=CONFIRME).
+ */
+test("parcours complet : de la création du compte à l'inscription validée", async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = `parcours-${Date.now()}@univ.test`;
+  const password = 'Motdepasse2026!';
+  const logout = async () => {
+    await page.getByTestId('user-menu').click();
+    await page.getByTestId('logout').click();
+    await expect(page).toHaveURL(/\/connexion$/);
+  };
+  const signInAsStudent = async () => {
+    await page.getByLabel('Adresse e-mail').fill(email);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL(/\/etudiant$/);
+  };
+  const openRequestAsAgent = async (matricule: string) => {
+    await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
+    await expect(page).toHaveURL(/\/agent\/inscriptions$/);
+    await page.getByRole('row').filter({ hasText: matricule }).getByTestId('open-enrollment').click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(matricule);
+  };
+
+  // 1. Compte et profil
+  await page.goto('/inscription');
+  await page.getByLabel('Prénom').fill('Paul');
+  await page.getByLabel('Nom', { exact: true }).fill('ESSOMBA');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+  await page.getByLabel('Confirmer le mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page).toHaveURL(/\/etudiant$/);
+
+  await page.goto('/etudiant/profil');
+  await page.getByLabel('Date de naissance').fill('2003-05-20');
+  await page.getByLabel('Téléphone').fill('+237 6 77 00 00 00');
+  await page.getByTestId('profile-submit').click();
+  const matricule = (await page.getByTestId('matricule').textContent())?.trim() ?? '';
+  expect(matricule).toMatch(/^ETU-2026-/);
+
+  // 2. Les 4 pièces
+  await page.goto('/etudiant/pieces');
+  for (const type of ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO']) {
+    await page.getByTestId(`file-${type}`).setInputFiles({
+      name: `${type.toLowerCase()}.pdf`,
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n% piece de test\n'),
+    });
+    await expect(page.locator(`[data-doctype="${type}"]`)).toContainText('En attente');
+  }
+
+  // 3. Demande : pièces pas encore vérifiées, donc INCOMPLET (RG2)
+  await page.goto('/etudiant/inscription');
+  await page.getByRole('radio', { name: /Informatique — Licence 3/ }).check();
+  await page.getByTestId('enrollment-submit').click();
+  await expect(page).toHaveURL(/\/etudiant\/dossier$/);
+  await expect(page.getByTestId('dossier-current')).toContainText('Incomplet');
+  await logout();
+
+  // 4. L'agent vérifie les 4 pièces
+  await openRequestAsAgent(matricule);
+  for (const type of ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO']) {
+    const row = page.locator(`[data-testid="review-document"][data-doctype="${type}"]`);
+    await row.getByTestId('accept-document').click();
+    await expect(row).toContainText('Conforme');
+  }
+  await logout();
+
+  // 5. L'étudiant soumet à nouveau : SOUMIS
+  await signInAsStudent();
+  await page.goto('/etudiant/dossier');
+  await page.getByTestId('resubmit').click();
+  await expect(page.getByTestId('dossier-current')).toContainText('Soumis');
+  await logout();
+
+  // 6. L'agent prend en charge puis valide (paiement CONFIRME, RG1)
+  await openRequestAsAgent(matricule);
+  await page.getByTestId('take').click();
+  await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
+  await page.getByTestId('validate').click();
+  await expect(page.getByTestId('enrollment-status')).toContainText('Validé');
+  // Historique du plus récent au plus ancien : la validation est en tête (RG5).
+  await expect(page.getByTestId('history-entry').first()).toContainText('Validé');
 });

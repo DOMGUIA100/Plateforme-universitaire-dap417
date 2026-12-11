@@ -11,7 +11,6 @@
     .\infra\prod\deploy.ps1 -Rollback              revient à la version déployée avant la version actuelle
     .\infra\prod\deploy.ps1 -Status                version en service, conteneurs, historique
     .\infra\prod\deploy.ps1 -Down                  arrête (les données restent)
-  -WithM2 ajoute les services Étudiants et Inscriptions (code préparé par infra/integration/start.ps1).
   Prérequis : .\infra\prod\init-secrets.ps1 (une fois).
 #>
 param(
@@ -19,8 +18,7 @@ param(
   [switch]$Build,
   [switch]$Rollback,
   [switch]$Status,
-  [switch]$Down,
-  [switch]$WithM2
+  [switch]$Down
 )
 $ErrorActionPreference = 'Stop'
 
@@ -28,12 +26,6 @@ $root = (git rev-parse --show-toplevel).Trim()
 $envFile = Join-Path $root '.env.prod'
 $history = Join-Path $PSScriptRoot 'deployments.log'
 $files = @('-f', (Join-Path $root 'docker-compose.yml'), '-f', (Join-Path $root 'docker-compose.prod.yml'))
-if ($WithM2) {
-  if (-not (Test-Path (Join-Path $root '.integration/membre-2/dap417-membre2'))) {
-    throw 'Code de M2 absent : lancer d''abord .\infra\integration\start.ps1 (récupère membre-2 et applique le correctif RS256).'
-  }
-  $files += @('-f', (Join-Path $root 'infra/integration/compose.m2.yml'), '-f', (Join-Path $PSScriptRoot 'compose.m2.prod.yml'))
-}
 # Projet distinct de la pile de développement (dap417) : volumes, réseau et conteneurs séparés.
 $compose = @('compose', '-p', 'dap417-prod', '--env-file', $envFile) + $files
 

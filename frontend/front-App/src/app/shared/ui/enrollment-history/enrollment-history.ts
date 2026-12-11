@@ -1,0 +1,81 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, input } from '@angular/core';
+
+import type { EnrollmentHistory } from '../../domain/enrollments';
+import { StatusBadge } from '../status-badge/status-badge';
+
+/**
+ * Historique des changements d'état d'une demande (RG5) : du plus récent au plus ancien,
+ * avec le commentaire enregistré à chaque étape.
+ */
+@Component({
+  selector: 'app-enrollment-history',
+  imports: [DatePipe, StatusBadge],
+  template: `
+    <ol class="history" aria-label="Historique de la demande">
+      @for (entry of ordered(); track entry.id) {
+        <li data-testid="history-entry">
+          <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'd MMM y, HH:mm' }}</time>
+          <span class="change">
+            @if (entry.fromStatus) {
+              <app-status-badge [status]="entry.fromStatus" />
+              <span class="arrow" aria-hidden="true">→</span>
+              <span class="visually-hidden">devient</span>
+            }
+            <app-status-badge [status]="entry.toStatus" />
+          </span>
+          @if (entry.comment) {
+            <p class="comment">{{ entry.comment }}</p>
+          }
+        </li>
+      }
+    </ol>
+  `,
+  styles: `
+    .history {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 9.5rem 1fr;
+      gap: 4px 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+    }
+    li:last-child {
+      border-bottom: none;
+    }
+    time {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
+    }
+    .change {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .comment {
+      grid-column: 2;
+      margin: 0;
+      font: var(--mat-sys-body-medium);
+    }
+    @media (max-width: 767.98px) {
+      li {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .comment {
+        grid-column: 1;
+      }
+    }
+  `,
+})
+export class EnrollmentHistoryList {
+  readonly entries = input.required<readonly EnrollmentHistory[]>();
+
+  protected readonly ordered = computed(() =>
+    [...this.entries()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+  );
+}

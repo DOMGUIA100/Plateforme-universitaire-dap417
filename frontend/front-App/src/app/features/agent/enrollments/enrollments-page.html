@@ -1,0 +1,64 @@
+<header class="page-header">
+  <h1>Demandes d'inscription</h1>
+</header>
+
+<div class="filters" role="search" aria-label="Filtrer les demandes">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Statut</mat-label>
+    <mat-select [value]="status()" (valueChange)="onStatus($event)" data-testid="status-filter">
+      <mat-option [value]="null">Tous les statuts</mat-option>
+      @for (option of statuses; track option) {
+        <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="button" (click)="enrollments.reload()">
+    <mat-icon>refresh</mat-icon>
+    Actualiser
+  </button>
+</div>
+
+<app-async-state
+  [resource]="enrollments"
+  loadingLabel="Chargement des demandes…"
+  emptyIcon="assignment"
+  emptyTitle="Aucune demande"
+  emptyMessage="Aucune demande ne correspond à ce filtre."
+>
+  <ng-template [appAsyncData]="enrollments" let-page>
+    <app-responsive-table
+      caption="Demandes d'inscription"
+      [rows]="page.content"
+      [page]="page.page"
+      [trackBy]="trackEnrollment"
+      (pageChange)="pageIndex.set($event)"
+    >
+      <ng-template appColumn="Matricule" [appColumnOf]="page.content" primary let-item>
+        {{ item.matricule }}
+      </ng-template>
+      <ng-template appColumn="Formation" [appColumnOf]="page.content" let-item>
+        {{ item.formationTitle }}
+      </ng-template>
+      <ng-template appColumn="Année" [appColumnOf]="page.content" let-item>
+        {{ item.academicYear }} · {{ typeLabels[item.type] }}
+      </ng-template>
+      <ng-template appColumn="Statut" [appColumnOf]="page.content" let-item>
+        <app-status-badge [status]="item.status" />
+      </ng-template>
+      <ng-template appColumn="Soumise le" [appColumnOf]="page.content" let-item>
+        {{ item.createdAt | date: 'd MMM y' }}
+      </ng-template>
+      <ng-template appColumn="Action" [appColumnOf]="page.content" let-item>
+        <a
+          mat-stroked-button
+          [routerLink]="['/agent/inscriptions', item.id]"
+          [attr.aria-label]="'Examiner la demande ' + item.matricule"
+          data-testid="open-enrollment"
+        >
+          <mat-icon>visibility</mat-icon>
+          Examiner
+        </a>
+      </ng-template>
+    </app-responsive-table>
+  </ng-template>
+</app-async-state>

@@ -1,0 +1,180 @@
+<a mat-button routerLink="/agent/inscriptions" class="back">
+  <mat-icon>arrow_back</mat-icon>
+  Toutes les demandes
+</a>
+
+<app-async-state [resource]="enrollment" loadingLabel="Chargement de la demande…">
+  <ng-template [appAsyncData]="enrollment" let-item>
+    <header class="page-header">
+      <h1>Demande {{ item.matricule }}</h1>
+      <app-status-badge [status]="item.status" data-testid="enrollment-status" />
+    </header>
+
+    <section class="card" aria-labelledby="titre-decision" data-testid="decision-card">
+      <h2 id="titre-decision">Décision</h2>
+      <dl class="details">
+        <dt>Formation</dt>
+        <dd>{{ item.formationTitle }} ({{ item.formationCode }})</dd>
+        <dt>Année</dt>
+        <dd>{{ item.academicYear }} · {{ typeLabels[item.type] }}</dd>
+        <dt>Soumise le</dt>
+        <dd>{{ item.createdAt | date: 'd MMMM y à HH:mm' }}</dd>
+        @if (item.paymentRef) {
+          <dt>Paiement retenu</dt>
+          <dd>{{ item.paymentRef }}</dd>
+        }
+        @if (item.rejectionReason) {
+          <dt>Motif du rejet</dt>
+          <dd>{{ item.rejectionReason }}</dd>
+        }
+      </dl>
+
+      @if (failure(); as failure) {
+        <div class="alert" role="alert" tabindex="-1" #alert data-testid="decision-error">
+          <p><strong>{{ failure.title }}</strong> : {{ failure.message }}</p>
+          @if (failure.correlationId) {
+            <p class="small">Référence : {{ failure.correlationId }}</p>
+          }
+        </div>
+      }
+
+      @switch (item.status) {
+        @case ('SOUMIS') {
+          <div class="actions">
+            <button mat-flat-button type="button" (click)="take()" [disabled]="busy() !== null" data-testid="take">
+              <mat-icon>assignment_ind</mat-icon>
+              Prendre en charge
+            </button>
+          </div>
+        }
+        @case ('EN_COURS_VERIFICATION') {
+          <p class="muted small">
+            La validation exige les 4 pièces conformes et un paiement confirmé : le service le vérifie au moment de la décision.
+          </p>
+          <div class="actions">
+            <button mat-flat-button type="button" (click)="decide('VALIDER')" [disabled]="busy() !== null" data-testid="validate">
+              <mat-icon>check_circle</mat-icon>
+              Valider l'inscription
+            </button>
+            <button mat-stroked-button type="button" (click)="decide('REJETER')" [disabled]="busy() !== null" data-testid="reject">
+              <mat-icon>cancel</mat-icon>
+              Rejeter
+            </button>
+          </div>
+        }
+        @case ('INCOMPLET') {
+          <p class="notice" data-testid="waiting-student">
+            En attente de l'étudiant : il doit déposer les pièces manquantes ou refusées, puis soumettre à nouveau son dossier.
+          </p>
+        }
+        @default {
+          @if (final(item.status)) {
+            <p class="muted" data-testid="final-decision">
+              Décision rendue{{ item.decidedAt ? ' le ' + (item.decidedAt | date: 'd MMMM y à HH:mm') : '' }} : elle ne peut plus être modifiée.
+            </p>
+          } @else {
+            <p class="notice">Validation suspendue : la confirmation du paiement est en attente.</p>
+          }
+        }
+      }
+    </section>
+
+    <section class="card" aria-labelledby="titre-etudiant" data-testid="student-card">
+      <h2 id="titre-etudiant">Étudiant</h2>
+      <app-async-state [resource]="student" loadingLabel="Chargement du profil…">
+        <ng-template [appAsyncData]="student" let-profile>
+          <dl class="details">
+            <dt>Nom complet</dt>
+            <dd>{{ profile.fullName }}</dd>
+            <dt>Matricule</dt>
+            <dd>{{ profile.matricule }}</dd>
+            <dt>Adresse e-mail</dt>
+            <dd>{{ profile.email }}</dd>
+            <dt>Date de naissance</dt>
+            <dd>{{ profile.birthDate ? (profile.birthDate | date: 'd MMMM y') : 'Non renseignée' }}</dd>
+            <dt>Téléphone</dt>
+            <dd>{{ profile.phone || 'Non renseigné' }}</dd>
+          </dl>
+        </ng-template>
+      </app-async-state>
+    </section>
+
+    <section class="card" aria-labelledby="titre-pieces" data-testid="documents-card">
+      <h2 id="titre-pieces">
+        Pièces justificatives
+        @if (documents.hasValue()) {
+          <span class="muted small">{{ compliant() }} / 4 conformes</span>
+        }
+      </h2>
+      <app-async-state [resource]="documents" [isEmpty]="neverEmpty" loadingLabel="Chargement des pièces…">
+        <ng-template [appAsyncData]="documents">
+          <ul class="documents">
+            @for (type of types; track type) {
+              @let document = latest().get(type);
+              <li [attr.data-doctype]="type" data-testid="review-document">
+                <span class="doc-main">
+                  <strong>{{ labels[type] }}</strong>
+                  @if (document) {
+                    <span class="muted small">
+                      {{ document.originalFilename }} · {{ size(document.sizeBytes) }} ·
+                      {{ document.uploadedAt | date: 'd MMM y' }}
+                    </span>
+                    @if (document.rejectionReason) {
+                      <span class="small">Motif : {{ document.rejectionReason }}</span>
+                    }
+                  } @else {
+                    <span class="muted small">Pas encore déposée</span>
+                  }
+                </span>
+                @if (document) {
+                  <app-status-badge [status]="document.complianceStatus" />
+                  <span class="actions">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="download(document)"
+                      [attr.aria-label]="'Télécharger : ' + labels[type]"
+                    >
+                      <mat-icon>download</mat-icon>
+                    </button>
+                    @if (!final(item.status)) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [disabled]="busy() !== null || document.complianceStatus === 'CONFORME'"
+                        (click)="review(document, 'CONFORME')"
+                        [attr.aria-label]="'Conforme : ' + labels[type]"
+                        data-testid="accept-document"
+                      >
+                        Conforme
+                      </button>
+                      <button
+                        mat-button
+                        type="button"
+                        [disabled]="busy() !== null || document.complianceStatus === 'NON_CONFORME'"
+                        (click)="review(document, 'NON_CONFORME')"
+                        [attr.aria-label]="'Non conforme : ' + labels[type]"
+                        data-testid="refuse-document"
+                      >
+                        Non conforme
+                      </button>
+                    }
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </ng-template>
+      </app-async-state>
+    </section>
+
+    <section class="card" aria-labelledby="titre-historique" data-testid="history-card">
+      <h2 id="titre-historique">Historique</h2>
+      <app-async-state [resource]="history" loadingLabel="Chargement de l'historique…" emptyTitle="Aucun changement enregistré">
+        <ng-template [appAsyncData]="history" let-entries>
+          <app-enrollment-history [entries]="entries" />
+        </ng-template>
+      </app-async-state>
+    </section>
+  </ng-template>
+</app-async-state>

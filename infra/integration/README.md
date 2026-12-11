@@ -6,10 +6,11 @@ Fait tourner l'interface avec **les vrais services déjà livrés**, tous **derr
 interface (ng serve) ──> API Gateway ──> Authentification (M1) ─┐
                          JWT RS256       Étudiants (M2)         ├─> PostgreSQL (1 base, 6 schémas)
                          X-Correlation-Id Inscriptions (M2)     ┘
-                                          └─> WireMock (Paiements, Notifications simulés pour les appels internes de M2)
+                                          └─> mock-partners : Paiements et Notifications simulés
+                                              pour les appels internes de M2 (infra/mock-partners)
 ```
 
-| Routes à travers la Gateway | Servies par | État au 07/12/2026 |
+| Routes à travers la Gateway | Servies par | État au 11/12/2026 |
 |---|---|---|
 | `/api/auth/**`, `/api/admin/services/health` | Authentification, Gateway (M1) | réel |
 | `/api/students/**` | Étudiants (M2) | réel, jeton RS256 vérifié par le JWKS |
@@ -21,7 +22,7 @@ interface (ng serve) ──> API Gateway ──> Authentification (M1) ─┐
 Prérequis : Docker Desktop démarré.
 
 ```powershell
-.\infra\integration\start.ps1                 # 1. code de M2 + correctif RS256, puis toute la pile
+.\infra\integration\start.ps1                 # 1. toute la pile (docker-compose.yml)
 cd frontend/front-App ; npm run start:gateway  # 2. l'interface, http://localhost:4200
 ```
 
@@ -29,7 +30,7 @@ Se connecter avec un compte de démonstration (mot de passe `Demo2026!`) : `amin
 
 Arrêter : `.\infra\integration\start.ps1 -Down`. Repartir d'une base vide : `-Down -Purge`.
 
-Connexion lente ou coupée : `.\infra\integration\start.ps1 -NoBuild` redémarre la pile avec les images déjà construites, sans `git fetch` ni téléchargement Maven (environ 50 s au lieu de plusieurs minutes). Il faut avoir lancé `start.ps1` au moins une fois sans cette option. Si la compilation échoue en cours de route (`Could not transfer artifact`, `Failed to read artifact descriptor`), c'est une coupure réseau : relancer, ou utiliser `-NoBuild`.
+Connexion lente ou coupée : `.\infra\integration\start.ps1 -NoBuild` redémarre la pile avec les images déjà construites, sans téléchargement Maven (environ 50 s au lieu de plusieurs minutes). Il faut avoir lancé `start.ps1` au moins une fois sans cette option. Si la compilation échoue en cours de route (`Could not transfer artifact`, `Failed to read artifact descriptor`), c'est une coupure réseau : relancer, ou utiliser `-NoBuild`.
 
 **Port 8080 déjà pris** : choisir un autre port pour la Gateway et l'indiquer à l'interface.
 
@@ -40,20 +41,9 @@ cd frontend/front-App ; $env:GATEWAY_URL='http://localhost:8090' ; npm run start
 
 ## Ce que fait le script
 
-1. Il récupère la branche `membre-2` dans `.integration/membre-2`, une copie de travail git ignorée par le dépôt.
-2. Il y applique [`patches/membre-2-jwks-rs256.patch`](patches/membre-2-jwks-rs256.patch) : les services de M2 vérifient alors le RS256 par `http://auth-service:8081/.well-known/jwks.json` au lieu du HS256. Si M2 a déjà intégré le correctif, il le signale et passe ; si la branche a trop changé, il prévient.
-3. Il lance [`docker-compose.yml`](../../docker-compose.yml) avec la surcharge [`compose.m2.yml`](compose.m2.yml) : les services de M2 utilisent la base, les schémas et les utilisateurs de `infra/postgres/init-schemas.sql`.
+Il lance [`docker-compose.yml`](../../docker-compose.yml), qui contient tous les services livrés : les services de M2 utilisent la base, les schémas et les utilisateurs de `infra/postgres/init-schemas.sql`, et vérifient le jeton RS256 par `http://auth-service:8081/.well-known/jwks.json` (émetteur `dap417-auth`). Il attend ensuite que la Gateway et les services de M2 répondent.
 
-## Correctif RS256 pour M2
-
-Le correctif modifie `JwtSecurityConfiguration` et `application.yml` des deux services (38 lignes). Il est **rétrocompatible** : sans `JWT_JWK_SET_URI`, rien ne change (mode HS256, tests de M2 : 15/15 avec le correctif). Pour l'intégrer à la branche `membre-2` :
-
-```powershell
-git checkout membre-2
-git apply infra/integration/patches/membre-2-jwks-rs256.patch   # fichier à prendre sur la branche membre-4
-```
-
-Puis, dans le `docker-compose.yml` de M2 ou dans celui du dépôt : `JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json`.
+Le simulateur `mock-partners` répond aux appels internes de M2 vers Paiements et Notifications, au format du contrat ([`infra/mock-partners/mappings`](../mock-partners/mappings)). `DEMO_PAYMENT_MODE` choisit la réponse de Paiements : `CONFIRME` (par défaut), `EN_ATTENTE`, `DOWN` (503) ou `SLOW` (4,5 s, au-delà du délai de 1 s d'Inscriptions).
 
 ## Vérifier
 
@@ -64,10 +54,10 @@ python docs/api/scripts/contract_smoke.py --scenario integration --gateway http:
 cd frontend/front-App ; npm run e2e:real          # REAL_BASE_URL si l'interface n'est pas sur le port 4200
 ```
 
-Derniers résultats : [`docs/tests/conformite-contrat-integration.md`](../../docs/tests/conformite-contrat-integration.md) et le rapport de tests (`docs/05-rapport-tests.md`). Les écarts de format de M2 restent ceux de [`docs/api/CONVENTIONS.md`](../../docs/api/CONVENTIONS.md) §8 ; le front les convertit en attendant (`legacy-compat.interceptor.ts`).
+Derniers résultats : [`docs/tests/conformite-contrat-integration.md`](../../docs/tests/conformite-contrat-integration.md), le rapport de tests (`docs/05-rapport-tests.md`) et celui de M2 ([`docs/membre-2/rapport-tests.md`](../../docs/membre-2/rapport-tests.md)).
 
 ## Ajouter un service livré (M3, Notifications)
 
-1. Ajouter le service à `docker-compose.yml` (ou à une surcharge comme `compose.m2.yml`) avec le nom déjà attendu par la Gateway : `payment-service:8084`, `result-service:8085`, `notification-service:8086`.
+1. Ajouter le service à `docker-compose.yml` avec le nom déjà attendu par la Gateway : `payment-service:8084`, `result-service:8085`, `notification-service:8086`. Pour que M2 l'appelle à la place du simulateur : `PAYMENT_PARTNER_URL=http://payment-service:8084` ou `NOTIFICATION_PARTNER_URL=http://notification-service:8086`.
 2. Lui donner `JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json`.
 3. Étendre `contract_smoke.py` avec ses routes, puis relancer le contrôle et `npm run e2e:real`.

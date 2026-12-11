@@ -1,0 +1,106 @@
+<header class="page-header">
+  <h1>Mes pièces</h1>
+  @if (documents.hasValue()) {
+    <span class="progress" data-testid="documents-progress">{{ compliant() }} / 4 pièces conformes</span>
+  }
+</header>
+<p class="intro">
+  Déposez les 4 pièces exigées au format PDF, JPEG ou PNG (5 Mo au plus).
+  L'agent des inscriptions vérifie chacune d'elles ; une pièce refusée peut être déposée à nouveau.
+</p>
+
+@if (noProfile()) {
+  <app-empty-state
+    icon="person_add"
+    title="Créez d'abord votre profil"
+    message="Le dépôt des pièces est ouvert une fois votre profil étudiant créé."
+    data-testid="documents-no-profile"
+  >
+    <a mat-flat-button routerLink="/etudiant/profil">Créer mon profil</a>
+  </app-empty-state>
+} @else {
+  <app-async-state [resource]="documents" [isEmpty]="neverEmpty" loadingLabel="Chargement de vos pièces…">
+    <ng-template [appAsyncData]="documents">
+      @if (compliant() === 4) {
+        <p class="complete" role="status" data-testid="documents-complete">
+          <mat-icon aria-hidden="true">verified</mat-icon>
+          Dossier complet : toutes vos pièces sont conformes.
+        </p>
+      }
+      <ul class="documents">
+        @for (type of types; track type) {
+          @let document = latest().get(type);
+          <li class="card" [attr.data-doctype]="type" data-testid="document-card">
+            <h2>
+              {{ labels[type] }}
+              @if (document) {
+                <app-status-badge [status]="document.complianceStatus" />
+              } @else {
+                <span class="missing">À déposer</span>
+              }
+            </h2>
+            @if (document) {
+              <p class="file">
+                <mat-icon aria-hidden="true">{{ document.mimeType === 'application/pdf' ? 'picture_as_pdf' : 'image' }}</mat-icon>
+                <span>
+                  {{ document.originalFilename }}
+                  <span class="muted small">
+                    {{ size(document.sizeBytes) }} · déposée le {{ document.uploadedAt | date: 'd MMM y à HH:mm' }}
+                  </span>
+                </span>
+              </p>
+              @if (document.complianceStatus === 'NON_CONFORME') {
+                <p class="alert" data-testid="document-rejection">
+                  <strong>Refusée :</strong> {{ document.rejectionReason || 'motif non précisé' }}. Déposez une nouvelle version.
+                </p>
+              }
+            }
+            @if (errors()[type]; as message) {
+              <p class="alert" role="alert" data-testid="document-error">{{ message }}</p>
+            }
+            @if (uploading() === type) {
+              <mat-progress-bar mode="indeterminate" aria-label="Envoi en cours" />
+            }
+            <div class="actions">
+              <input
+                #picker
+                type="file"
+                hidden
+                [accept]="accept"
+                (change)="onFileChosen(type, picker)"
+                [attr.data-testid]="'file-' + type"
+              />
+              <button
+                [matButton]="!document || document.complianceStatus === 'NON_CONFORME' ? 'filled' : 'outlined'"
+                type="button"
+                [disabled]="uploading() !== null"
+                (click)="picker.click()"
+                [attr.aria-label]="(document ? 'Remplacer : ' : 'Déposer : ') + labels[type]"
+              >
+                <mat-icon>upload_file</mat-icon>
+                {{ document ? 'Remplacer' : 'Déposer' }}
+              </button>
+              @if (document) {
+                <button
+                  mat-button
+                  type="button"
+                  (click)="download(document)"
+                  [attr.aria-label]="'Télécharger : ' + labels[type]"
+                >
+                  <mat-icon>download</mat-icon>
+                  Télécharger
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (compliant() === 4) {
+        <a mat-flat-button routerLink="/etudiant/inscription">
+          <mat-icon>how_to_reg</mat-icon>
+          Faire ma demande d'inscription
+        </a>
+      }
+    </ng-template>
+  </app-async-state>
+}

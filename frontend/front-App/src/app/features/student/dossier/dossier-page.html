@@ -1,0 +1,109 @@
+<header class="page-header">
+  <h1>Mon dossier</h1>
+</header>
+
+<app-async-state
+  [resource]="enrollments"
+  loadingLabel="Chargement de votre dossier…"
+  emptyIcon="how_to_reg"
+  emptyTitle="Aucune demande d'inscription"
+  emptyMessage="Créez votre profil, déposez vos pièces, puis choisissez votre formation."
+>
+  <a mat-flat-button routerLink="/etudiant/inscription" emptyAction>Faire une demande</a>
+  <ng-template [appAsyncData]="enrollments">
+    @if (latest(); as enrollment) {
+      <section class="card" aria-labelledby="titre-demande" data-testid="dossier-current">
+        <h2 id="titre-demande">
+          {{ enrollment.formationTitle }}
+          <app-status-badge [status]="enrollment.status" />
+        </h2>
+        <app-enrollment-timeline [status]="enrollment.status" />
+
+        @if (enrollment.status === 'INCOMPLET') {
+          <div class="notice" data-testid="dossier-incomplete">
+            <p>
+              Une pièce manque ou n'est pas conforme. Déposez-la depuis « Mes pièces » ; une fois toutes vos pièces
+              conformes, soumettez à nouveau votre dossier.
+            </p>
+            <div class="actions">
+              <a mat-stroked-button routerLink="/etudiant/pieces">
+                <mat-icon>upload_file</mat-icon>
+                Mes pièces
+              </a>
+              <button
+                mat-flat-button
+                type="button"
+                (click)="resubmit(enrollment)"
+                [disabled]="resubmitting()"
+                data-testid="resubmit"
+              >
+                <mat-icon>send</mat-icon>
+                {{ resubmitting() ? 'Envoi…' : 'Soumettre à nouveau' }}
+              </button>
+            </div>
+          </div>
+        }
+        @if (failure(); as failure) {
+          <div class="alert" role="alert" tabindex="-1" #alert data-testid="dossier-error">
+            <p><strong>{{ failure.title }}</strong> : {{ failure.message }}</p>
+          </div>
+        }
+        @if (enrollment.status === 'REJETE' && enrollment.rejectionReason) {
+          <p class="alert" data-testid="rejection-reason"><strong>Motif du rejet :</strong> {{ enrollment.rejectionReason }}</p>
+        }
+
+        <dl class="details">
+          <dt>Formation</dt>
+          <dd>{{ enrollment.formationTitle }} ({{ enrollment.formationCode }})</dd>
+          <dt>Année universitaire</dt>
+          <dd>{{ enrollment.academicYear }}</dd>
+          <dt>Type</dt>
+          <dd>{{ typeLabels[enrollment.type] }}</dd>
+          <dt>Matricule</dt>
+          <dd>{{ enrollment.matricule }}</dd>
+          <dt>Soumise le</dt>
+          <dd>{{ enrollment.createdAt | date: 'd MMMM y à HH:mm' }}</dd>
+          @if (enrollment.decidedAt) {
+            <dt>Décision le</dt>
+            <dd>{{ enrollment.decidedAt | date: 'd MMMM y à HH:mm' }}</dd>
+          }
+          @if (enrollment.paymentRef) {
+            <dt>Paiement retenu</dt>
+            <dd>{{ enrollment.paymentRef }}</dd>
+          }
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="titre-historique" data-testid="dossier-history">
+        <h2 id="titre-historique">Historique</h2>
+        <app-async-state
+          [resource]="history"
+          loadingLabel="Chargement de l'historique…"
+          emptyIcon="history"
+          emptyTitle="Aucun changement enregistré"
+        >
+          <ng-template [appAsyncData]="history" let-entries>
+            <app-enrollment-history [entries]="entries" />
+          </ng-template>
+        </app-async-state>
+      </section>
+
+      @if (previous().length) {
+        <section class="card" aria-labelledby="titre-precedentes">
+          <h2 id="titre-precedentes">Demandes précédentes</h2>
+          <ul class="previous">
+            @for (item of previous(); track item.id) {
+              <li>
+                <span>
+                  <strong>{{ item.formationTitle }}</strong>
+                  <span class="muted small">{{ item.academicYear }} · {{ item.createdAt | date: 'd MMM y' }}</span>
+                </span>
+                <app-status-badge [status]="item.status" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </ng-template>
+</app-async-state>

@@ -20,7 +20,7 @@ Le dépôt a été créé avec des noms de dossiers en français, et le front An
 
 | Cahier (§13.2) | Dépôt réel | Remarque |
 |---|---|---|
-| `backend/auth-service/` … `backend/notification-service/` | `services/auth/`, `services/etudiants/`, `services/inscriptions/`, `services/paiements/`, `services/resultats/`, `services/notifications/` | Le code de M2 est encore dans `dap417-membre2/backend/` sur sa branche : à ranger dans `services/` à la fusion |
+| `backend/auth-service/` … `backend/notification-service/` | `services/auth/`, `services/etudiants/`, `services/inscriptions/`, `services/paiements/`, `services/resultats/`, `services/notifications/` | Le code de M2 est rangé dans `services/etudiants/` et `services/inscriptions/` (11/12/2026) |
 | `backend/auth-service/` | `services/auth/` | Fait (lot M1, étape 2) : 36 tests, conforme au contrat 14/14 |
 | `backend/api-gateway/` | `services/gateway/` | Fait (lot M1, étape 3) : 27 tests, parcours réel à travers la Gateway 22/22 |
 | `frontend/src/app/{core, shared, features}` | `frontend/front-App/src/app/{core, shared, features}` | Même organisation interne ; pages M1 Connexion et Création de compte faites (étape 4) |

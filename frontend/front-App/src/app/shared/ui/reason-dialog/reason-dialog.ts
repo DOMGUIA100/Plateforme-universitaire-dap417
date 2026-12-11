@@ -1,0 +1,68 @@
+import { Component, inject } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+
+export interface ReasonDialogData {
+  title: string;
+  /** Phrase d'explication sous le titre. */
+  message: string;
+  confirmLabel: string;
+}
+
+/** Saisie d'un motif obligatoire (rejet d'une demande, pièce non conforme). Renvoie le motif, ou rien si annulé. */
+@Component({
+  selector: 'app-reason-dialog',
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  template: `
+    <h2 mat-dialog-title>{{ data.title }}</h2>
+    <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+      <mat-dialog-content>
+        <p>{{ data.message }}</p>
+        <mat-form-field appearance="outline" class="field">
+          <mat-label>Motif</mat-label>
+          <textarea
+            matInput
+            formControlName="reason"
+            rows="4"
+            maxlength="1000"
+            required
+            cdkFocusInitial
+            data-testid="reason-input"
+          ></textarea>
+          <mat-hint align="end">{{ form.controls.reason.value.length }} / 1000</mat-hint>
+          @if (form.controls.reason.invalid) {
+            <mat-error>Le motif est obligatoire.</mat-error>
+          }
+        </mat-form-field>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button type="button" mat-dialog-close>Annuler</button>
+        <button mat-flat-button type="submit" data-testid="reason-confirm">{{ data.confirmLabel }}</button>
+      </mat-dialog-actions>
+    </form>
+  `,
+  styles: `
+    .field {
+      width: 100%;
+    }
+  `,
+})
+export class ReasonDialog {
+  protected readonly data = inject<ReasonDialogData>(MAT_DIALOG_DATA);
+  private readonly ref = inject<MatDialogRef<ReasonDialog, string>>(MatDialogRef);
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    reason: ['', [Validators.required, Validators.maxLength(1000), Validators.pattern(/\S/)]],
+  });
+
+  protected confirm(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.ref.close(this.form.controls.reason.value.trim());
+  }
+}

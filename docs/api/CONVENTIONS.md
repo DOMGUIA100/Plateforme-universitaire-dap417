@@ -43,11 +43,8 @@ Décisions d'équipe prises le 06/12/2026 :
   la configuration (lecture de `role`, `sub`, préfixe `ROLE_`) ne change pas. Vérifier aussi `iss = dap417-auth`
   (`JwtValidators.createDefaultWithIssuer("dap417-auth")`).
 
-  **Pour M2, correctif prêt à appliquer** : [`infra/integration/patches/membre-2-jwks-rs256.patch`](../../infra/integration/patches/membre-2-jwks-rs256.patch)
-  (`git apply`, depuis la racine de la branche `membre-2`). Il ajoute `security.jwt.jwk-set-uri` (`JWT_JWK_SET_URI`) et
-  `security.jwt.issuer` aux deux services : renseigné, le service vérifie le RS256 par le JWKS ; vide, il garde
-  l'ancien mode HS256, donc ses tests et son `docker-compose.yml` ne changent pas (15/15 tests réussis avec le correctif).
-  Il est appliqué automatiquement par `infra/integration/start.ps1` et vérifié le 07/12/2026 sur la pile complète.
+  **M2 : fait.** Étudiants et Inscriptions vérifient le RS256 par le JWKS (`JWT_JWK_SET_URI`) et l'émetteur `dap417-auth`
+  (intégré dans `services/etudiants` et `services/inscriptions` le 11/12/2026).
 
 ## 3. Format d'erreur unique (N4)
 
@@ -125,21 +122,24 @@ Relevé le 06/12/2026 sur `origin/membre-2` (`3fa904e`) et `origin/membre-3` (`6
 
 ### M2 — Étudiants et Inscriptions
 
-| # | Écart | Action |
-|---|---|---|
-| M2-1 | Erreurs au format `ApiError` (`timestamp`, `error`, `message`, `fieldErrors`) | Passer à `ProblemDetail` (§3) dans les deux `GlobalExceptionHandler` |
-| M2-2 | Validation des champs en **400** `VALIDATION_ERROR` | Renvoyer **422** (cahier §7.2) |
-| M2-3 | `Page<T>` renvoyé directement | Activer `VIA_DTO` (§5) |
-| M2-4 | Dates en `LocalDateTime` | `Instant` ou `OffsetDateTime` (§7) |
-| M2-5 | Notifications envoyées sur `POST /api/notifications` | Appeler `POST /api/notifications/internal` |
-| M2-6 | `PaymentClient` attend un objet `{paymentRef, status}` | Rien à changer : c'est ce que définit le contrat (voir M3-4) |
-| M2-7 | 401 renvoyée **sans corps** (comportement par défaut de Spring) | Ajouter un `AuthenticationEntryPoint` qui écrit un `Problem` (`UNAUTHORIZED`), comme pour les autres erreurs |
-| M2-8 | Messages de validation en anglais (`must not be blank`) | Messages en français dans les annotations (`@NotBlank(message = "Le nom est obligatoire.")`) : le front les affiche tels quels |
-| M2-9 | `eventType` des notifications construit à partir du statut français (`ENROLLMENT_SOUMIS`, `ENROLLMENT_VALIDE`…, `DOCUMENT_NON_CONFORME`) | Valeurs de `NotificationEventType` : `ENROLLMENT_SUBMITTED`, `ENROLLMENT_INCOMPLETE`, `ENROLLMENT_IN_REVIEW`, `ENROLLMENT_VALIDATED`, `ENROLLMENT_REJECTED`, `DOCUMENT_REVIEWED` |
-| M2-10 | Codes d'erreur différents du contrat : `INCOMPLETE_DOSSIER`, `PROFILE_EXISTS`, `REJECTION_REASON_REQUIRED`, `INVALID_STATE` / `FINAL_STATE` / `INVALID_TRANSITION` | `ENROLLMENT_INCOMPLETE`, `PROFILE_ALREADY_EXISTS`, `REASON_REQUIRED`, `STATE_CONFLICT` (champ `title` du `Problem`) |
-| M2-11 | Rejet d'une demande impossible quand Paiements ne répond pas : `reject()` appelle `getPaymentByEnrollment()` sans traiter le 503 | Rejeter quand même, noter « paiement non vérifié » dans l'historique et envoyer le signalement financier plus tard |
+| # | Écart | Action | État au 11/12/2026 |
+|---|---|---|---|
+| M2-1 | Erreurs au format `ApiError` (`timestamp`, `error`, `message`, `fieldErrors`) | Passer à `ProblemDetail` (§3) dans les deux `GlobalExceptionHandler` | Corrigé, vérifié sur la pile |
+| M2-2 | Validation des champs en **400** `VALIDATION_ERROR` | Renvoyer **422** (cahier §7.2) | Corrigé, vérifié sur la pile |
+| M2-3 | `Page<T>` renvoyé directement | Activer `VIA_DTO` (§5) | Corrigé, vérifié sur la pile |
+| M2-4 | Dates en `LocalDateTime` | `Instant` ou `OffsetDateTime` (§7) | Corrigé, vérifié sur la pile |
+| M2-5 | Notifications envoyées sur `POST /api/notifications` | Appeler `POST /api/notifications/internal` | Corrigé, vérifié sur la pile |
+| M2-6 | `PaymentClient` attend un objet `{paymentRef, status}` | Rien à changer : c'est ce que définit le contrat (voir M3-4) | Rien à faire |
+| M2-7 | 401 renvoyée **sans corps** (comportement par défaut de Spring) | Ajouter un `AuthenticationEntryPoint` qui écrit un `Problem` (`UNAUTHORIZED`), comme pour les autres erreurs | Corrigé, vérifié sur la pile |
+| M2-8 | Messages de validation en anglais (`must not be blank`) | Messages en français dans les annotations (`@NotBlank(message = "Le nom est obligatoire.")`) : le front les affiche tels quels | Corrigé, vérifié sur la pile |
+| M2-9 | `eventType` des notifications construit à partir du statut français (`ENROLLMENT_SOUMIS`, `ENROLLMENT_VALIDE`…, `DOCUMENT_NON_CONFORME`) | Valeurs de `NotificationEventType` : `ENROLLMENT_SUBMITTED`, `ENROLLMENT_INCOMPLETE`, `ENROLLMENT_IN_REVIEW`, `ENROLLMENT_VALIDATED`, `ENROLLMENT_REJECTED`, `DOCUMENT_REVIEWED` | Corrigé, vérifié sur la pile |
+| M2-10 | Codes d'erreur différents du contrat : `INCOMPLETE_DOSSIER`, `PROFILE_EXISTS`, `REJECTION_REASON_REQUIRED`, `INVALID_STATE` / `FINAL_STATE` / `INVALID_TRANSITION` | `ENROLLMENT_INCOMPLETE`, `PROFILE_ALREADY_EXISTS`, `REASON_REQUIRED`, `STATE_CONFLICT` (champ `title` du `Problem`) | Corrigé, vérifié sur la pile |
+| M2-11 | Rejet d'une demande impossible quand Paiements ne répond pas : `reject()` appelle `getPaymentByEnrollment()` sans traiter le 503 | Rejeter quand même, noter « paiement non vérifié » dans l'historique et envoyer le signalement financier plus tard | Corrigé (test JUnit `paymentOutageDoesNotBlockRejectionAndQueuesFinancialCheck`) |
 
 M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** le 06/12/2026 (pile d'intégration, JWT réel) : voir [`docs/tests/conformite-contrat-M2.md`](../tests/conformite-contrat-M2.md). Les codes HTTP et les règles RG1, RG6 sont corrects. En attendant les corrections, le front convertit M2-1 à M2-4 à son entrée (`core/api/legacy-compat.interceptor.ts`, à supprimer ensuite).
+
+**11/12/2026** : tous les écarts M2 sont corrigés. Vérification sur la pile complète (Gateway, jetons RS256 réels) par `contract_smoke.py` (35 / 35, 29 / 29, 35 / 35) et par le simulateur de partenaires (types d'événements, corps du signalement). L'adaptateur `legacy-compat.interceptor.ts` du front a été retiré. Détail : [`docs/membre-2/rapport-tests.md`](../membre-2/rapport-tests.md).
+
 
 ### M3 — Paiements et Résultats
 
@@ -161,7 +161,7 @@ M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** l
 
 | # | Point | Action |
 |---|---|---|
-| M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | **Décidé : RS256** avec clé publique sur `/.well-known/jwks.json` (§2). Le service Authentification refuse les jetons HS256. **M2** : correctif fourni et vérifié à travers la Gateway (§2), à intégrer dans la branche `membre-2`. **M3** : même chose pour Paiements et Résultats dès qu'ils vérifient un jeton |
+| M1-1 | Signature du JWT : le cahier dit RS256, M2 vérifie en HS256 | **Décidé : RS256** avec clé publique sur `/.well-known/jwks.json` (§2). Le service Authentification refuse les jetons HS256. **M2** : fait, vérifié à travers la Gateway (§2). **M3** : même chose pour Paiements et Résultats dès qu'ils vérifient un jeton |
 | M1-2 | Claims attendus par M2 | **Fait** : `sub` (UUID), `email`, `role`, plus `name`, `iss`, `iat`, `exp`, `jti` |
 | M1-3 | Blocage de `/internal/` à la Gateway | **Fait** : 403 `INTERNAL_ROUTE`, avant l'authentification, sur le chemin décodé et sans tenir compte de la casse. La Gateway retire aussi `X-Internal-Service-Token` et `X-User-Id` des requêtes externes |
 | M1-4 | Ajouts demandés par le front | `GET /api/auth/me` et `GET /api/admin/services/health` **faits** ; `GET /api/notifications/my/unread-count` avec le service Notifications |

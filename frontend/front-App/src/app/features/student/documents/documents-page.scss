@@ -1,0 +1,58 @@
+.progress {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-label-large);
+}
+
+.documents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+
+  .card {
+    margin: 0;
+  }
+}
+
+.missing {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--mat-sys-outline);
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+}
+
+.file {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  overflow-wrap: anywhere;
+
+  > span {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.complete {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--app-success-container);
+  color: var(--app-on-success-container);
+}
+
+@media (max-width: 767.98px) {
+  .documents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

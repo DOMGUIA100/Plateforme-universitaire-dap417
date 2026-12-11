@@ -34,3 +34,28 @@ Environnement : Java 23, Maven 3.9, Docker Desktop. `EnrollmentOrchestrationTest
 - Ces tests vérifient l'**exception** levée par le service, pas le **code HTTP** renvoyé (409, 422, 503). Les codes HTTP sont vérifiés à part, sur le service en marche, par `contract_smoke.py` (A05, S02, S03).
 - **Scénario 7** : le service fait passer le dossier en **A_VERIFIER**, ce que prévoit RG1 dans l'analyse des besoins (§4 : « l'état reste "à vérifier" »). Le cahier de conception (§10) parle d'un état « inchangé ». **À harmoniser dans le document final.**
 - La panne de Paiements est simulée par Mockito. L'arrêt réel du conteneur Paiements (R01 avec `docker compose stop`) reste à faire une fois le service de M3 intégré.
+
+## Nouvelle exécution après intégration (11/12/2026)
+
+Exécutés par M4 sur le code intégré dans `services/etudiants` et `services/inscriptions`, chaque service étant construit seul (comme dans la CI) :
+
+```powershell
+cd services/etudiants;   mvn -B verify
+cd services/inscriptions; mvn -B verify
+```
+
+**Résultat : BUILD SUCCESS pour les deux services, 37 tests, 0 échec, 0 erreur, 0 ignoré.**
+
+| Service | Classe | Tests | Résultat |
+|---|---|---|---|
+| Étudiants | `StudentControllerContractTest` | 6 | réussis |
+| | `StudentServiceTest` | 4 | réussis |
+| | `DocumentComplianceTest` | 2 | réussis |
+| | `DocumentStorageServiceTest` | 4 | réussis |
+| Inscriptions | `EnrollmentControllerContractTest` | 8 | réussis |
+| | `EnrollmentStatusTest` | 3 | réussis |
+| | `EnrollmentOrchestrationTest` | 10 | réussis |
+
+- Les nouvelles classes `*ControllerContractTest` vérifient cette fois les **codes HTTP** et le format Problem Details (code d'erreur du contrat dans `title`, liste `errors` pour les erreurs de validation). Cela répond à la première limite relevée plus haut. Le test `unsupportedMethodReturns405InsteadOf500`, ajouté par M4, vérifie qu'une méthode non prévue renvoie 405 et non 500.
+- Dans l'archive reçue de M2, `EnrollmentStatusTest` échouait (34/35), parce que le passage INCOMPLET → EN_COURS_VERIFICATION était encore permis. Ce passage a été retiré : une demande incomplète repasse par SOUMIS.
+- **Scénario 7, harmonisé** : le service laisse désormais la demande **inchangée** (EN_COURS_VERIFICATION) quand Paiements ne répond pas, comme le prévoit le cahier de conception (§10). Le test s'appelle maintenant `paymentOutageKeepsEnrollmentInReviewAndCanBeRetried`. Vérifié aussi sur la pile réelle : voir [`../membre-2/rapport-tests.md`](../membre-2/rapport-tests.md).

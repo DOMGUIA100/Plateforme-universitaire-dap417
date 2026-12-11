@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> SOUMIS: dossier complet
+    [*] --> INCOMPLET: pièces manquantes ou non conformes
+    SOUMIS --> EN_COURS_VERIFICATION: prise en charge par l'agent
+    EN_COURS_VERIFICATION --> INCOMPLET: pièce manquante ou non conforme (revérifiée à la validation)
+    INCOMPLET --> SOUMIS: pièces conformes, nouvelle soumission par l'étudiant
+    EN_COURS_VERIFICATION --> VALIDE: agent + paiement CONFIRME
+    EN_COURS_VERIFICATION --> REJETE: agent + motif obligatoire
+    VALIDE --> [*]
+    REJETE --> [*]

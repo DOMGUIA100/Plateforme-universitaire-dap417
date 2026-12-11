@@ -1,0 +1,876 @@
+{
+  "info": {
+    "name": "DAP417 - Étudiants et Inscriptions (M2) à travers la Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Parcours du lot M2 sur la pile commune (.\\infra\\integration\\start.ps1) : toutes les requêtes passent par la Gateway avec un vrai jeton RS256. Lancer les requêtes dans l'ordre (Run collection) : 00a crée un nouvel étudiant, 00b connecte l'agent de démonstration, puis le parcours va jusqu'à la validation (paiement simulé CONFIRME). Variable gatewayUrl : http://localhost:8080 par défaut (8090 si GATEWAY_PORT=8090)."
+  },
+  "variable": [
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "studentToken",
+      "value": ""
+    },
+    {
+      "key": "agentToken",
+      "value": ""
+    },
+    {
+      "key": "agentEmail",
+      "value": "agent.inscriptions@univ.test"
+    },
+    {
+      "key": "demoPassword",
+      "value": "Demo2026!"
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "otherStudentId",
+      "value": "00000000-0000-4000-8000-000000000099"
+    },
+    {
+      "key": "formationId",
+      "value": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "key": "enrollmentId",
+      "value": ""
+    },
+    {
+      "key": "cniDocumentId",
+      "value": ""
+    },
+    {
+      "key": "baccalaureatDocumentId",
+      "value": ""
+    },
+    {
+      "key": "releveNotesDocumentId",
+      "value": ""
+    },
+    {
+      "key": "photoDocumentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00a - Créer un compte étudiant (jeton RS256)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('studentEmail', `postman-${Date.now()}@univ.test`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('studentToken', body.accessToken);",
+              "pm.collectionVariables.set('studentId', body.userId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"Motdepasse2026!\",\n  \"firstName\": \"Amina\",\n  \"lastName\": \"MANGA\"\n}"
+        },
+        "url": "{{gatewayUrl}}/api/auth/register"
+      }
+    },
+    {
+      "name": "00b - Connexion de l'agent des inscriptions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('agentToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{agentEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
+        },
+        "url": "{{gatewayUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "01 - Créer profil étudiant",
+      "request": {
+        "method": "POST",
+        "url": "{{gatewayUrl}}/api/students/profile",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Amina\",\n  \"lastName\": \"MANGA\",\n  \"birthDate\": \"2004-05-14\",\n  \"phone\": \"+237 670000000\",\n  \"address\": \"Douala, Cameroun\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Créer le profil avant le dépôt des pièces. Le serveur renvoie un matricule.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Déposer la pièce CNI",
+      "request": {
+        "method": "POST",
+        "url": "{{gatewayUrl}}/api/students/me/documents",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "CNI",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "piece-justificative-demo.pdf"
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data ; sélectionner un fichier PDF/JPEG/PNG de 5 Mo maximum dans la ligne file.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const payload = pm.response.json();",
+              "  if (payload.id) pm.collectionVariables.set(\"cniDocumentId\", payload.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Vérifier la pièce CNI",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/students/documents/{{cniDocumentId}}/review",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CONFORME\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "L’agent vérifie la pièce et enregistre la décision dans le journal d’audit.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Déposer la pièce BACCALAUREAT",
+      "request": {
+        "method": "POST",
+        "url": "{{gatewayUrl}}/api/students/me/documents",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "BACCALAUREAT",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "piece-justificative-demo.pdf"
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data ; sélectionner un fichier PDF/JPEG/PNG de 5 Mo maximum dans la ligne file.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const payload = pm.response.json();",
+              "  if (payload.id) pm.collectionVariables.set(\"baccalaureatDocumentId\", payload.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Vérifier la pièce BACCALAUREAT",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/students/documents/{{baccalaureatDocumentId}}/review",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CONFORME\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "L’agent vérifie la pièce et enregistre la décision dans le journal d’audit.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Déposer la pièce RELEVE_NOTES",
+      "request": {
+        "method": "POST",
+        "url": "{{gatewayUrl}}/api/students/me/documents",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "RELEVE_NOTES",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "piece-justificative-demo.pdf"
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data ; sélectionner un fichier PDF/JPEG/PNG de 5 Mo maximum dans la ligne file.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const payload = pm.response.json();",
+              "  if (payload.id) pm.collectionVariables.set(\"releveNotesDocumentId\", payload.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Vérifier la pièce RELEVE_NOTES",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/students/documents/{{releveNotesDocumentId}}/review",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CONFORME\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "L’agent vérifie la pièce et enregistre la décision dans le journal d’audit.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Déposer la pièce PHOTO",
+      "request": {
+        "method": "POST",
+        "url": "{{gatewayUrl}}/api/students/me/documents",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "docType",
+              "value": "PHOTO",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "piece-justificative-demo.pdf"
+            }
+          ]
+        },
+        "description": "Dans Postman : Body > form-data ; sélectionner un fichier PDF/JPEG/PNG de 5 Mo maximum dans la ligne file.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const payload = pm.response.json();",
+              "  if (payload.id) pm.collectionVariables.set(\"photoDocumentId\", payload.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Vérifier la pièce PHOTO",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/students/documents/{{photoDocumentId}}/review",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"CONFORME\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "L’agent vérifie la pièce et enregistre la décision dans le journal d’audit.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Lister les pièces du dossier",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/students/{{studentId}}/documents",
+        "header": [],
+        "description": "Consulter les quatre pièces et vérifier leur état de conformité.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S04 - Route interne bloquée par la Gateway (403)",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/students/internal/{{studentId}}/dossier-summary",
+        "header": [],
+        "description": "Route strictement interne ; la Gateway doit la bloquer. Attendu après validation des quatre pièces : allDocsCompliant=true et missingDocs=[]."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 de la Gateway', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Lister les formations",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/formations",
+        "description": "L’étudiant consulte les formations disponibles.",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Soumettre une inscription",
+      "request": {
+        "method": "POST",
+        "url": "{{gatewayUrl}}/api/enrollments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"formationId\": \"{{formationId}}\",\n  \"academicYear\": \"2026-2027\",\n  \"type\": \"INSCRIPTION\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Attendu : 201 avec statut SOUMIS si les quatre pièces sont conformes. Le script mémorise enrollmentId.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "  const payload = pm.response.json();",
+              "  if (payload.id) pm.collectionVariables.set(\"enrollmentId\", payload.id);",
+              "}",
+              "if (pm.response.code === 201) pm.test('SOUMIS : les 4 pièces sont conformes', () => pm.expect(pm.response.json().status).to.eql('SOUMIS'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Prendre en charge (agent)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/enrollments/{{enrollmentId}}/take",
+        "header": [],
+        "description": "L’agent fait passer le dossier de SOUMIS à EN_COURS_VERIFICATION.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Valider (agent, paiement simulé CONFIRME)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/enrollments/{{enrollmentId}}/decide",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"VALIDER\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Le simulateur local répond CONFIRME par défaut. La demande ne sera VALIDE qu’après vérification du paiement.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) pm.test('VALIDE', () => pm.expect(pm.response.json().status).to.eql('VALIDE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Consulter mes demandes",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/enrollments/my?page=0&size=20",
+        "header": [],
+        "description": "Vérifier que l’étudiant ne voit que ses propres demandes.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - Consulter le détail et l’historique",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/enrollments/{{enrollmentId}}",
+        "header": [],
+        "description": "La réponse de détail contient la chronologie des changements de statut.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S03 - Essayer de lire le dossier d’un autre étudiant (403)",
+      "request": {
+        "method": "GET",
+        "url": "{{gatewayUrl}}/api/students/{{otherStudentId}}",
+        "header": [],
+        "description": "Définis otherStudentId comme un userId différent de studentId. Attendu : 403 ProblemDetail.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 : profil d\\'un autre étudiant', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "M2 - Rejeter une demande déjà validée (409 attendu)",
+      "request": {
+        "method": "PATCH",
+        "url": "{{gatewayUrl}}/api/enrollments/{{enrollmentId}}/decide",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"REJETER\",\n  \"reason\": \"Dossier incomplet ou pièce non conforme.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Utiliser sur une demande distincte EN_COURS_VERIFICATION ; une demande VALIDE/REJETE est finale.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{agentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 : une demande VALIDE est définitive', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
