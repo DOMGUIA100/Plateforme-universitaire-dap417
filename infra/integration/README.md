@@ -29,6 +29,8 @@ Se connecter avec un compte de démonstration (mot de passe `Demo2026!`) : `amin
 
 Arrêter : `.\infra\integration\start.ps1 -Down`. Repartir d'une base vide : `-Down -Purge`.
 
+Connexion lente ou coupée : `.\infra\integration\start.ps1 -NoBuild` redémarre la pile avec les images déjà construites, sans `git fetch` ni téléchargement Maven (environ 50 s au lieu de plusieurs minutes). Il faut avoir lancé `start.ps1` au moins une fois sans cette option. Si la compilation échoue en cours de route (`Could not transfer artifact`, `Failed to read artifact descriptor`), c'est une coupure réseau : relancer, ou utiliser `-NoBuild`.
+
 **Port 8080 déjà pris** : choisir un autre port pour la Gateway et l'indiquer à l'interface.
 
 ```powershell

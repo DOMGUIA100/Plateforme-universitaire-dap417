@@ -7,11 +7,13 @@
   3. Lance docker-compose.yml + compose.m2.yml : un seul jeton, celui de POST /api/auth/login, sert partout.
 
   Utilisation :  .\infra\integration\start.ps1          (démarre ou met à jour)
+                 .\infra\integration\start.ps1 -NoBuild (redémarre avec les images déjà construites :
+                                                         aucun téléchargement, utile avec une connexion faible)
                  .\infra\integration\start.ps1 -Down    (arrête ; -Down -Purge efface aussi la base)
   Puis :         cd frontend/front-App ; npm run start:gateway
   Variables utiles (.env ou session) : GATEWAY_PORT (8080 par défaut), POSTGRES_PORT, CORS_ALLOWED_ORIGINS.
 #>
-param([switch]$Down, [switch]$Purge)
+param([switch]$Down, [switch]$Purge, [switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 
 $root = (git rev-parse --show-toplevel).Trim()
@@ -33,36 +35,54 @@ if ($Down) {
   return
 }
 
-# 1. Code de M2
-git -C $root fetch --quiet origin membre-2
-if (-not (Test-Path $worktree)) {
-  git -C $root worktree add --quiet --detach $worktree origin/membre-2
-}
-git -C $worktree reset --quiet --hard origin/membre-2
-Write-Host "Branche membre-2 : $((git -C $worktree log -1 --format='%h %s').Trim())"
-
-# 2. Vérification RS256 (correctif proposé à M2)
-$previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-git -C $worktree apply --check $patch 2>$null; $applicable = $LASTEXITCODE -eq 0
-git -C $worktree apply --reverse --check $patch 2>$null; $alreadyThere = $LASTEXITCODE -eq 0
-$ErrorActionPreference = $previous
-if ($applicable) {
-  git -C $worktree apply $patch
-  Write-Host 'Correctif RS256 appliqué à la copie de M2.'
-} elseif ($alreadyThere) {
-  Write-Host 'Correctif RS256 déjà présent dans la branche membre-2.'
+if ($NoBuild) {
+  # Aucun accès réseau : ni git fetch ni téléchargement Maven. Les images doivent déjà exister sur la machine.
+  $tag = if ($env:IMAGE_TAG) { $env:IMAGE_TAG } else { 'dev' }
+  $missing = @('api-gateway', 'auth-service', 'student-service', 'enrollment-service') |
+    Where-Object { -not (docker images -q "dap417/${_}:$tag") }
+  if ($missing) {
+    throw "Images absentes ($($missing -join ', ') en version $tag) : lancer une fois start.ps1 sans -NoBuild."
+  }
+  Write-Host "Images déjà construites ($tag) : démarrage sans compilation."
+  Invoke-Native { docker compose @files up -d --no-build } 'docker compose up'
 } else {
-  Write-Warning "Le correctif RS256 ne s'applique plus : la branche membre-2 a changé. Vérifier que ses services lisent JWT_JWK_SET_URI."
-}
+  # 1. Code de M2
+  git -C $root fetch --quiet origin membre-2
+  if (-not (Test-Path $worktree)) {
+    git -C $root worktree add --quiet --detach $worktree origin/membre-2
+  }
+  git -C $worktree reset --quiet --hard origin/membre-2
+  Write-Host "Branche membre-2 : $((git -C $worktree log -1 --format='%h %s').Trim())"
 
-# Sous Windows, git extrait les scripts shell en CRLF : Linux les refuse (« required file not found »).
-Get-ChildItem $worktree -Recurse -Filter *.sh | ForEach-Object {
-  $text = [IO.File]::ReadAllText($_.FullName)
-  if ($text.Contains("`r`n")) { [IO.File]::WriteAllText($_.FullName, $text.Replace("`r`n", "`n")) }
-}
+  # 2. Vérification RS256 (correctif proposé à M2)
+  $previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  git -C $worktree apply --check $patch 2>$null; $applicable = $LASTEXITCODE -eq 0
+  git -C $worktree apply --reverse --check $patch 2>$null; $alreadyThere = $LASTEXITCODE -eq 0
+  $ErrorActionPreference = $previous
+  if ($applicable) {
+    git -C $worktree apply $patch
+    Write-Host 'Correctif RS256 appliqué à la copie de M2.'
+  } elseif ($alreadyThere) {
+    Write-Host 'Correctif RS256 déjà présent dans la branche membre-2.'
+  } else {
+    Write-Warning "Le correctif RS256 ne s'applique plus : la branche membre-2 a changé. Vérifier que ses services lisent JWT_JWK_SET_URI."
+  }
 
-# 3. Pile complète
-Invoke-Native { docker compose @files up -d --build } 'docker compose up'
+  # Sous Windows, git extrait les scripts shell en CRLF : Linux les refuse (« required file not found »).
+  Get-ChildItem $worktree -Recurse -Filter *.sh | ForEach-Object {
+    $text = [IO.File]::ReadAllText($_.FullName)
+    if ($text.Contains("`r`n")) { [IO.File]::WriteAllText($_.FullName, $text.Replace("`r`n", "`n")) }
+  }
+
+  # 3. Pile complète
+  try {
+    Invoke-Native { docker compose @files up -d --build } 'docker compose up'
+  } catch {
+    Write-Warning 'Compilation impossible (souvent une coupure réseau pendant les téléchargements Maven).'
+    Write-Warning 'Relancer, ou réutiliser les images déjà construites : .\infra\integration\start.ps1 -NoBuild'
+    throw
+  }
+}
 
 $gatewayPort = if ($env:GATEWAY_PORT) { $env:GATEWAY_PORT } else { '8080' }
 $ok = $false
