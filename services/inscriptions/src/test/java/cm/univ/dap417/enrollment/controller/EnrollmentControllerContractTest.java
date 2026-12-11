@@ -4,21 +4,25 @@ import cm.univ.dap417.enrollment.common.ApiException;
 import cm.univ.dap417.enrollment.common.CorrelationIdFilter;
 import cm.univ.dap417.enrollment.common.GlobalExceptionHandler;
 import cm.univ.dap417.enrollment.common.SecurityProblemHandlers;
-import cm.univ.dap417.enrollment.config.DemoSecurityConfiguration;
+import cm.univ.dap417.enrollment.config.JwtSecurityConfiguration;
 import cm.univ.dap417.enrollment.dto.EnrollmentSubmitRequest;
 import cm.univ.dap417.enrollment.service.EnrollmentService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,15 +33,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(EnrollmentController.class)
-@ActiveProfiles("demo")
-@Import({DemoSecurityConfiguration.class, SecurityProblemHandlers.class,
+@Import({JwtSecurityConfiguration.class, SecurityProblemHandlers.class,
         GlobalExceptionHandler.class, CorrelationIdFilter.class})
 class EnrollmentControllerContractTest {
     @Autowired MockMvc mvc;
-    @MockBean EnrollmentService service;
+    @MockitoBean EnrollmentService service;
+    @MockitoBean JwtDecoder jwtDecoder;
 
     private static final String STUDENT_ID = "00000000-0000-4000-8000-000000000001";
     private static final String ENROLLMENT_ID = "00000000-0000-4000-8000-000000000010";
+
+    /** Jeton « sub~role » : le décodeur simulé le transforme en JWT, converti par la vraie configuration. */
+    private static RequestPostProcessor bearer(String userId, String role) {
+        return request -> {
+            request.addHeader("Authorization", "Bearer " + userId + "~" + role);
+            return request;
+        };
+    }
+
+    @BeforeEach
+    void decodeTestTokens() {
+        when(jwtDecoder.decode(anyString())).thenAnswer(call -> {
+            String[] parts = call.<String>getArgument(0).split("~");
+            return Jwt.withTokenValue(call.getArgument(0)).header("alg", "RS256")
+                    .subject(parts[0]).claim("role", parts[1]).claim("email", "test@univ.test").build();
+        });
+    }
 
     @Test
     void formationsArePublicAndDoNotRequireAuthentication() throws Exception {
@@ -59,8 +80,7 @@ class EnrollmentControllerContractTest {
     @Test
     void invalidEnrollmentRequestReturns422() throws Exception {
         mvc.perform(post("/api/enrollments")
-                        .header("X-Demo-User-Id", STUDENT_ID)
-                        .header("X-Demo-Role", "ETUDIANT")
+                        .with(bearer(STUDENT_ID, "STUDENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -76,8 +96,7 @@ class EnrollmentControllerContractTest {
                 .thenThrow(ApiException.conflict("ACTIVE_ENROLLMENT_EXISTS", "Une demande active existe déjà."));
 
         mvc.perform(post("/api/enrollments")
-                        .header("X-Demo-User-Id", STUDENT_ID)
-                        .header("X-Demo-Role", "ETUDIANT")
+                        .with(bearer(STUDENT_ID, "STUDENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"formationId\":\"11111111-1111-4111-8111-111111111111\",\"academicYear\":\"2026-2027\",\"type\":\"INSCRIPTION\"}"))
                 .andExpect(status().isConflict())
@@ -91,8 +110,7 @@ class EnrollmentControllerContractTest {
                 .thenThrow(ApiException.unprocessable("REJECTION_REASON_REQUIRED", "Un motif obligatoire est requis."));
 
         mvc.perform(patch("/api/enrollments/{id}/decide", ENROLLMENT_ID)
-                        .header("X-Demo-User-Id", STUDENT_ID)
-                        .header("X-Demo-Role", "AGENT_INSCRIPTION")
+                        .with(bearer(STUDENT_ID, "INSCRIPTION_AGENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"decision\":\"REJETER\"}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -105,8 +123,7 @@ class EnrollmentControllerContractTest {
                 .thenThrow(ApiException.forbidden("Cette inscription ne vous appartient pas."));
 
         mvc.perform(get("/api/enrollments/{id}", ENROLLMENT_ID)
-                        .header("X-Demo-User-Id", STUDENT_ID)
-                        .header("X-Demo-Role", "ETUDIANT"))
+                        .with(bearer(STUDENT_ID, "STUDENT")))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.title").value("FORBIDDEN"));
@@ -115,8 +132,7 @@ class EnrollmentControllerContractTest {
     @Test
     void malformedJsonRemains400() throws Exception {
         mvc.perform(post("/api/enrollments")
-                        .header("X-Demo-User-Id", STUDENT_ID)
-                        .header("X-Demo-Role", "ETUDIANT")
+                        .with(bearer(STUDENT_ID, "STUDENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{ this is not json"))
                 .andExpect(status().isBadRequest())
@@ -126,8 +142,7 @@ class EnrollmentControllerContractTest {
     @Test
     void unsupportedMethodReturns405InsteadOf500() throws Exception {
         mvc.perform(delete("/api/enrollments/my")
-                        .header("X-Demo-User-Id", STUDENT_ID)
-                        .header("X-Demo-Role", "ETUDIANT"))
+                        .with(bearer(STUDENT_ID, "STUDENT")))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.title").value("METHOD_NOT_ALLOWED"));

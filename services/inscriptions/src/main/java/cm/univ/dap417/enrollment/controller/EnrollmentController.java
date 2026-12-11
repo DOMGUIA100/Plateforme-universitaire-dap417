@@ -26,55 +26,51 @@ public class EnrollmentController {
         return service.formations(principal);
     }
 
-    @PostMapping({"/api/enrollments", "/api/inscriptions"})
+    @PostMapping("/api/enrollments")
     public ResponseEntity<EnrollmentResponse> submit(@Valid @RequestBody EnrollmentSubmitRequest request,
                                                      @AuthenticationPrincipal AppPrincipal principal) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.submit(request, principal));
     }
 
-    @GetMapping({"/api/enrollments/my", "/api/inscriptions/my", "/api/inscriptions/moi"})
+    @GetMapping("/api/enrollments/my")
     public Page<EnrollmentResponse> mine(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(name = "taille", required = false) Integer taille,
             @AuthenticationPrincipal AppPrincipal principal) {
-        return service.myEnrollments(principal, PageRequest.of(Math.max(page, 0), clamp(taille == null ? size : taille)));
+        return service.myEnrollments(principal, PageRequest.of(Math.max(page, 0), clamp(size)));
     }
 
-    @GetMapping({"/api/enrollments/{id}", "/api/inscriptions/{id}"})
+    @GetMapping("/api/enrollments/{id}")
     public EnrollmentResponse get(@PathVariable UUID id, @AuthenticationPrincipal AppPrincipal principal) {
         return service.getById(id, principal);
     }
 
-    @GetMapping({"/api/enrollments/{id}/history", "/api/inscriptions/{id}/historique"})
+    @GetMapping("/api/enrollments/{id}/history")
     public List<EnrollmentHistoryResponse> history(@PathVariable UUID id,
                                                    @AuthenticationPrincipal AppPrincipal principal) {
         return service.history(id, principal);
     }
 
-    @GetMapping({"/api/enrollments", "/api/inscriptions"})
+    @GetMapping("/api/enrollments")
     public Page<EnrollmentResponse> list(
             @RequestParam(required = false) EnrollmentStatus status,
-            @RequestParam(name = "statut", required = false) EnrollmentStatus statut,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(name = "taille", required = false) Integer taille,
             @AuthenticationPrincipal AppPrincipal principal) {
-        return service.list(status == null ? statut : status,
-                PageRequest.of(Math.max(page, 0), clamp(taille == null ? size : taille)), principal);
+        return service.list(status, PageRequest.of(Math.max(page, 0), clamp(size)), principal);
     }
 
-    @PatchMapping({"/api/enrollments/{id}/take", "/api/inscriptions/{id}/prise-en-charge"})
+    @PatchMapping("/api/enrollments/{id}/take")
     public EnrollmentResponse take(@PathVariable UUID id, @AuthenticationPrincipal AppPrincipal principal) {
         return service.takeForReview(id, principal);
     }
 
-    @PatchMapping({"/api/enrollments/{id}/decide", "/api/inscriptions/{id}/decision"})
+    @PatchMapping("/api/enrollments/{id}/decide")
     public EnrollmentResponse decide(@PathVariable UUID id, @Valid @RequestBody DecisionRequest request,
                                      @AuthenticationPrincipal AppPrincipal principal) {
         return service.decide(id, request, principal);
     }
 
-    @PostMapping({"/api/enrollments/{id}/resubmit", "/api/inscriptions/{id}/renvoyer"})
+    @PostMapping("/api/enrollments/{id}/resubmit")
     public EnrollmentResponse resubmit(@PathVariable UUID id, @AuthenticationPrincipal AppPrincipal principal) {
         return service.resubmit(id, principal);
     }

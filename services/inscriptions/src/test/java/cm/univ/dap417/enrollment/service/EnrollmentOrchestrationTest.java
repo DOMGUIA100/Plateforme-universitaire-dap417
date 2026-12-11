@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -57,8 +57,8 @@ class EnrollmentOrchestrationTest {
     @Autowired FormationRepository formations;
     @Autowired EnrollmentHistoryRepository history;
     @Autowired PaymentAlertOutboxRepository paymentAlerts;
-    @MockBean StudentClient students;
-    @MockBean PaymentClient payments;
+    @MockitoBean StudentClient students;
+    @MockitoBean PaymentClient payments;
 
     private final UUID studentId = UUID.fromString("00000000-0000-4000-8000-000000000001");
     private final UUID agentId = UUID.fromString("00000000-0000-4000-8000-000000000002");

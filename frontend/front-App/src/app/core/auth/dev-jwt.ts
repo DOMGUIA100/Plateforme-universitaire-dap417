@@ -1,10 +1,9 @@
 import { Session } from './session.service';
 
 /**
- * Clé HS256 de développement, identique à la valeur par défaut de `JWT_SECRET`
- * dans les services (application.yml, docker-compose). Elle n'existe que pour la
- * connexion de démonstration : en production, le jeton vient de `POST /api/auth/login` (M1)
- * et la vraie clé n'est jamais connue du navigateur.
+ * Clé HS256 de développement, utilisée seulement avec le serveur simulé (Prism), qui ne vérifie
+ * pas la signature. Les vrais services n'acceptent que les jetons RS256 du service Authentification
+ * (`POST /api/auth/login`) : un jeton signé avec cette clé y est refusé (401).
  */
 export const DEV_JWT_SECRET = 'local-demo-secret-change-this-to-at-least-32-bytes';
 
@@ -20,7 +19,7 @@ function encodeJson(value: unknown): string {
 
 /**
  * Jeton signé avec les claims du contrat (CONVENTIONS §2) : `sub`, `email`, `role`, `iat`, `exp`.
- * Accepté par les vrais services en développement ; le serveur simulé l'accepte aussi.
+ * Pour le serveur simulé et les tests uniquement.
  */
 export async function signDevToken(
   session: Pick<Session, 'userId' | 'email' | 'role' | 'expiresAt'>,

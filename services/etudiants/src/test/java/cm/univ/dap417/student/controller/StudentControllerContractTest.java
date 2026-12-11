@@ -4,21 +4,25 @@ import cm.univ.dap417.student.common.ApiException;
 import cm.univ.dap417.student.common.CorrelationIdFilter;
 import cm.univ.dap417.student.common.GlobalExceptionHandler;
 import cm.univ.dap417.student.common.SecurityProblemHandlers;
-import cm.univ.dap417.student.config.DemoSecurityConfiguration;
+import cm.univ.dap417.student.config.JwtSecurityConfiguration;
 import cm.univ.dap417.student.dto.ProfileRequest;
 import cm.univ.dap417.student.service.StudentService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -29,15 +33,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(StudentController.class)
-@ActiveProfiles("demo")
-@Import({DemoSecurityConfiguration.class, SecurityProblemHandlers.class,
+@Import({JwtSecurityConfiguration.class, SecurityProblemHandlers.class,
         GlobalExceptionHandler.class, CorrelationIdFilter.class})
 class StudentControllerContractTest {
     @Autowired MockMvc mvc;
-    @MockBean StudentService service;
+    @MockitoBean StudentService service;
+    @MockitoBean JwtDecoder jwtDecoder;
 
     private static final String USER_ID = "00000000-0000-4000-8000-000000000001";
     private static final String OTHER_USER_ID = "00000000-0000-4000-8000-000000000002";
+
+    /** Jeton « sub~role » : le décodeur simulé le transforme en JWT, converti par la vraie configuration. */
+    private static RequestPostProcessor bearer(String userId, String role) {
+        return request -> {
+            request.addHeader("Authorization", "Bearer " + userId + "~" + role);
+            return request;
+        };
+    }
+
+    @BeforeEach
+    void decodeTestTokens() {
+        when(jwtDecoder.decode(anyString())).thenAnswer(call -> {
+            String[] parts = call.<String>getArgument(0).split("~");
+            return Jwt.withTokenValue(call.getArgument(0)).header("alg", "RS256")
+                    .subject(parts[0]).claim("role", parts[1]).claim("email", "test@univ.test").build();
+        });
+    }
 
     @Test
     void missingAuthenticationReturns401ProblemDetail() throws Exception {
@@ -51,8 +72,7 @@ class StudentControllerContractTest {
     @Test
     void invalidProfileFieldsReturn422WithFrenchFieldMessage() throws Exception {
         mvc.perform(post("/api/students/profile")
-                        .header("X-Demo-User-Id", USER_ID)
-                        .header("X-Demo-Role", "ETUDIANT")
+                        .with(bearer(USER_ID, "STUDENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"firstName\":\"\",\"lastName\":\"MANGA\"}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -69,8 +89,7 @@ class StudentControllerContractTest {
                 .thenThrow(ApiException.conflict("PROFILE_EXISTS", "Un profil existe déjà."));
 
         mvc.perform(post("/api/students/profile")
-                        .header("X-Demo-User-Id", USER_ID)
-                        .header("X-Demo-Role", "ETUDIANT")
+                        .with(bearer(USER_ID, "STUDENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"firstName\":\"Amina\",\"lastName\":\"MANGA\"}"))
                 .andExpect(status().isConflict())
@@ -84,8 +103,7 @@ class StudentControllerContractTest {
                 .thenThrow(ApiException.forbidden("Vous ne pouvez consulter que votre propre profil."));
 
         mvc.perform(get("/api/students/{userId}", OTHER_USER_ID)
-                        .header("X-Demo-User-Id", USER_ID)
-                        .header("X-Demo-Role", "ETUDIANT"))
+                        .with(bearer(USER_ID, "STUDENT")))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.title").value("FORBIDDEN"));
@@ -94,8 +112,7 @@ class StudentControllerContractTest {
     @Test
     void malformedJsonReturns400Not422() throws Exception {
         mvc.perform(post("/api/students/profile")
-                        .header("X-Demo-User-Id", USER_ID)
-                        .header("X-Demo-Role", "ETUDIANT")
+                        .with(bearer(USER_ID, "STUDENT"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{"))
                 .andExpect(status().isBadRequest())
@@ -105,8 +122,7 @@ class StudentControllerContractTest {
     @Test
     void unsupportedMethodReturns405InsteadOf500() throws Exception {
         mvc.perform(delete("/api/students/me")
-                        .header("X-Demo-User-Id", USER_ID)
-                        .header("X-Demo-Role", "ETUDIANT"))
+                        .with(bearer(USER_ID, "STUDENT")))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.title").value("METHOD_NOT_ALLOWED"));

@@ -36,8 +36,8 @@ management:
         enabled: true
 security:
   jwt:
-    jwk-set-uri: ${JWT_JWK_SET_URI:}
-    secret: ${JWT_SECRET:local-demo-secret-change-this-to-at-least-32-bytes}
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${JWT_ISSUER:dap417-auth}
   internal-token: ${INTERNAL_SERVICE_TOKEN:dev-internal-token-change-me-32chars}
 app:
   storage:

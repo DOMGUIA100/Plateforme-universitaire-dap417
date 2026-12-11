@@ -42,6 +42,8 @@ Pour simuler une panne de Paiements, mettre `DEMO_PAYMENT_MODE=DOWN` dans `.env`
 - Le passage INCOMPLET → EN_COURS_VERIFICATION a été retiré : une demande incomplète repasse par SOUMIS. Avec ce correctif, `EnrollmentStatusTest` passe.
 - Le signalement d'un rejet à Paiements envoie `{"enrollmentId": …}`, comme le prévoit le contrat.
 - Les réponses simulées de Paiements suivent le format du contrat (`enrollmentId`, `paymentRef`, `status`).
+- Sécurité : seuls les jetons RS256 du service Authentification sont acceptés. La solution de secours HS256 (clé partagée écrite dans le code) et le mode démo (identité lue dans les en-têtes `X-Demo-*`, sans jeton) ont été retirés. Les tests de contrat passent par le vrai filtre JWT.
+- Seuls les chemins du contrat restent : les doublons en français (`/api/inscriptions`, `/api/etudiants`, `/profil`, paramètres `statut` et `taille`…) ont été retirés.
 - Les erreurs n'envoient plus le champ `erreurs` en double de `errors`. Une méthode HTTP non prévue renvoie 405 au lieu de 500.
 - L'adaptateur `legacy-compat.interceptor.ts` du front, qui convertissait les anciens formats de M2, a été retiré : les services suivent maintenant le contrat.
 - Les écrans M2 du front, qui n'étaient jusque-là que des pages d'attente, sont maintenant réalisés et testés.
