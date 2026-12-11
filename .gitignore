@@ -1,1 +1,22 @@
+# IDE
 .idea/
+.vscode/
+*.iml
+
+# Maven
+**/target/
+
+# Java
+*.class
+
+# Logs
+*.log
+
+# Environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Fichiers système
+.DS_Store
+Thumbs.db
