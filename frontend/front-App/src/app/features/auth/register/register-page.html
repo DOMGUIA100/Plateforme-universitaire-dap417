@@ -8,7 +8,7 @@
         <div class="alert" role="alert" tabindex="-1" #alert data-testid="register-error">
           <p>{{ failure.message }}</p>
           @if (failure.correlationId && (failure.status === null || failure.status >= 500)) {
-            <p class="reference">Référence : {{ failure.correlationId }}</p>
+            <app-error-reference [id]="failure.correlationId" />
           }
         </div>
       }

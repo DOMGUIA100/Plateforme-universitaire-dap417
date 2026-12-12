@@ -25,6 +25,7 @@ import {
 } from '../../../shared/domain/documents';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 /**
  * Demande d'inscription ou de réinscription (BF5). Une seule demande active par étudiant et par année (RG6) :
@@ -34,6 +35,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 @Component({
   selector: 'app-enrollment-page',
   imports: [
+    ErrorReference,
     CurrencyPipe,
     RouterLink,
     MatButtonModule,
@@ -94,7 +96,9 @@ export class EnrollmentPage {
 
   protected readonly selected = computed(() => {
     const id = this.formationId();
-    return this.formations.hasValue() ? (this.formations.value().find((f) => f.id === id) ?? null) : null;
+    return this.formations.hasValue()
+      ? (this.formations.value().find((f) => f.id === id) ?? null)
+      : null;
   });
 
   protected select(id: string): void {

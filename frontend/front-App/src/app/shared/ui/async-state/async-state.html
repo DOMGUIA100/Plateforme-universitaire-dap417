@@ -13,7 +13,7 @@
           <p class="error-title">{{ err.title }}</p>
           <p class="error-message">{{ err.message }}</p>
           @if (err.correlationId) {
-            <p class="reference">Référence : {{ err.correlationId }}</p>
+            <app-error-reference [id]="err.correlationId" />
           }
           @if (err.retryable) {
             <button mat-flat-button type="button" (click)="retry()" data-testid="retry">

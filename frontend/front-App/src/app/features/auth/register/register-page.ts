@@ -22,6 +22,7 @@ import {
   maxUtf8Bytes,
   sameAs,
 } from '../form-errors';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword';
 
@@ -41,6 +42,7 @@ const LABELS: Record<Field, string> = {
 @Component({
   selector: 'app-register-page',
   imports: [
+    ErrorReference,
     ReactiveFormsModule,
     RouterLink,
     MatCardModule,
@@ -70,8 +72,14 @@ export class RegisterPage {
   protected readonly form = inject(NonNullableFormBuilder).group({
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
-    email: ['', [Validators.required, Validators.maxLength(255), Validators.pattern(EMAIL_PATTERN)]],
-    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), maxUtf8Bytes(72)]],
+    email: [
+      '',
+      [Validators.required, Validators.maxLength(255), Validators.pattern(EMAIL_PATTERN)],
+    ],
+    password: [
+      '',
+      [Validators.required, Validators.minLength(8), Validators.maxLength(72), maxUtf8Bytes(72)],
+    ],
     confirmPassword: ['', [Validators.required, sameAs('password')]],
   });
 
@@ -104,7 +112,12 @@ export class RegisterPage {
     const { firstName, lastName, email, password } = this.form.getRawValue();
     this.submitting.set(true);
     this.api
-      .register({ firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), password })
+      .register({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        password,
+      })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (response) => {

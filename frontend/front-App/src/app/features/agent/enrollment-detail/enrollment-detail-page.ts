@@ -28,9 +28,13 @@ import {
 } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
-import { ENROLLMENT_REJECTION_REASONS, documentRefusalReasons } from '../../../shared/domain/reasons';
+import {
+  ENROLLMENT_REJECTION_REASONS,
+  documentRefusalReasons,
+} from '../../../shared/domain/reasons';
 import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog/reason-dialog';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 type Decision = 'VALIDER' | 'REJETER';
 
@@ -42,6 +46,7 @@ type Decision = 'VALIDER' | 'REJETER';
 @Component({
   selector: 'app-enrollment-detail-page',
   imports: [
+    ErrorReference,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -71,7 +76,9 @@ export class EnrollmentDetailPage {
   protected readonly final = isFinal;
 
   protected readonly enrollment = httpResource<Enrollment>(() => `/api/enrollments/${this.id()}`);
-  protected readonly history = httpResource<EnrollmentHistory[]>(() => `/api/enrollments/${this.id()}/history`);
+  protected readonly history = httpResource<EnrollmentHistory[]>(
+    () => `/api/enrollments/${this.id()}/history`,
+  );
 
   private readonly studentUserId = computed(() =>
     this.enrollment.hasValue() ? this.enrollment.value().studentUserId : undefined,
@@ -86,7 +93,9 @@ export class EnrollmentDetailPage {
   });
 
   protected readonly latest = computed(() =>
-    this.documents.hasValue() ? latestByType(this.documents.value()) : new Map<DocumentType, StudentDocument>(),
+    this.documents.hasValue()
+      ? latestByType(this.documents.value())
+      : new Map<DocumentType, StudentDocument>(),
   );
   protected readonly compliant = computed(() =>
     this.documents.hasValue() ? compliantCount(this.documents.value()) : 0,
@@ -100,7 +109,9 @@ export class EnrollmentDetailPage {
 
   async take(): Promise<void> {
     await this.run('take', async () => {
-      const updated = await firstValueFrom(this.http.patch<Enrollment>(`/api/enrollments/${this.id()}/take`, null));
+      const updated = await firstValueFrom(
+        this.http.patch<Enrollment>(`/api/enrollments/${this.id()}/take`, null),
+      );
       this.enrollment.set(updated);
       this.snackBar.open('Demande prise en charge.', 'OK', { duration: 4000 });
     });
@@ -121,10 +132,17 @@ export class EnrollmentDetailPage {
     }
     await this.run(decision, async () => {
       const updated = await firstValueFrom(
-        this.http.patch<Enrollment>(`/api/enrollments/${this.id()}/decide`, reason ? { decision, reason } : { decision }),
+        this.http.patch<Enrollment>(
+          `/api/enrollments/${this.id()}/decide`,
+          reason ? { decision, reason } : { decision },
+        ),
       );
       this.enrollment.set(updated);
-      this.snackBar.open(decision === 'VALIDER' ? 'Inscription validée.' : 'Demande rejetée.', 'OK', { duration: 5000 });
+      this.snackBar.open(
+        decision === 'VALIDER' ? 'Inscription validée.' : 'Demande rejetée.',
+        'OK',
+        { duration: 5000 },
+      );
     });
   }
 
@@ -133,7 +151,8 @@ export class EnrollmentDetailPage {
     if (status === 'NON_CONFORME') {
       reason = await this.askReason({
         title: `Refuser : ${DOCUMENT_LABELS[document.docType]}`,
-        message: "Indiquez ce qui ne va pas : l'étudiant le verra et pourra déposer une nouvelle version.",
+        message:
+          "Indiquez ce qui ne va pas : l'étudiant le verra et pourra déposer une nouvelle version.",
         confirmLabel: 'Refuser la pièce',
         presets: documentRefusalReasons(document.docType),
       });

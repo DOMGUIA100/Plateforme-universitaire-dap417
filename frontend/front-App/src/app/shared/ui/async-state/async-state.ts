@@ -17,6 +17,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { isPage } from '../../../core/api/api-models';
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import { EmptyState } from '../empty-state/empty-state';
+import { ErrorReference } from '../error-reference/error-reference';
 
 export type AsyncView = 'loading' | 'error' | 'empty' | 'data';
 
@@ -80,6 +81,7 @@ export function asyncViewOf(
 @Component({
   selector: 'app-async-state',
   imports: [
+    ErrorReference,
     NgTemplateOutlet,
     MatButtonModule,
     MatIconModule,

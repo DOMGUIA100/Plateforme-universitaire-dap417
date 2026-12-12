@@ -22,6 +22,7 @@ import { UserError, toUserError } from '../../../core/errors/user-error';
 import { Student } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { applyServerFieldErrors, focusFirstInvalid } from '../../auth/form-errors';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 type ProfileRequest = Schemas['ProfileRequest'];
 type Field = 'firstName' | 'lastName' | 'birthDate' | 'phone' | 'address';
@@ -45,8 +46,14 @@ export function pastDate(control: AbstractControl): ValidationErrors | null {
 const MESSAGES: Record<Field, { label: string; invalid: string }> = {
   firstName: { label: 'Le prénom', invalid: 'Le prénom est trop long (100 caractères au plus).' },
   lastName: { label: 'Le nom', invalid: 'Le nom est trop long (100 caractères au plus).' },
-  birthDate: { label: 'La date de naissance', invalid: 'La date de naissance doit être une date passée.' },
-  phone: { label: 'Le téléphone', invalid: 'Numéro invalide : chiffres, espaces et + uniquement (exemple : +237 6 90 00 00 00).' },
+  birthDate: {
+    label: 'La date de naissance',
+    invalid: 'La date de naissance doit être une date passée.',
+  },
+  phone: {
+    label: 'Le téléphone',
+    invalid: 'Numéro invalide : chiffres, espaces et + uniquement (exemple : +237 6 90 00 00 00).',
+  },
   address: { label: "L'adresse", invalid: "L'adresse est trop longue (500 caractères au plus)." },
 };
 
@@ -58,6 +65,7 @@ const MESSAGES: Record<Field, { label: string; invalid: string }> = {
 @Component({
   selector: 'app-profile-page',
   imports: [
+    ErrorReference,
     DatePipe,
     ReactiveFormsModule,
     RouterLink,
@@ -123,7 +131,10 @@ export class ProfilePage {
       return;
     }
     const value = this.form.getRawValue();
-    const body: ProfileRequest = { firstName: value.firstName.trim(), lastName: value.lastName.trim() };
+    const body: ProfileRequest = {
+      firstName: value.firstName.trim(),
+      lastName: value.lastName.trim(),
+    };
     if (value.birthDate) body.birthDate = value.birthDate;
     if (value.phone.trim()) body.phone = value.phone.trim();
     if (value.address.trim()) body.address = value.address.trim();
@@ -134,7 +145,9 @@ export class ProfilePage {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: (student) => {
-          this.snackBar.open(`Profil créé. Votre matricule : ${student.matricule}.`, 'OK', { duration: 6000 });
+          this.snackBar.open(`Profil créé. Votre matricule : ${student.matricule}.`, 'OK', {
+            duration: 6000,
+          });
           this.profile.set(student);
         },
         error: (error: unknown) => this.showError(error),

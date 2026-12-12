@@ -15,7 +15,13 @@ import { UserError, toUserError } from '../../../core/errors/user-error';
 import { homePathFor } from '../../../core/layout/navigation';
 import { APP_NAME } from '../../../core/layout/page-title.strategy';
 import { DemoSignIn } from '../demo-sign-in/demo-sign-in';
-import { EMAIL_PATTERN, applyServerFieldErrors, errorMessage, focusFirstInvalid } from '../form-errors';
+import {
+  EMAIL_PATTERN,
+  applyServerFieldErrors,
+  errorMessage,
+  focusFirstInvalid,
+} from '../form-errors';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 /**
  * Connexion (cahier §11.1, BF1) : validation des champs, erreurs du serveur affichées.
@@ -25,6 +31,7 @@ import { EMAIL_PATTERN, applyServerFieldErrors, errorMessage, focusFirstInvalid 
 @Component({
   selector: 'app-login-page',
   imports: [
+    ErrorReference,
     ReactiveFormsModule,
     RouterLink,
     MatCardModule,
@@ -60,7 +67,10 @@ export class LoginPage {
   });
 
   protected message(field: 'email' | 'password'): string {
-    return errorMessage(this.form.controls[field], field === 'email' ? "L'adresse e-mail" : 'Le mot de passe');
+    return errorMessage(
+      this.form.controls[field],
+      field === 'email' ? "L'adresse e-mail" : 'Le mot de passe',
+    );
   }
 
   protected togglePassword(): void {
