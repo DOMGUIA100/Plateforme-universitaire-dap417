@@ -33,6 +33,11 @@ import {
   ENROLLMENT_REJECTION_REASONS,
   documentRefusalReasons,
 } from '../../../shared/domain/reasons';
+import {
+  DocumentPreviewData,
+  DocumentPreviewDialog,
+  DocumentPreviewResult,
+} from '../../../shared/ui/document-preview/document-preview-dialog';
 import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog/reason-dialog';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
@@ -196,6 +201,22 @@ export class EnrollmentDetailPage {
       // Une pièce refusée rend le dossier INCOMPLET ; acceptée à nouveau, il redevient SOUMIS : on relit l'état.
       this.enrollment.reload();
     });
+  }
+
+  /** Aperçu de la pièce ; l'agent peut la marquer directement depuis l'aperçu. */
+  protected async preview(document: StudentDocument, canReview: boolean): Promise<void> {
+    const ref = this.dialog.open<DocumentPreviewDialog, DocumentPreviewData, DocumentPreviewResult>(
+      DocumentPreviewDialog,
+      {
+        data: { document, label: DOCUMENT_LABELS[document.docType], canReview },
+        width: '900px',
+        maxWidth: '95vw',
+      },
+    );
+    const result = await firstValueFrom(ref.afterClosed());
+    if (result) {
+      await this.review(document, result);
+    }
   }
 
   protected async download(document: StudentDocument): Promise<void> {

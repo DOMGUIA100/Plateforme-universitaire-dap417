@@ -160,6 +160,15 @@
                     <button
                       mat-icon-button
                       type="button"
+                      (click)="preview(document, !final(item.status))"
+                      [attr.aria-label]="'Aperçu : ' + labels[type]"
+                      data-testid="preview-document"
+                    >
+                      <mat-icon>visibility</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
                       (click)="download(document)"
                       [attr.aria-label]="'Télécharger : ' + labels[type]"
                     >

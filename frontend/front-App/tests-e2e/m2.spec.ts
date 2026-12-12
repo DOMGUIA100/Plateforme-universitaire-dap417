@@ -281,6 +281,19 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page.getByTestId('queue-next')).toBeVisible();
   });
 
+  test('aperçu d’une pièce sans la télécharger, puis décision depuis l’aperçu', async ({ page }) => {
+    await page.route('**/api/students/documents/*/download', (route) =>
+      route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }),
+    );
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await page.locator('[data-doctype="PHOTO"]').getByTestId('preview-document').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('[data-testid="preview-image"], [data-testid="preview-pdf"]')).toBeVisible();
+    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    await dialog.getByTestId('preview-accept').click();
+    expect((await review).postDataJSON()).toEqual({ status: 'CONFORME' });
+  });
+
   test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
     await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
       const response = await route.fetch();

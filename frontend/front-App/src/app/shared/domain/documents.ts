@@ -104,10 +104,15 @@ export function formatSize(bytes: number): string {
 export class DocumentDownloader {
   private readonly http = inject(HttpClient);
 
-  async download(document: Pick<StudentDocument, 'id' | 'originalFilename'>): Promise<void> {
-    const blob = await firstValueFrom(
+  /** Contenu de la pièce (aperçu ou téléchargement). */
+  fetch(document: Pick<StudentDocument, 'id'>): Promise<Blob> {
+    return firstValueFrom(
       this.http.get(`/api/students/documents/${document.id}/download`, { responseType: 'blob' }),
     );
+  }
+
+  async download(document: Pick<StudentDocument, 'id' | 'originalFilename'>): Promise<void> {
+    const blob = await this.fetch(document);
     const url = URL.createObjectURL(blob);
     try {
       const link = globalThis.document.createElement('a');

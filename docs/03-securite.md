@@ -84,6 +84,7 @@ Bilan : **35 comportements corrects sur 35**. Le seul écart relevé est de form
 | Certificat auto-signé | Le navigateur affiche un avertissement | Certificat d'une autorité (Let's Encrypt) pour un nom public : remplacer `tls.crt` et `tls.key` |
 | Pas de révocation des jetons | Après une déconnexion ou un changement de rôle, l'ancien jeton reste valable jusqu'à 15 minutes | Liste de révocation (`jti`) ou jetons plus courts avec renouvellement |
 | Jeton dans `sessionStorage` | Lisible par un script injecté ; la CSP stricte limite ce risque | Cookie `HttpOnly` posé par la Gateway |
+| `img-src blob:` et `frame-src blob:` | Aperçu des pièces par l'agent : le fichier, lu avec le jeton, est affiché depuis une adresse `blob:` créée par la page ; aucune origine extérieure n'est autorisée | Aperçu rendu côté serveur (miniature) |
 | `style-src 'unsafe-inline'` | Nécessaire aux styles des composants Angular ; ne permet pas d'exécuter du script | Nonce CSP (`ngCspNonce`) injecté par Nginx |
 | Limite de débit en mémoire | Valable pour une seule instance de Gateway | Stockage partagé (Redis) si plusieurs instances |
 | Comptes de démonstration actifs en production (soutenance) | Mot de passe tiré au hasard, connu de l'équipe seulement | `AUTH_DEMO_ACCOUNTS=false` une fois de vrais administrateurs créés |
