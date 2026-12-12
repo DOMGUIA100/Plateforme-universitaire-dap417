@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { demoSession } from '../../../core/auth/demo-session';
+import { SessionService } from '../../../core/auth/session.service';
 import { Enrollment, Formation } from '../../../shared/domain/enrollments';
 import { EnrollmentPage } from './enrollment-page';
 
@@ -35,11 +37,14 @@ describe('EnrollmentPage', () => {
   let http: HttpTestingController;
   let root: HTMLElement;
 
-  async function open(mine: Enrollment[]) {
+  async function open(mine: Enrollment[], withSession = false) {
     TestBed.configureTestingModule({
       imports: [EnrollmentPage],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    if (withSession) {
+      TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    }
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(EnrollmentPage);
     root = fixture.nativeElement;
@@ -49,7 +54,12 @@ describe('EnrollmentPage', () => {
     await fixture.whenStable();
   }
 
-  afterEach(() => http.verify());
+  // Une session laissée par un autre fichier de test chargerait les pièces : on part sans session.
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
 
   it('une demande en cours remplace le formulaire par son suivi (RG6)', async () => {
     await open([ENROLLMENT]);
@@ -95,5 +105,24 @@ describe('EnrollmentPage', () => {
     expect(root.querySelector('[data-testid="enrollment-error"]')?.textContent).toContain(
       'Une demande active existe déjà pour cette année.',
     );
+  });
+
+  it('montre un récapitulatif et prévient quand des pièces manquent ou sont refusées', async () => {
+    await open([], true);
+    fixture.componentInstance['select']('f1');
+    TestBed.tick();
+    http
+      .expectOne((r) => r.url.endsWith('/documents'))
+      .flush([
+        { id: 'd1', docType: 'CNI', complianceStatus: 'CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
+        { id: 'd2', docType: 'PHOTO', complianceStatus: 'NON_CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
+      ]);
+    await fixture.whenStable();
+
+    const recap = root.querySelector('[data-testid="enrollment-recap"]')!;
+    expect(recap.textContent).toContain('Master 1 Informatique');
+    expect(recap.querySelector('[data-testid="recap-missing"]')?.textContent).toContain('Photo');
+    expect(recap.querySelector('[data-testid="recap-missing"]')?.textContent).not.toContain("Carte nationale");
+    expect(root.querySelector('[data-testid="enrollment-submit"]')?.textContent).toContain('Confirmer et envoyer');
   });
 });

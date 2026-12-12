@@ -94,6 +94,10 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
 
     await page.getByRole('radio', { name: /Licence 3 Mathématiques/ }).check();
     await page.getByRole('radio', { name: 'Réinscription' }).check();
+    const recap = page.getByTestId('enrollment-recap');
+    await expect(recap).toContainText('Licence 3 Mathématiques');
+    await expect(recap).toContainText('Réinscription');
+    await expect(recap.getByTestId('recap-missing').or(recap.getByTestId('recap-ready'))).toBeVisible();
     const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/enrollments'));
     await page.getByTestId('enrollment-submit').click();
     expect((await post).postDataJSON()).toEqual({

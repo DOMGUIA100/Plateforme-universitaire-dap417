@@ -9,6 +9,7 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { Page } from '../../../core/api/api-models';
+import { SessionService } from '../../../core/auth/session.service';
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import {
   ENROLLMENT_TYPE_LABELS,
@@ -16,6 +17,12 @@ import {
   EnrollmentType,
   Formation,
 } from '../../../shared/domain/enrollments';
+import {
+  DOCUMENT_LABELS,
+  DOCUMENT_TYPES,
+  StudentDocument,
+  latestByType,
+} from '../../../shared/domain/documents';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
@@ -65,6 +72,25 @@ export class EnrollmentPage {
   protected readonly submitting = signal(false);
   protected readonly failure = signal<UserError | null>(null);
   protected readonly chooseFirst = signal(false);
+
+  private readonly userId = inject(SessionService).session()?.userId;
+
+  /** Pièces de l'étudiant, chargées dès qu'une formation est choisie (récapitulatif avant envoi). */
+  protected readonly documents = httpResource<StudentDocument[]>(() =>
+    this.userId && this.formationId() ? `/api/students/${this.userId}/documents` : undefined,
+  );
+
+  /** Pièces absentes ou refusées : la demande serait enregistrée « Incomplet ». */
+  protected readonly notReady = computed(() => {
+    if (!this.documents.hasValue()) {
+      return null;
+    }
+    const latest = latestByType(this.documents.value());
+    return DOCUMENT_TYPES.filter((type) => {
+      const document = latest.get(type);
+      return !document || document.complianceStatus === 'NON_CONFORME';
+    }).map((type) => DOCUMENT_LABELS[type]);
+  });
 
   protected readonly selected = computed(() => {
     const id = this.formationId();
