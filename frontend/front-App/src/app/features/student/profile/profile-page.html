@@ -85,10 +85,58 @@
           <dt>Adresse</dt>
           <dd>{{ student.address || 'Non renseignée' }}</dd>
         </dl>
-        <p class="muted small">
-          Pour corriger une information, adressez-vous au service des inscriptions.
-        </p>
+        @if (editing()) {
+          <form
+            class="contact-form"
+            [formGroup]="contactForm"
+            (ngSubmit)="saveContact()"
+            novalidate
+            aria-label="Modifier mes coordonnées"
+            data-testid="contact-form"
+          >
+            @if (contactFailure(); as failure) {
+              <div class="alert" role="alert" data-testid="contact-error">
+                <p>{{ failure.message }}</p>
+                @if (failure.correlationId) {
+                  <app-error-reference [id]="failure.correlationId" />
+                }
+              </div>
+            }
+            <mat-form-field appearance="outline">
+              <mat-label>Téléphone</mat-label>
+              <input matInput type="tel" formControlName="phone" autocomplete="tel" inputmode="tel" data-testid="contact-phone" />
+              <mat-hint>Exemple : +237 6 90 00 00 00</mat-hint>
+              @if (contactForm.controls.phone.invalid) {
+                <mat-error>{{ contactMessage('phone') }}</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Adresse</mat-label>
+              <textarea matInput formControlName="address" rows="2" autocomplete="street-address" maxlength="500" data-testid="contact-address"></textarea>
+              @if (contactForm.controls.address.invalid) {
+                <mat-error>{{ contactMessage('address') }}</mat-error>
+              }
+            </mat-form-field>
+            <div class="actions">
+              <button mat-flat-button type="submit" [disabled]="saving()" data-testid="contact-save">
+                {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+              </button>
+              <button mat-button type="button" (click)="editing.set(false)">Annuler</button>
+            </div>
+          </form>
+        } @else {
+          <p class="muted small">
+            Vous pouvez modifier votre téléphone et votre adresse. Pour corriger votre nom ou votre date de naissance,
+            adressez-vous au service des inscriptions.
+          </p>
+        }
         <div class="actions">
+          @if (!editing()) {
+            <button mat-stroked-button type="button" (click)="startEdit(student)" data-testid="contact-edit">
+              <mat-icon>edit</mat-icon>
+              Modifier mes coordonnées
+            </button>
+          }
           <a mat-flat-button routerLink="/etudiant/pieces">
             <mat-icon>upload_file</mat-icon>
             Déposer mes pièces

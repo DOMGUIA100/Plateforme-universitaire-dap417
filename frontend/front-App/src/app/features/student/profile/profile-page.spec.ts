@@ -45,11 +45,41 @@ describe('ProfilePage', () => {
 
   afterEach(() => http.verify());
 
-  it('affiche le profil existant et son matricule, en lecture seule', async () => {
+  it('affiche le profil existant et son matricule, sans formulaire ouvert', async () => {
     await open((r) => r.flush(STUDENT));
     expect(root.querySelector('[data-testid="matricule"]')?.textContent).toContain('ETU-2026-AB12C345');
     expect(root.textContent).toContain('Non renseigné');
     expect(root.querySelector('form')).toBeNull();
+  });
+
+  it('modifie le téléphone et l’adresse, puis affiche le profil mis à jour', async () => {
+    await open((r) => r.flush(STUDENT));
+    root.querySelector<HTMLButtonElement>('[data-testid="contact-edit"]')!.click();
+    await fixture.whenStable();
+    const phone = root.querySelector<HTMLInputElement>('[data-testid="contact-phone"]')!;
+    phone.value = '+237 677 11 22 33';
+    phone.dispatchEvent(new Event('input'));
+    fixture.componentInstance.saveContact();
+    const patch = http.expectOne('/api/students/me');
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ phone: '+237 677 11 22 33', address: '' });
+    patch.flush({ ...STUDENT, phone: '+237 677 11 22 33' });
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="contact-form"]')).toBeNull();
+    expect(root.textContent).toContain('+237 677 11 22 33');
+  });
+
+  it('refuse un téléphone mal formé sans rien envoyer', async () => {
+    await open((r) => r.flush(STUDENT));
+    root.querySelector<HTMLButtonElement>('[data-testid="contact-edit"]')!.click();
+    await fixture.whenStable();
+    const phone = root.querySelector<HTMLInputElement>('[data-testid="contact-phone"]')!;
+    phone.value = 'abc';
+    phone.dispatchEvent(new Event('input'));
+    fixture.componentInstance.saveContact();
+    await fixture.whenStable();
+    http.expectNone('/api/students/me');
+    expect(root.querySelector('[data-testid="contact-form"] mat-error')?.textContent).toContain('Numéro invalide');
   });
 
   it('sans profil (404), propose le formulaire pré-rempli avec le nom du compte', async () => {

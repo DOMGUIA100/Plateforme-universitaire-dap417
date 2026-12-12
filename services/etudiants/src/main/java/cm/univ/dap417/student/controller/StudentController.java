@@ -34,6 +34,12 @@ public class StudentController {
         return service.getMyProfile(principal);
     }
 
+    @PatchMapping("/me")
+    public StudentResponse updateContact(@Valid @RequestBody ContactUpdateRequest request,
+                                         @AuthenticationPrincipal AppPrincipal principal) {
+        return service.updateContact(request, principal);
+    }
+
     @GetMapping("/{userId}")
     public StudentResponse byUser(@PathVariable UUID userId, @AuthenticationPrincipal AppPrincipal principal) {
         return service.getProfile(userId, principal);

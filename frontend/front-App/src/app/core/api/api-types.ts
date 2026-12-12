@@ -126,7 +126,12 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Modifier son téléphone et son adresse — STUDENT
+         * @description Le nom, la date de naissance et le matricule restent figés (pièces vérifiées) :
+         *     leur correction passe par le service des inscriptions. Une valeur vide efface la coordonnée.
+         */
+        patch: operations["updateMyContact"];
         trace?: never;
     };
     "/api/students/{userId}": {
@@ -1141,6 +1146,10 @@ export interface components {
             academicYear: components["schemas"]["AcademicYear"];
             semester: components["schemas"]["Semester"];
         };
+        ContactUpdateRequest: {
+            phone: string | null;
+            address: string | null;
+        };
         EnrollmentStats: {
             /** @description Nombre de demandes par statut. */
             counts: {
@@ -1806,6 +1815,55 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMyContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "phone": "+237 677 11 22 33",
+                 *       "address": "Bonamoussadi, Douala"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ContactUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Profil mis à jour. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "3a9d7c5e-1b2f-4e6d-8c0a-9b8a7f6e5d4c",
+                     *       "userId": "5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f",
+                     *       "matricule": "ETU-2026-AB12C345",
+                     *       "firstName": "Amina",
+                     *       "lastName": "MANGA",
+                     *       "fullName": "Amina MANGA",
+                     *       "email": "amina.manga@univ.test",
+                     *       "birthDate": "2004-03-12",
+                     *       "phone": "+237 6 90 00 00 00",
+                     *       "address": "Bonamoussadi, Douala"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Student"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

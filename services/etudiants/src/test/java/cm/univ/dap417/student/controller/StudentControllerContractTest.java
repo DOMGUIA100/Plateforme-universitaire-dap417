@@ -84,6 +84,17 @@ class StudentControllerContractTest {
     }
 
     @Test
+    void invalidPhoneInContactUpdateReturns422() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/students/me")
+                        .with(bearer(USER_ID, "STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"phone\":\"abc\",\"address\":\"Douala\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.errors[0].field").value("phone"))
+                .andExpect(jsonPath("$.errors[0].message").value("Le format du téléphone est invalide."));
+    }
+
+    @Test
     void duplicateProfileReturns409WithContractCode() throws Exception {
         when(service.createProfile(any(ProfileRequest.class), any()))
                 .thenThrow(ApiException.conflict("PROFILE_EXISTS", "Un profil existe déjà."));

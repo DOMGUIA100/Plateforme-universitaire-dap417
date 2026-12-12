@@ -59,8 +59,8 @@ const MESSAGES: Record<Field, { label: string; invalid: string }> = {
 
 /**
  * Profil étudiant (BF2). Sans profil, le service répond 404 : on propose alors le formulaire de création.
- * Le matricule est attribué par le serveur. Le contrat ne prévoit pas de modification : une fois créé,
- * le profil est affiché en lecture seule.
+ * Le matricule est attribué par le serveur. Une fois créé, seuls le téléphone et l'adresse sont modifiables
+ * (PATCH /api/students/me) ; le nom et la date de naissance se corrigent auprès du service des inscriptions.
  */
 @Component({
   selector: 'app-profile-page',
@@ -103,6 +103,63 @@ export class ProfilePage {
     phone: ['', [Validators.pattern(PHONE_PATTERN)]],
     address: ['', [Validators.maxLength(500)]],
   });
+
+  /** Modification des coordonnées (téléphone, adresse). */
+  protected readonly editing = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly contactFailure = signal<UserError | null>(null);
+  protected readonly contactForm = inject(NonNullableFormBuilder).group({
+    phone: ['', [Validators.pattern(PHONE_PATTERN)]],
+    address: ['', [Validators.maxLength(500)]],
+  });
+
+  protected startEdit(student: Student): void {
+    this.contactForm.reset({ phone: student.phone ?? '', address: student.address ?? '' });
+    this.contactFailure.set(null);
+    this.editing.set(true);
+  }
+
+  protected contactMessage(field: 'phone' | 'address'): string {
+    const errors = this.contactForm.controls[field].errors;
+    if (!errors) {
+      return '';
+    }
+    return errors['server'] ? (errors['server'] as string) : MESSAGES[field].invalid;
+  }
+
+  saveContact(): void {
+    if (this.saving()) {
+      return;
+    }
+    this.contactFailure.set(null);
+    if (this.contactForm.invalid) {
+      this.contactForm.markAllAsTouched();
+      focusFirstInvalid(this.host.nativeElement);
+      return;
+    }
+    const value = this.contactForm.getRawValue();
+    this.saving.set(true);
+    this.http
+      .patch<Student>('/api/students/me', { phone: value.phone.trim(), address: value.address.trim() })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (student) => {
+          this.profile.set(student);
+          this.editing.set(false);
+          this.snackBar.open('Coordonnées mises à jour.', 'OK', { duration: 4000 });
+        },
+        error: (error: unknown) => {
+          const failure = toUserError(error);
+          if (failure.status === 422 && failure.fieldErrors.length) {
+            const unmatched = applyServerFieldErrors(this.contactForm, failure.fieldErrors);
+            if (!unmatched.length) {
+              return;
+            }
+          }
+          this.contactFailure.set(failure);
+        },
+      });
+  }
 
   constructor() {
     // Le nom du compte pré-remplit le formulaire (modifiable).

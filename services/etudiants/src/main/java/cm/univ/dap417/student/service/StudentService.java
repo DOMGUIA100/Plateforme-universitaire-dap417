@@ -37,6 +37,22 @@ public class StudentService {
         Student saved=students.save(s); audit(principal.userId(),"PROFILE_CREATED",saved.getId(),"Profil étudiant créé");
         return StudentResponse.from(saved);
     }
+    /** Téléphone et adresse modifiables par l'étudiant ; une valeur vide les efface. */
+    @Transactional
+    public StudentResponse updateContact(ContactUpdateRequest request, AppPrincipal principal) {
+        requireStudent(principal);
+        Student student = findByUserId(principal.userId());
+        student.setPhone(blankToNull(request.phone()));
+        student.setAddress(blankToNull(request.address()));
+        Student saved = students.save(student);
+        audit(principal.userId(), "PROFILE_CONTACT_UPDATED", saved.getId(), "Coordonnées modifiées par l'étudiant");
+        return StudentResponse.from(saved);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     @Transactional(readOnly=true)
     public StudentResponse getMyProfile(AppPrincipal principal){requireStudent(principal);return StudentResponse.from(findByUserId(principal.userId()));}
     @Transactional(readOnly=true)

@@ -82,6 +82,27 @@ class StudentServiceTest {
     }
 
     @Test
+    void studentUpdatesPhoneAndAddressButEmptyValuesAreCleared() {
+        UUID userId = UUID.randomUUID();
+        Student student = new Student();
+        student.setUserId(userId);
+        student.setFirstName("Amina");
+        student.setLastName("MANGA");
+        student.setPhone("+237 690 00 00 00");
+        student.setAddress("Douala");
+        when(students.findByUserId(userId)).thenReturn(java.util.Optional.of(student));
+        when(students.save(any(Student.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        AppPrincipal principal = new AppPrincipal(userId, "amina@example.test", Set.of("ROLE_STUDENT"));
+
+        var updated = service.updateContact(new cm.univ.dap417.student.dto.ContactUpdateRequest(" +237 677 11 22 33 ", ""), principal);
+
+        assertThat(updated.phone()).isEqualTo("+237 677 11 22 33");
+        assertThat(updated.address()).isNull();
+        assertThat(updated.firstName()).isEqualTo("Amina");
+        verify(audits).save(any());
+    }
+
+    @Test
     void duplicateStudentProfileIsRejectedWithConflict() {
         UUID userId = UUID.randomUUID();
         when(students.existsByUserId(userId)).thenReturn(true);

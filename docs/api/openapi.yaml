@@ -287,6 +287,31 @@ paths:
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [Students]
+      operationId: updateMyContact
+      summary: Modifier son téléphone et son adresse — STUDENT
+      description: |
+        Le nom, la date de naissance et le matricule restent figés (pièces vérifiées) :
+        leur correction passe par le service des inscriptions. Une valeur vide efface la coordonnée.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactUpdateRequest' }
+            example: { phone: '+237 677 11 22 33', address: 'Bonamoussadi, Douala' }
+      responses:
+        '200':
+          description: Profil mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+              example: *studentExample
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /api/students/{userId}:
     get:
@@ -2070,6 +2095,18 @@ components:
         semester: { $ref: '#/components/schemas/Semester' }
 
     # ---------- Notifications ----------
+    ContactUpdateRequest:
+      type: object
+      required: [phone, address]
+      properties:
+        phone:
+          type: [string, 'null']
+          maxLength: 30
+          pattern: '^$|^[+0-9() .-]{6,30}$'
+        address:
+          type: [string, 'null']
+          maxLength: 500
+
     EnrollmentStats:
       type: object
       required: [counts]

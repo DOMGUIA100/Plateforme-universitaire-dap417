@@ -10,6 +10,7 @@ Les chemins anglais `/api/students` et `/api/enrollments` sont les chemins canon
 |---|---|---|---|
 | POST | `/api/students/profile` | STUDENT | 201 + profil et matricule |
 | GET | `/api/students/me` | STUDENT | 200 + son profil |
+| PATCH | `/api/students/me` | STUDENT | 200 + profil ; téléphone et adresse seulement (vide = effacé) |
 | GET | `/api/students/{userId}` | propriétaire / INSCRIPTION_AGENT / ADMIN | 200 ou 403 |
 | POST | `/api/students/me/documents` | STUDENT, multipart | 201 + métadonnées de pièce |
 | GET | `/api/students/{userId}/documents` | propriétaire / agent autorisé | 200 + pièces |

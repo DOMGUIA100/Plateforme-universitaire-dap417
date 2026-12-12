@@ -26,6 +26,17 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByTestId('profile-card')).toContainText('Bonamoussadi, Douala');
   });
 
+  test('profil : l’étudiant modifie son téléphone et son adresse', async ({ page }) => {
+    await page.goto('/etudiant/profil');
+    await page.getByTestId('contact-edit').click();
+    await page.getByTestId('contact-phone').fill('+237 677 11 22 33');
+    await page.getByTestId('contact-address').fill('Bonamoussadi, Douala');
+    const patch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/api/students/me'));
+    await page.getByTestId('contact-save').click();
+    expect((await patch).postDataJSON()).toEqual({ phone: '+237 677 11 22 33', address: 'Bonamoussadi, Douala' });
+    await expect(page.getByText('Coordonnées mises à jour.')).toBeVisible();
+  });
+
   test('BF2 : sans profil, le formulaire le crée et affiche le matricule attribué', async ({ page }) => {
     let created = false;
     await page.route('**/api/students/me', (route) =>
