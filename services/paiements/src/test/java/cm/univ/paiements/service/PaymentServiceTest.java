@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -34,6 +35,13 @@ class PaymentServiceTest {
 
     private CreatePaymentRequest request;
 
+    private static final UUID ENROLLMENT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000010");
+    private static final UUID STUDENT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000020");
+    private static final UUID AGENT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000050");
+
     private final String idempotencyKey = "IDEMPOTENCY-TEST-001";
 
     @BeforeEach
@@ -41,8 +49,8 @@ class PaymentServiceTest {
         service = new PaymentService(paymentRepository);
 
         request = new CreatePaymentRequest();
-        request.setEnrollmentId(10L);
-        request.setStudentUserId(20L);
+        request.setEnrollmentId(ENROLLMENT_ID);
+        request.setStudentUserId(STUDENT_ID);
         request.setAmount(new BigDecimal("15000.00"));
         request.setChannel(PaymentChannel.MOBILE_MONEY);
     }
@@ -52,7 +60,7 @@ class PaymentServiceTest {
         Payment payment = createPayment();
 
         when(paymentRepository.insertIfIdempotencyKeyNotExists(
-                anyString(), eq(10L), eq(20L),
+                anyString(), eq(ENROLLMENT_ID), eq(STUDENT_ID),
                 eq(idempotencyKey), eq(new BigDecimal("15000.00")),
                 eq("MOBILE_MONEY")
         )).thenReturn(1);
@@ -67,7 +75,7 @@ class PaymentServiceTest {
         assertEquals(payment, result.payment());
 
         verify(paymentRepository).insertIfIdempotencyKeyNotExists(
-                anyString(), eq(10L), eq(20L),
+                anyString(), eq(ENROLLMENT_ID), eq(STUDENT_ID),
                 eq(idempotencyKey), eq(new BigDecimal("15000.00")),
                 eq("MOBILE_MONEY")
         );
@@ -78,7 +86,7 @@ class PaymentServiceTest {
         Payment payment = createPayment();
 
         when(paymentRepository.insertIfIdempotencyKeyNotExists(
-                anyString(), anyLong(), anyLong(),
+                anyString(), any(UUID.class), any(UUID.class),
                 eq(idempotencyKey), any(BigDecimal.class), anyString()
         )).thenReturn(0);
 
@@ -99,7 +107,7 @@ class PaymentServiceTest {
         request.setAmount(new BigDecimal("20000.00"));
 
         when(paymentRepository.insertIfIdempotencyKeyNotExists(
-                anyString(), anyLong(), anyLong(),
+                anyString(), any(UUID.class), any(UUID.class),
                 eq(idempotencyKey), any(BigDecimal.class), anyString()
         )).thenReturn(0);
 
@@ -156,11 +164,11 @@ class PaymentServiceTest {
 
         Payment result = service.confirmOfflinePayment(
                 "PAY-OFFLINE-001",
-                50L
+                AGENT_ID
         );
 
         assertEquals(PaymentStatus.CONFIRME, result.getStatus());
-        assertEquals(50L, result.getConfirmedBy());
+        assertEquals(AGENT_ID, result.getConfirmedBy());
 
         verify(paymentRepository).findByPaymentRefForUpdate(
                 "PAY-OFFLINE-001"
@@ -179,7 +187,7 @@ class PaymentServiceTest {
                 InvalidPaymentOperationException.class,
                 () -> service.confirmOfflinePayment(
                         "PAY-123456789",
-                        50L
+                        AGENT_ID
                 )
         );
 
@@ -198,7 +206,7 @@ class PaymentServiceTest {
                 InvalidPaymentOperationException.class,
                 () -> service.confirmOfflinePayment(
                         "PAY-OFFLINE-001",
-                        50L
+                        AGENT_ID
                 )
         );
 
@@ -209,8 +217,8 @@ class PaymentServiceTest {
         Payment payment = new Payment();
 
         payment.setPaymentRef("PAY-123456789");
-        payment.setEnrollmentId(10L);
-        payment.setStudentUserId(20L);
+        payment.setEnrollmentId(ENROLLMENT_ID);
+        payment.setStudentUserId(STUDENT_ID);
         payment.setIdempotencyKey(idempotencyKey);
         payment.setAmount(new BigDecimal("15000.00"));
         payment.setChannel(PaymentChannel.MOBILE_MONEY);
@@ -222,8 +230,8 @@ class PaymentServiceTest {
         Payment payment = new Payment();
 
         payment.setPaymentRef("PAY-OFFLINE-001");
-        payment.setEnrollmentId(10L);
-        payment.setStudentUserId(20L);
+        payment.setEnrollmentId(ENROLLMENT_ID);
+        payment.setStudentUserId(STUDENT_ID);
         payment.setIdempotencyKey("IDEMPOTENCY-OFFLINE-001");
         payment.setAmount(new BigDecimal("15000.00"));
         payment.setChannel(PaymentChannel.HORS_LIGNE);

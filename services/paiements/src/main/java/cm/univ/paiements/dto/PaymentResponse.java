@@ -7,12 +7,13 @@ import cm.univ.paiements.entity.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public class PaymentResponse {
 
     private Long id;
     private String paymentRef;
-    private Long enrollmentId;
+    private UUID enrollmentId;
     private BigDecimal amount;
     private PaymentChannel channel;
     private PaymentStatus status;
@@ -51,11 +52,11 @@ public class PaymentResponse {
         this.paymentRef = paymentRef;
     }
 
-    public Long getEnrollmentId() {
+    public UUID getEnrollmentId() {
         return enrollmentId;
     }
 
-    public void setEnrollmentId(Long enrollmentId) {
+    public void setEnrollmentId(UUID enrollmentId) {
         this.enrollmentId = enrollmentId;
     }
 

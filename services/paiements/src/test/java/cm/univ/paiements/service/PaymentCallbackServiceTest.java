@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -40,6 +41,11 @@ class PaymentCallbackServiceTest {
     private PaymentCallbackService service;
 
     private ObjectMapper objectMapper;
+
+    private static final UUID ENROLLMENT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000010");
+    private static final UUID STUDENT_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000020");
 
     private final String signature = "signature-test";
     private final String paymentRef = "PAY-123456789";
@@ -224,8 +230,8 @@ class PaymentCallbackServiceTest {
         Payment payment = new Payment();
 
         payment.setPaymentRef(paymentRef);
-        payment.setEnrollmentId(10L);
-        payment.setStudentUserId(20L);
+        payment.setEnrollmentId(ENROLLMENT_ID);
+        payment.setStudentUserId(STUDENT_ID);
         payment.setIdempotencyKey("IDEMPOTENCY-123");
         payment.setStatus(PaymentStatus.EN_ATTENTE);
 

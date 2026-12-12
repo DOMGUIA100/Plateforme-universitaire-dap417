@@ -4,6 +4,7 @@ package cm.univ.paiements.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(
@@ -20,10 +21,10 @@ public class Payment {
     private String paymentRef;
 
     @Column(name = "enrollment_id", nullable = false)
-    private Long enrollmentId;
+    private UUID enrollmentId;
 
     @Column(name = "student_user_id", nullable = false)
-    private Long studentUserId;
+    private UUID studentUserId;
 
     @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
     private String idempotencyKey;
@@ -46,7 +47,7 @@ public class Payment {
     private boolean financialAlert = false;
 
     @Column(name = "confirmed_by")
-    private Long confirmedBy;
+    private UUID confirmedBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -87,19 +88,19 @@ public class Payment {
         this.paymentRef = paymentRef;
     }
 
-    public Long getEnrollmentId() {
+    public UUID getEnrollmentId() {
         return enrollmentId;
     }
 
-    public void setEnrollmentId(Long enrollmentId) {
+    public void setEnrollmentId(UUID enrollmentId) {
         this.enrollmentId = enrollmentId;
     }
 
-    public Long getStudentUserId() {
+    public UUID getStudentUserId() {
         return studentUserId;
     }
 
-    public void setStudentUserId(Long studentUserId) {
+    public void setStudentUserId(UUID studentUserId) {
         this.studentUserId = studentUserId;
     }
 
@@ -151,11 +152,11 @@ public class Payment {
         this.financialAlert = financialAlert;
     }
 
-    public Long getConfirmedBy() {
+    public UUID getConfirmedBy() {
         return confirmedBy;
     }
 
-    public void setConfirmedBy(Long confirmedBy) {
+    public void setConfirmedBy(UUID confirmedBy) {
         this.confirmedBy = confirmedBy;
     }
 

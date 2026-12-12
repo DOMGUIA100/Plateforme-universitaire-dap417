@@ -14,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -21,7 +22,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     /**
      * Recherche un paiement en verrouillant sa ligne en base.
-     * Évite les modifications concurrentes lors des callbacks.
+     * Ã‰vite les modifications concurrentes lors des callbacks.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Payment p WHERE p.paymentRef = :paymentRef")
@@ -31,13 +32,13 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByIdempotencyKey(String idempotencyKey);
 
-    List<Payment> findByStudentUserIdOrderByCreatedAtDesc(Long studentUserId);
+    List<Payment> findByStudentUserIdOrderByCreatedAtDesc(UUID studentUserId);
 
-    Optional<Payment> findByEnrollmentId(Long enrollmentId);
+    Optional<Payment> findByEnrollmentId(UUID enrollmentId);
 
     /**
-     * Insère un paiement uniquement si sa clé d'idempotence
-     * n'existe pas déjà.
+     * InsÃ¨re un paiement uniquement si sa clÃ© d'idempotence
+     * n'existe pas dÃ©jÃ .
      */
     @Modifying(
         flushAutomatically = true,
@@ -64,8 +65,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
         """, nativeQuery = true)
     int insertIfIdempotencyKeyNotExists(
             @Param("paymentRef") String paymentRef,
-            @Param("enrollmentId") Long enrollmentId,
-            @Param("studentUserId") Long studentUserId,
+            @Param("enrollmentId") UUID enrollmentId,
+            @Param("studentUserId") UUID studentUserId,
             @Param("idempotencyKey") String idempotencyKey,
             @Param("amount") BigDecimal amount,
             @Param("channel") String channel

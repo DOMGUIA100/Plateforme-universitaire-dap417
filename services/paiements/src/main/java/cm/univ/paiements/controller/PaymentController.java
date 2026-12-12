@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/payments")
@@ -31,8 +32,8 @@ public class PaymentController {
     }
 
     /**
-     * Crée un paiement ou retourne le paiement
-     * déjà créé pour la même clé d'idempotence.
+     * CrÃ©e un paiement ou retourne le paiement
+     * dÃ©jÃ  crÃ©Ã© pour la mÃªme clÃ© d'idempotence.
      */
     @PostMapping
     public ResponseEntity<PaymentResponse> createPayment(
@@ -55,12 +56,12 @@ public class PaymentController {
     }
 
     /**
-     * Consultation temporaire des paiements d'un étudiant.
-     * À sécuriser avec le JWT lors de l'intégration.
+     * Consultation temporaire des paiements d'un Ã©tudiant.
+     * Ã€ sÃ©curiser avec le JWT lors de l'intÃ©gration.
      */
     @GetMapping("/my")
     public ResponseEntity<List<PaymentResponse>> getMyPayments(
-            @RequestParam Long studentUserId) {
+            @RequestParam UUID studentUserId) {
 
         List<PaymentResponse> responses = paymentService
                 .findMyPayments(studentUserId)
@@ -72,7 +73,7 @@ public class PaymentController {
     }
 
     /**
-     * Consulte un paiement à partir de sa référence.
+     * Consulte un paiement Ã  partir de sa rÃ©fÃ©rence.
      */
     @GetMapping("/{paymentRef}")
     public ResponseEntity<PaymentResponse> getPaymentByReference(
@@ -85,7 +86,7 @@ public class PaymentController {
     }
 
     /**
-     * Reçoit et traite un callback signé de l'opérateur.
+     * ReÃ§oit et traite un callback signÃ© de l'opÃ©rateur.
      */
     @PostMapping("/callback")
     public ResponseEntity<Void> receiveCallback(

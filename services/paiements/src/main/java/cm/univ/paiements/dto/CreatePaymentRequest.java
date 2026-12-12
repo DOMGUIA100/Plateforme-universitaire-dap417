@@ -6,24 +6,22 @@ import cm.univ.paiements.entity.PaymentChannel;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 public class CreatePaymentRequest {
 
     @NotNull(message = "L'identifiant de l'inscription est obligatoire")
-    @Positive(message = "L'identifiant de l'inscription doit être positif")
-    private Long enrollmentId;
+    private UUID enrollmentId;
 
-    @NotNull(message = "L'identifiant de l'étudiant est obligatoire")
-    @Positive(message = "L'identifiant de l'étudiant doit être positif")
-    private Long studentUserId;
+    @NotNull(message = "L'identifiant de l'etudiant est obligatoire")
+    private UUID studentUserId;
 
     @NotNull(message = "Le montant est obligatoire")
-    @DecimalMin(value = "0.01", message = "Le montant doit être supérieur à zéro")
+    @DecimalMin(value = "0.01", message = "Le montant doit etre superieur a zero")
     @Digits(integer = 8, fraction = 2,
-            message = "Le montant doit contenir au maximum 8 chiffres avant et 2 après la virgule")
+            message = "Le montant doit contenir au maximum 8 chiffres avant et 2 apres la virgule")
     private BigDecimal amount;
 
     @NotNull(message = "Le canal de paiement est obligatoire")
@@ -32,19 +30,19 @@ public class CreatePaymentRequest {
     public CreatePaymentRequest() {
     }
 
-    public Long getEnrollmentId() {
+    public UUID getEnrollmentId() {
         return enrollmentId;
     }
 
-    public void setEnrollmentId(Long enrollmentId) {
+    public void setEnrollmentId(UUID enrollmentId) {
         this.enrollmentId = enrollmentId;
     }
 
-    public Long getStudentUserId() {
+    public UUID getStudentUserId() {
         return studentUserId;
     }
 
-    public void setStudentUserId(Long studentUserId) {
+    public void setStudentUserId(UUID studentUserId) {
         this.studentUserId = studentUserId;
     }
 

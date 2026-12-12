@@ -83,9 +83,9 @@ public class PaymentService {
      */
     public Payment confirmOfflinePayment(
             String paymentRef,
-            Long agentId) {
+            UUID agentId) {
 
-        if (agentId == null || agentId <= 0) {
+        if (agentId == null) {
             throw new IllegalArgumentException(
                     "L'identifiant de l'agent est invalide."
             );
@@ -134,13 +134,13 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public List<Payment> findMyPayments(Long studentUserId) {
+    public List<Payment> findMyPayments(UUID studentUserId) {
         return paymentRepository
                 .findByStudentUserIdOrderByCreatedAtDesc(studentUserId);
     }
 
     @Transactional(readOnly = true)
-    public Optional<Payment> findByEnrollmentId(Long enrollmentId) {
+    public Optional<Payment> findByEnrollmentId(UUID enrollmentId) {
         return paymentRepository.findByEnrollmentId(enrollmentId);
     }
 }
