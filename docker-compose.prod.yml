@@ -41,6 +41,13 @@ services:
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
       AUTH_DEMO_ACCOUNTS: ${AUTH_DEMO_ACCOUNTS:-false}
       AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:?AUTH_DEMO_PASSWORD manquant dans .env.prod}
+      # « Mot de passe oublié » : serveur SMTP de l'université (MailHog n'existe pas en production).
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@univ.test}
+      FRONTEND_URL: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN manquant dans .env.prod}
     secrets:
       - jwt_private_key
 
