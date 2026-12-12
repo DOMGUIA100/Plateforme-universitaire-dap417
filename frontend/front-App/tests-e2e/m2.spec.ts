@@ -238,6 +238,21 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     expect((await review).postDataJSON()).toEqual({ status: 'NON_CONFORME', reason: 'Photo floue' });
   });
 
+  test('pièce non conforme : un motif type explique à l’étudiant quoi corriger', async ({ page }) => {
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await page.locator('[data-doctype="PHOTO"]').getByTestId('refuse-document').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Photo non conforme' }).click();
+    await expect(dialog.getByTestId('reason-input')).toHaveValue(/fond clair et uni/);
+    await dialog.getByTestId('reason-input').press('End');
+    await dialog.getByTestId('reason-input').pressSequentially(' Votre photo a un fond sombre.');
+    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    await dialog.getByTestId('reason-confirm').click();
+    const body = (await review).postDataJSON();
+    expect(body.status).toBe('NON_CONFORME');
+    expect(body.reason).toMatch(/^Photo non conforme : fond clair et uni.*Votre photo a un fond sombre\.$/);
+  });
+
   test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
     await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
       const response = await route.fetch();

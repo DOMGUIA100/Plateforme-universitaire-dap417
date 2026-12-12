@@ -28,6 +28,7 @@ import {
 } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
+import { ENROLLMENT_REJECTION_REASONS, documentRefusalReasons } from '../../../shared/domain/reasons';
 import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog/reason-dialog';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
@@ -112,6 +113,7 @@ export class EnrollmentDetailPage {
         title: 'Rejeter la demande',
         message: "Le motif est communiqué à l'étudiant et conservé dans l'historique.",
         confirmLabel: 'Rejeter',
+        presets: ENROLLMENT_REJECTION_REASONS,
       });
       if (!reason) {
         return;
@@ -133,6 +135,7 @@ export class EnrollmentDetailPage {
         title: `Refuser : ${DOCUMENT_LABELS[document.docType]}`,
         message: "Indiquez ce qui ne va pas : l'étudiant le verra et pourra déposer une nouvelle version.",
         confirmLabel: 'Refuser la pièce',
+        presets: documentRefusalReasons(document.docType),
       });
       if (!reason) {
         return;
