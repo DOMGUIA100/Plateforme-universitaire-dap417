@@ -8,7 +8,7 @@ import { SessionService } from '../../auth/session.service';
 import { Shell } from './shell';
 
 function linkLabels(root: HTMLElement): string[] {
-  return Array.from(root.querySelectorAll('nav a [matListItemTitle]')).map(
+  return Array.from(root.querySelectorAll('nav a [matListItemTitle] .nav-label')).map(
     (title) => title.textContent?.trim() ?? '',
   );
 }
@@ -58,6 +58,8 @@ describe('Shell', () => {
       'Santé des services',
     ]);
     expect(root.querySelector('[data-testid="notifications-link"]')).toBeNull();
+    // Écrans pas encore livrés : marqués « Bientôt ».
+    expect(root.querySelectorAll('[data-testid="nav-soon"]').length).toBe(2);
   });
 
   it('propose un lien d’évitement vers le contenu principal', async () => {

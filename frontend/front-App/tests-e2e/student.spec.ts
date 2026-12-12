@@ -15,6 +15,19 @@ test.describe('Espace étudiant', () => {
     await expect(dashboard.nextAction()).toBeVisible();
   });
 
+  test('écran pas encore livré : « Bientôt » dans le menu et conseil pour patienter', async ({ page }) => {
+    const toggle = page.getByTestId('menu-toggle');
+    if (await toggle.isVisible()) {
+      await toggle.click();
+    }
+    await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByTestId('nav-soon')).toHaveCount(2);
+    await page.goto('/etudiant/paiements');
+    const card = page.getByTestId('coming-soon');
+    await expect(card).toContainText('Bientôt disponible');
+    await expect(card).toContainText('caisse');
+    await expect(card.getByRole('link', { name: 'Suivre mon dossier' })).toBeVisible();
+  });
+
   test('scénario 7 (N6) : Paiements arrêté, seule sa carte est en erreur puis « Réessayer »', async ({
     page,
     dashboard,

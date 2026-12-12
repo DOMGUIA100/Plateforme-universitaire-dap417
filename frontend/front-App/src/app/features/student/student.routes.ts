@@ -34,12 +34,18 @@ export const STUDENT_ROUTES: Routes = [
     path: 'paiements',
     title: 'Paiements',
     owner: 'M3',
+    message:
+      "Le paiement en ligne (Mobile Money ou carte) arrive bientôt. En attendant, réglez vos frais à la caisse de l'université en donnant votre matricule : l'agent financier confirmera votre paiement et vous recevrez une notification.",
+    alternative: { label: 'Suivre mon dossier', link: '/etudiant/dossier' },
     apis: ['POST /api/payments', 'GET /api/payments/my', 'GET /api/payments/{id}'],
   }),
   placeholderRoute({
     path: 'resultats',
     title: 'Résultats',
     owner: 'M3',
+    message:
+      'La consultation des notes en ligne arrive bientôt. Vous recevrez une notification dès que vos résultats seront publiés.',
+    alternative: { label: 'Voir mes notifications', link: '/etudiant/notifications' },
     apis: ['GET /api/results/my'],
   }),
   {

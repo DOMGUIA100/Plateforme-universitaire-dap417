@@ -79,3 +79,13 @@
     padding: 16px;
   }
 }
+
+.soon {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font: var(--mat-sys-label-small);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+  vertical-align: middle;
+}

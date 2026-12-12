@@ -6,6 +6,8 @@ export interface NavItem {
   icon: string;
   path: string;
   roles: readonly Role[];
+  /** Écran pas encore livré : le menu affiche « Bientôt » (retirer quand l'écran réel arrive). */
+  soon?: boolean;
 }
 
 /**
@@ -20,8 +22,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Mes pièces', icon: 'folder_open', path: '/etudiant/pieces', roles: ['STUDENT'] },
   { label: 'Inscription', icon: 'how_to_reg', path: '/etudiant/inscription', roles: ['STUDENT'] },
   { label: 'Mon dossier', icon: 'timeline', path: '/etudiant/dossier', roles: ['STUDENT'] },
-  { label: 'Paiements', icon: 'payments', path: '/etudiant/paiements', roles: ['STUDENT'] },
-  { label: 'Résultats', icon: 'school', path: '/etudiant/resultats', roles: ['STUDENT'] },
+  { label: 'Paiements', icon: 'payments', path: '/etudiant/paiements', roles: ['STUDENT'], soon: true },
+  { label: 'Résultats', icon: 'school', path: '/etudiant/resultats', roles: ['STUDENT'], soon: true },
   { label: 'Notifications', icon: 'notifications', path: '/etudiant/notifications', roles: ['STUDENT'] },
   // Agents
   {
@@ -30,10 +32,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/agent/inscriptions',
     roles: ['INSCRIPTION_AGENT', 'ADMIN'],
   },
-  { label: 'Paiements', icon: 'receipt_long', path: '/agent/paiements', roles: ['FINANCE_AGENT', 'ADMIN'] },
-  { label: 'Alertes financières', icon: 'warning', path: '/agent/alertes', roles: ['FINANCE_AGENT', 'ADMIN'] },
-  { label: 'Saisie des notes', icon: 'edit_note', path: '/agent/notes', roles: ['ACADEMIC_AGENT'] },
-  { label: 'Publication des notes', icon: 'publish', path: '/agent/publication', roles: ['ACADEMIC_AGENT'] },
+  { label: 'Paiements', icon: 'receipt_long', path: '/agent/paiements', roles: ['FINANCE_AGENT', 'ADMIN'], soon: true },
+  { label: 'Alertes financières', icon: 'warning', path: '/agent/alertes', roles: ['FINANCE_AGENT', 'ADMIN'], soon: true },
+  { label: 'Saisie des notes', icon: 'edit_note', path: '/agent/notes', roles: ['ACADEMIC_AGENT'], soon: true },
+  { label: 'Publication des notes', icon: 'publish', path: '/agent/publication', roles: ['ACADEMIC_AGENT'], soon: true },
   // Administration
   { label: 'Comptes et rôles', icon: 'manage_accounts', path: '/admin/comptes', roles: ['ADMIN'] },
   { label: 'Santé des services', icon: 'monitor_heart', path: '/admin/sante', roles: ['ADMIN'] },
