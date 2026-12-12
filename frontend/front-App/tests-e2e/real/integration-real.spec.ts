@@ -1,4 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Ligne de la demande dans la file de l'agent, retrouvée par la recherche (matricule) : la file affiche les plus
+ * anciennes d'abord, et une base qui a déjà servi aux tests en contient des centaines.
+ */
+async function queueRow(page: Page, matricule: string) {
+  await page.getByTestId('queue-search').fill(matricule);
+  const row = page.getByRole('row').filter({ hasText: matricule });
+  await expect(row).toHaveCount(1);
+  return row;
+}
 
 /**
  * Intégration de bout en bout (lot M1, étape 5) sur la pile infra/integration/start.ps1 :
@@ -88,7 +99,7 @@ test("parcours complet : de la création du compte à l'inscription validée", a
   const openRequestAsAgent = async (matricule: string) => {
     await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
     await expect(page).toHaveURL(/\/agent\/inscriptions$/);
-    await page.getByRole('row').filter({ hasText: matricule }).getByTestId('open-enrollment').click();
+    await (await queueRow(page, matricule)).getByTestId('open-enrollment').click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(matricule);
   };
 
@@ -198,7 +209,7 @@ test('pièce refusée : motif montré à l’étudiant, correction de l’agent,
 
   // Agent : refus par erreur puis acceptation (le dossier redevient Soumis), puis vrai refus de la photo
   await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
-  await page.getByRole('row').filter({ hasText: matricule }).getByTestId('open-enrollment').click();
+  await (await queueRow(page, matricule)).getByTestId('open-enrollment').click();
   await page.getByTestId('take').click();
   await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
   await refuse('BACCALAUREAT', 'Mauvais document');
@@ -226,7 +237,7 @@ test('pièce refusée : motif montré à l’étudiant, correction de l’agent,
 
   // Agent : la demande apparaît « Révisé » dans la file et sur sa fiche
   await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
-  const row = page.getByRole('row').filter({ hasText: matricule });
+  const row = await queueRow(page, matricule);
   await expect(row.getByTestId('revised-tag')).toBeVisible();
   await row.getByTestId('open-enrollment').click();
   await expect(page.getByTestId('revised-notice')).toContainText('Dossier révisé');
