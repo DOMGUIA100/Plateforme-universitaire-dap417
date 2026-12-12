@@ -23,6 +23,7 @@ import { ROLE_LABELS } from '../../auth/role';
 import { SessionService } from '../../auth/session.service';
 import { UnreadCountService } from '../../notifications/unread-count.service';
 import { APP_NAME } from '../page-title.strategy';
+import { AttentionBadgesService } from '../attention-badges.service';
 import { navigationFor } from '../navigation';
 
 /** Sous 768 px : menu compact (tiroir) ; au-delà : menu latéral fixe (cahier §11.2). */
@@ -52,6 +53,9 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly unread = inject(UnreadCountService);
+  private readonly attention = inject(AttentionBadgesService);
+  /** Repères du menu : pièces refusées, dossier à compléter, notifications non lues. */
+  protected readonly badges = this.attention.badges;
 
   private readonly drawer = viewChild.required<MatSidenav>('drawer');
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
@@ -87,6 +91,8 @@ export class Shell {
   constructor() {
     // Sur téléphone, le tiroir se referme après chaque navigation.
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      // Après un dépôt ou une soumission, les repères du menu suivent sans attendre l'actualisation.
+      this.attention.refresh();
       if (this.isHandset()) {
         void this.drawer().close();
       }
@@ -95,6 +101,7 @@ export class Shell {
     const timer = setInterval(() => {
       if (this.isStudent() && document.visibilityState === 'visible') {
         this.unread.refresh();
+        this.attention.refresh();
       }
     }, UNREAD_POLL_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));

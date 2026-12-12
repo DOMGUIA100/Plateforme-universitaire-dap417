@@ -14,12 +14,20 @@ function linkLabels(root: HTMLElement): string[] {
 }
 
 /** Rend le shell en répondant à la requête du compteur de non-lues (étudiant uniquement). */
-async function renderShell(unread = 0) {
+async function renderShell(unread = 0, documents: unknown[] = [], status: string | null = null) {
   const fixture = TestBed.createComponent(Shell);
   TestBed.tick();
-  TestBed.inject(HttpTestingController)
-    .match('/api/notifications/my/unread-count')
-    .forEach((request) => request.flush({ count: unread }));
+  const http = TestBed.inject(HttpTestingController);
+  http.match('/api/notifications/my/unread-count').forEach((request) => request.flush({ count: unread }));
+  http.match((r) => r.url.endsWith('/documents')).forEach((request) => request.flush(documents));
+  http
+    .match((r) => r.url === '/api/enrollments/my')
+    .forEach((request) =>
+      request.flush({
+        content: status ? [{ id: 'e1', status }] : [],
+        page: { size: 1, number: 0, totalElements: status ? 1 : 0, totalPages: status ? 1 : 0 },
+      }),
+    );
   await fixture.whenStable();
   return fixture;
 }
@@ -60,6 +68,32 @@ describe('Shell', () => {
     expect(root.querySelector('[data-testid="notifications-link"]')).toBeNull();
     // Écrans pas encore livrés : marqués « Bientôt ».
     expect(root.querySelectorAll('[data-testid="nav-soon"]').length).toBe(2);
+  });
+
+  it('signale dans le menu les pièces refusées, le dossier à compléter et les notifications non lues', async () => {
+    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    const fixture = await renderShell(
+      2,
+      [
+        { id: 'd1', docType: 'PHOTO', complianceStatus: 'NON_CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
+        { id: 'd2', docType: 'CNI', complianceStatus: 'CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
+        // Ancienne version refusée puis remplacée : ne compte plus.
+        { id: 'd3', docType: 'BACCALAUREAT', complianceStatus: 'NON_CONFORME', uploadedAt: '2026-11-01T08:00:00Z' },
+        { id: 'd4', docType: 'BACCALAUREAT', complianceStatus: 'EN_ATTENTE', uploadedAt: '2026-12-02T08:00:00Z' },
+      ],
+      'INCOMPLET',
+    );
+    const root = fixture.nativeElement as HTMLElement;
+    const badge = (label: string) =>
+      Array.from(root.querySelectorAll('nav a'))
+        .find((a) => a.querySelector('.nav-label')?.textContent?.trim() === label)
+        ?.querySelector('[data-testid="nav-badge"]')
+        ?.textContent?.trim();
+
+    expect(badge('Mes pièces')).toBe('1 refusée');
+    expect(badge('Mon dossier')).toBe('À compléter');
+    expect(badge('Notifications')).toBe('2 non lues');
+    expect(badge('Tableau de bord')).toBeUndefined();
   });
 
   it('propose un lien d’évitement vers le contenu principal', async () => {

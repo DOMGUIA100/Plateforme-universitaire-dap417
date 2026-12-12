@@ -33,7 +33,7 @@ test.describe('F02 — affichage adaptatif', () => {
       await expect(shell.navigation()).toBeHidden();
       await shell.menuToggle().click();
       await expect(shell.navigation()).toBeVisible();
-      await shell.navigation().getByRole('link', { name: 'Notifications', exact: true }).click();
+      await shell.navigation().getByRole('link', { name: /^Notifications/ }).click();
       await expect(page).toHaveURL(/\/etudiant\/notifications$/);
       await expect(shell.navigation()).toBeHidden();
     } else {
