@@ -141,3 +141,38 @@
     width: 100%;
   }
 }
+
+.progress {
+  margin-bottom: 16px;
+}
+
+.progress-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .progress-done {
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon {
+      color: var(--app-success, #1b6c3a);
+    }
+  }
+
+  .progress-current mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .progress-todo mat-icon {
+    color: var(--mat-sys-outline);
+  }
+}

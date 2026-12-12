@@ -8,6 +8,33 @@
   }
 </header>
 
+@if (steps(); as list) {
+  <section class="card progress" aria-labelledby="titre-etapes" data-testid="card-progress">
+    <h2 id="titre-etapes">
+      Vos étapes
+      <span class="count">{{ doneCount() }} / {{ list.length }}</span>
+    </h2>
+    <ol class="progress-steps">
+      @for (step of list; track step.label) {
+        <li [class]="'progress-' + step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null" data-testid="progress-step">
+          <mat-icon aria-hidden="true">{{ step.state === 'done' ? 'check_circle' : step.state === 'current' ? 'arrow_circle_right' : 'radio_button_unchecked' }}</mat-icon>
+          <span class="progress-text">
+            @if (step.state === 'current') {
+              <a [routerLink]="step.link"><strong>{{ step.label }}</strong></a>
+            } @else {
+              <span>{{ step.label }}</span>
+            }
+            <span class="visually-hidden">({{ step.state === 'done' ? 'terminée' : step.state === 'current' ? 'à faire maintenant' : 'à venir' }})</span>
+            @if (step.detail) {
+              <span class="muted small"> — {{ step.detail }}</span>
+            }
+          </span>
+        </li>
+      }
+    </ol>
+  </section>
+}
+
 <div class="grid">
   <section class="card enrollment" aria-labelledby="titre-inscription" data-testid="card-enrollment">
     <h2 id="titre-inscription">Mon inscription</h2>

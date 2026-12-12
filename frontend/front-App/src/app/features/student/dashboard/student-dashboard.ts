@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { httpResource } from '@angular/common/http';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,7 +16,9 @@ import { UnreadCountService } from '../../../core/notifications/unread-count.ser
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { EnrollmentTimeline } from '../../../shared/ui/enrollment-timeline/enrollment-timeline';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import type { StudentDocument } from '../../../shared/domain/documents';
 import { Enrollment, Payment, nextAction } from './next-action';
+import { progressSteps } from './progress';
 
 /**
  * Tableau de bord étudiant (cahier §11.3) : demande en cours, paiements, notifications.
@@ -62,6 +64,32 @@ export class StudentDashboard {
     url: '/api/notifications/my',
     params: { unreadOnly: true, page: 0, size: 3 },
   }));
+
+  /** Profil (404 : pas encore créé) et pièces, pour la liste « Vos étapes ». */
+  protected readonly profile = httpResource<unknown>(() => '/api/students/me');
+  private readonly userId = this.session.session()?.userId;
+  protected readonly documents = httpResource<StudentDocument[]>(() =>
+    this.userId ? `/api/students/${this.userId}/documents` : undefined,
+  );
+
+  protected readonly steps = computed(() => {
+    const profileError = this.profile.error();
+    const noProfile = profileError instanceof HttpErrorResponse && profileError.status === 404;
+    const hasProfile = this.profile.hasValue() ? true : noProfile ? false : null;
+    const documents = this.documents.hasValue() ? this.documents.value() : noProfile || this.documents.error() ? [] : null;
+    const enrollment = this.enrollments.hasValue()
+      ? (this.enrollments.value()?.content[0] ?? null)
+      : this.enrollments.error()
+        ? null
+        : undefined;
+    const payments = this.payments.hasValue() ? (this.payments.value()?.content ?? []) : null;
+    const steps = progressSteps({ hasProfile, documents, enrollment, payments });
+    // Parcours terminé : la liste disparaît, la carte de la demande suffit.
+    return steps && steps.some((step) => step.state !== 'done') ? steps : null;
+  });
+  protected readonly doneCount = computed(
+    () => this.steps()?.filter((step) => step.state === 'done').length ?? 0,
+  );
 
   protected readonly action = computed(() => {
     // On attend aussi les paiements (ou leur échec) pour ne pas afficher une action puis une autre.

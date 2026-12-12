@@ -15,6 +15,16 @@ test.describe('Espace étudiant', () => {
     await expect(dashboard.nextAction()).toBeVisible();
   });
 
+  test('« Vos étapes » guide l’étudiant vers ce qu’il doit faire maintenant', async ({ page, dashboard }) => {
+    const progress = page.getByTestId('card-progress');
+    // Les données du mock peuvent montrer un parcours terminé : la liste disparaît alors.
+    await expect(dashboard.enrollmentCard()).toContainText('Master 1 Informatique');
+    if (await progress.count()) {
+      await expect(progress.getByTestId('progress-step')).toHaveCount(5);
+      await expect(progress.locator('[aria-current="step"] a')).toBeVisible();
+    }
+  });
+
   test('écran pas encore livré : « Bientôt » dans le menu et conseil pour patienter', async ({ page }) => {
     const toggle = page.getByTestId('menu-toggle');
     if (await toggle.isVisible()) {

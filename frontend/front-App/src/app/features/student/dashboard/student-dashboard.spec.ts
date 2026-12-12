@@ -43,6 +43,8 @@ describe('StudentDashboard', () => {
     root = fixture.nativeElement;
     TestBed.tick();
     http.expectOne('/api/notifications/my/unread-count').flush({ count: 0 });
+    http.expectOne('/api/students/me').flush({ userId: 'u1' });
+    http.expectOne((r) => r.url.endsWith('/documents')).flush([]);
   });
 
   const card = (name: string) => root.querySelector(`[data-testid="card-${name}"]`)!;
@@ -77,5 +79,18 @@ describe('StudentDashboard', () => {
     expect(root.querySelector('[data-testid="next-action"]')?.getAttribute('href')).toBe(
       '/etudiant/inscription',
     );
+  });
+
+  it('montre « Vos étapes » avec l’étape en cours mise en avant', async () => {
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([]));
+    http.expectOne((r) => r.url === '/api/payments/my').flush(page([]));
+    http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    await fixture.whenStable();
+
+    const progress = card('progress');
+    expect(progress.textContent).toContain('1 / 5');
+    const current = progress.querySelector('[aria-current="step"]');
+    expect(current?.textContent).toContain('Déposer mes 4 pièces');
+    expect(current?.querySelector('a')?.getAttribute('href')).toBe('/etudiant/pieces');
   });
 });
