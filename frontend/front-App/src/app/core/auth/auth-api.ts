@@ -22,6 +22,11 @@ export class AuthApi {
   register(body: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/auth/register', body);
   }
+
+  /** Nouveau jeton à partir du jeton en cours, encore valide (« Rester connecté »). */
+  refresh(): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>('/api/auth/refresh', null);
+  }
 }
 
 /**

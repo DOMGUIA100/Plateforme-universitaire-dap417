@@ -510,6 +510,17 @@ class AuthApiIntegrationTest {
         }
 
         @Test
+        void unJetonValideEstRenouvelePourResterConnecte() throws Exception {
+            String token = registerStudent(uniqueEmail());
+            ResultActions renewed = post("/api/auth/refresh", Map.of(), token)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                    .andExpect(jsonPath("$.expiresIn").value(900));
+            assertThat(tokenOf(renewed)).isNotBlank();
+            assertProblem(post("/api/auth/refresh", Map.of(), null), 401, "UNAUTHORIZED");
+        }
+
+        @Test
         void changementSansJetonRefuse() throws Exception {
             assertProblem(post("/api/auth/password", Map.of("currentPassword", "a", "newPassword", "Nouveau2026!"), null),
                     401, "UNAUTHORIZED");

@@ -20,6 +20,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 
 import { ROLE_LABELS } from '../../auth/role';
+import { SessionExpiry } from '../../auth/session-expiry';
 import { SessionService } from '../../auth/session.service';
 import { UnreadCountService } from '../../notifications/unread-count.service';
 import { APP_NAME } from '../page-title.strategy';
@@ -35,6 +36,7 @@ export const UNREAD_POLL_MS = 60_000;
 @Component({
   selector: 'app-shell',
   imports: [
+    SessionExpiry,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

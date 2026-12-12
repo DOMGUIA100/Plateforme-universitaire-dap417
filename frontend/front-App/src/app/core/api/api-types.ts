@@ -96,6 +96,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renouveler son jeton avant expiration (« Rester connecté »)
+         * @description Exige un jeton encore valide ; le compte est relu (un compte désactivé est refusé).
+         */
+        post: operations["refreshToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -1738,6 +1758,37 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refreshToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nouveau jeton de 15 minutes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI1YjFlOGM2Mi0zZjRhLTRkMmItOWMxZS03YTZiNWM0ZDNlMmYiLCJlbWFpbCI6ImFtaW5hLm1hbmdhQHVuaXYudGVzdCIsInJvbGUiOiJTVFVERU5UIn0.signature",
+                     *       "tokenType": "Bearer",
+                     *       "expiresIn": 900,
+                     *       "role": "STUDENT",
+                     *       "userId": "5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

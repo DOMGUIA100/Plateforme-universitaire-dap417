@@ -106,6 +106,22 @@ test.describe('Accès et session', () => {
     await expect(page.getByText('Mot de passe changé.')).toBeVisible();
   });
 
+  test('session bientôt expirée : bandeau d’avertissement et « Rester connecté »', async ({ page, signIn }) => {
+    await signIn('STUDENT');
+    await page.evaluate(() => {
+      const key = 'dap417.session';
+      const session = JSON.parse(sessionStorage.getItem(key)!);
+      sessionStorage.setItem(key, JSON.stringify({ ...session, expiresAt: Date.now() + 60_000 }));
+    });
+    await page.reload();
+    const banner = page.getByTestId('session-expiry');
+    await expect(banner).toContainText('Votre session expire dans');
+    const refresh = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/auth/refresh'));
+    await banner.getByTestId('session-stay').click();
+    await refresh;
+    await expect(banner).toBeHidden();
+  });
+
   test('la déconnexion efface la session', async ({ page, signIn, shell }) => {
     await signIn('STUDENT');
     await shell.logout();

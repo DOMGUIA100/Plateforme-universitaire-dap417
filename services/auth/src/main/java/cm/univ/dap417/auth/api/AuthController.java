@@ -48,6 +48,15 @@ public class AuthController {
         return tokenFor(userService.authenticate(request.email(), request.password()));
     }
 
+    /**
+     * Nouveau jeton de 15 min à partir d'un jeton encore valide (« Rester connecté »).
+     * Le compte est relu : un compte désactivé ou supprimé n'obtient rien.
+     */
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@AuthenticationPrincipal Jwt jwt) {
+        return tokenFor(userService.current(UUID.fromString(jwt.getSubject())));
+    }
+
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return UserResponse.of(userService.current(UUID.fromString(jwt.getSubject())));
