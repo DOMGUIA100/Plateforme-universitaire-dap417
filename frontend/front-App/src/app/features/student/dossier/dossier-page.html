@@ -37,7 +37,13 @@
             }
             <ul class="fix-list">
               @for (item of toFix(); track item.type) {
-                <li [class]="'fix ' + item.state" [attr.data-doctype]="item.type" data-testid="fix-item">
+                <li
+                  [class]="'fix drop-zone ' + item.state"
+                  [attr.data-doctype]="item.type"
+                  data-testid="fix-item"
+                  appFileDrop
+                  (fileDropped)="replace(item.type, $event)"
+                >
                   <div class="fix-head">
                     <mat-icon aria-hidden="true">
                       {{ item.state === 'refused' ? 'error' : item.state === 'missing' ? 'upload_file' : 'hourglass_top' }}

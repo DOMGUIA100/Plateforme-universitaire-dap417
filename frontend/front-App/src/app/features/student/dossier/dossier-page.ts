@@ -30,6 +30,8 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
 import { EnrollmentTimeline } from '../../../shared/ui/enrollment-timeline/enrollment-timeline';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { FileDrop } from '../../../shared/ui/upload-confirm/file-drop.directive';
+import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
 
 /** Pièce qui empêche une nouvelle soumission (absente ou refusée), ou remplacée depuis et en attente de vérification. */
 export interface DocumentToFix {
@@ -45,7 +47,7 @@ export interface DocumentToFix {
  */
 @Component({
   selector: 'app-dossier-page',
-  imports: [
+  imports: [FileDrop, 
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -122,6 +124,7 @@ export class DossierPage {
   );
   protected readonly blocking = computed(() => this.toFix().filter((item) => item.state !== 'pending').length);
 
+  private readonly confirmUpload = inject(UploadConfirm);
   protected readonly resubmitting = signal(false);
   protected readonly uploading = signal<DocumentType | null>(null);
   protected readonly uploadErrors = signal<Partial<Record<DocumentType, string>>>({});
@@ -136,6 +139,9 @@ export class DossierPage {
   }
 
   async replace(type: DocumentType, file: File): Promise<void> {
+    if (this.uploading() !== null || !(await this.confirmUpload.confirm(type, file))) {
+      return;
+    }
     this.uploadErrors.update(({ [type]: _, ...rest }) => rest);
     this.uploading.set(type);
     try {

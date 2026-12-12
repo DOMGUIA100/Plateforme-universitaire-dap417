@@ -89,3 +89,10 @@ body {
 mat-icon.mat-icon {
   overflow: hidden;
 }
+
+/* Zone de dépôt par glisser-déposer (directive appFileDrop). */
+.drop-zone.dragging {
+  outline: 2px dashed var(--mat-sys-primary);
+  outline-offset: 2px;
+  background: var(--mat-sys-primary-container);
+}

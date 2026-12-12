@@ -24,6 +24,8 @@ import {
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { FileDrop } from '../../../shared/ui/upload-confirm/file-drop.directive';
+import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
 
 /**
  * Pièces justificatives (BF3) : une carte par pièce exigée, avec son état de vérification.
@@ -32,7 +34,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
  */
 @Component({
   selector: 'app-documents-page',
-  imports: [
+  imports: [FileDrop, 
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -56,6 +58,8 @@ export class DocumentsPage {
   protected readonly labels = DOCUMENT_LABELS;
   protected readonly accept = ACCEPT_ATTRIBUTE;
   protected readonly size = formatSize;
+
+  private readonly confirmUpload = inject(UploadConfirm);
 
   protected readonly documents = httpResource<StudentDocument[]>(() =>
     this.userId ? `/api/students/${this.userId}/documents` : undefined,
@@ -90,6 +94,9 @@ export class DocumentsPage {
   }
 
   async upload(type: DocumentType, file: File): Promise<void> {
+    if (this.uploading() !== null || !(await this.confirmUpload.confirm(type, file))) {
+      return;
+    }
     this.setError(type, null);
     this.uploading.set(type);
     try {

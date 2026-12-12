@@ -30,7 +30,13 @@
       <ul class="documents">
         @for (type of types; track type) {
           @let document = latest().get(type);
-          <li class="card" [attr.data-doctype]="type" data-testid="document-card">
+          <li
+            class="card drop-zone"
+            [attr.data-doctype]="type"
+            data-testid="document-card"
+            appFileDrop
+            (fileDropped)="upload(type, $event)"
+          >
             <h2>
               {{ labels[type] }}
               @if (document) {
@@ -81,6 +87,7 @@
                 <mat-icon>upload_file</mat-icon>
                 {{ document ? 'Remplacer' : 'Déposer' }}
               </button>
+              <span class="drop-hint muted small">ou glissez le fichier ici</span>
               @if (document) {
                 <button
                   mat-button

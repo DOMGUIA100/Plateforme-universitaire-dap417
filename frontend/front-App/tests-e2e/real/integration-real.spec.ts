@@ -117,6 +117,7 @@ test("parcours complet : de la création du compte à l'inscription validée", a
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n% piece de test\n'),
     });
+    await page.getByTestId('confirm-upload').click();
     await expect(page.locator(`[data-doctype="${type}"]`)).toContainText('En attente');
   }
 
@@ -186,6 +187,7 @@ test('pièce refusée : motif montré à l’étudiant, correction de l’agent,
   await page.goto('/etudiant/pieces');
   for (const type of ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO']) {
     await page.getByTestId(`file-${type}`).setInputFiles(pdf(`${type.toLowerCase()}.pdf`));
+    await page.getByTestId('confirm-upload').click();
     await expect(page.locator(`[data-doctype="${type}"]`)).toContainText('En attente');
   }
   await page.goto('/etudiant/inscription');
@@ -216,6 +218,7 @@ test('pièce refusée : motif montré à l’étudiant, correction de l’agent,
   await expect(page.getByTestId('fix-item')).toHaveCount(1);
   await expect(page.getByTestId('resubmit')).toBeDisabled();
   await page.getByTestId('fix-file-PHOTO').setInputFiles(pdf('photo-nette.pdf'));
+  await page.getByTestId('confirm-upload').click();
   await expect(photo).toContainText('Nouveau fichier reçu');
   await page.getByTestId('resubmit').click();
   await expect(page.getByTestId('dossier-current')).toContainText('Soumis');

@@ -8,6 +8,7 @@ import { SessionService } from '../../../core/auth/session.service';
 import { StudentDocument } from '../../../shared/domain/documents';
 import { Enrollment, EnrollmentHistory } from '../../../shared/domain/enrollments';
 import { DossierPage } from './dossier-page';
+import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
 
 const ENROLLMENT: Enrollment = {
   id: 'e1',
@@ -46,6 +47,9 @@ const page = (content: Enrollment[]) => ({
   page: { size: 20, number: 0, totalElements: content.length, totalPages: content.length ? 1 : 0 },
 });
 
+/** Laisse passer la confirmation du fichier (asynchrone) avant l'envoi. */
+const confirmed = () => new Promise((resolve) => setTimeout(resolve));
+
 describe('DossierPage', () => {
   let fixture: ComponentFixture<DossierPage>;
   let http: HttpTestingController;
@@ -54,7 +58,13 @@ describe('DossierPage', () => {
   async function open(enrollments: Enrollment[]) {
     TestBed.configureTestingModule({
       imports: [DossierPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        // L'étudiant confirme toujours son fichier.
+        { provide: UploadConfirm, useValue: { confirm: () => Promise.resolve(true) } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(DossierPage);
@@ -135,7 +145,13 @@ describe('DossierPage — pièces à corriger', () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [DossierPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        // L'étudiant confirme toujours son fichier.
+        { provide: UploadConfirm, useValue: { confirm: () => Promise.resolve(true) } },
+      ],
     });
     TestBed.inject(SessionService).start(session);
     http = TestBed.inject(HttpTestingController);
@@ -169,6 +185,7 @@ describe('DossierPage — pièces à corriger', () => {
     await open([...REFUSED, doc('PHOTO', 'EN_ATTENTE')]);
     const file = new File(['%PDF-1.4'], 'bac.pdf', { type: 'application/pdf' });
     const sending = fixture.componentInstance.replace('BACCALAUREAT', file);
+    await confirmed();
     const upload = http.expectOne('/api/students/me/documents');
     expect(upload.request.method).toBe('POST');
     expect((upload.request.body as FormData).get('docType')).toBe('BACCALAUREAT');

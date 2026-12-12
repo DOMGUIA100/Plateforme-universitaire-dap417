@@ -63,9 +63,31 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4 test'),
     });
+    // Vérification avant l'envoi : l'étudiant confirme son fichier.
+    const confirm = page.getByRole('dialog', { name: 'Vérifiez votre fichier' });
+    await expect(confirm).toContainText('bac.pdf');
+    await confirm.getByTestId('confirm-upload').click();
     const request = await upload;
     expect(request.headers()['content-type']).toContain('multipart/form-data');
     await expect(page.getByText('Pièce déposée : Diplôme du baccalauréat')).toBeVisible();
+  });
+
+  test('vérification avant l’envoi : aperçu de l’image, et « Choisir un autre fichier » n’envoie rien', async ({ page }) => {
+    await page.goto('/etudiant/pieces');
+    let posted = false;
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith('/api/students/me/documents')) posted = true;
+    });
+    await page.getByTestId('file-PHOTO').setInputFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+    });
+    const confirm = page.getByRole('dialog', { name: 'Vérifiez votre fichier' });
+    await expect(confirm.getByTestId('upload-preview')).toBeVisible();
+    await confirm.getByTestId('cancel-upload').click();
+    await expect(confirm).toBeHidden();
+    expect(posted).toBe(false);
   });
 
   test('BF3 : sans profil, le dépôt renvoie vers sa création', async ({ page }) => {
@@ -177,6 +199,7 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
         mimeType: 'application/pdf',
         buffer: Buffer.from('%PDF-1.4 nouvelle version'),
       });
+      await page.getByTestId('confirm-upload').click();
       expect((await sent).ok()).toBe(true);
     }
     await expect(page.getByText('Nouveau fichier envoyé : Diplôme du baccalauréat')).toBeVisible();

@@ -7,6 +7,7 @@ import { demoSession } from '../../../core/auth/demo-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { StudentDocument } from '../../../shared/domain/documents';
 import { DocumentsPage } from './documents-page';
+import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
 
 const session = demoSession('STUDENT');
 const listUrl = `/api/students/${session.userId}/documents`;
@@ -33,6 +34,9 @@ const DOCUMENTS: StudentDocument[] = [
   },
 ];
 
+/** Laisse passer la confirmation du fichier (asynchrone) avant l'envoi. */
+const confirmed = () => new Promise((resolve) => setTimeout(resolve));
+
 describe('DocumentsPage', () => {
   let fixture: ComponentFixture<DocumentsPage>;
   let http: HttpTestingController;
@@ -42,7 +46,13 @@ describe('DocumentsPage', () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [DocumentsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        // L'étudiant confirme toujours son fichier.
+        { provide: UploadConfirm, useValue: { confirm: () => Promise.resolve(true) } },
+      ],
     });
     TestBed.inject(SessionService).start(session);
     http = TestBed.inject(HttpTestingController);
@@ -76,6 +86,7 @@ describe('DocumentsPage', () => {
   it('envoie le type et le fichier en multipart, puis recharge la liste', async () => {
     await open((r) => r.flush([]));
     const upload = fixture.componentInstance.upload('BACCALAUREAT', new File(['%PDF'], 'bac.pdf', { type: 'application/pdf' }));
+    await confirmed();
     const post = http.expectOne('/api/students/me/documents');
     const body = post.request.body as FormData;
     expect(body.get('docType')).toBe('BACCALAUREAT');
@@ -89,6 +100,7 @@ describe('DocumentsPage', () => {
   it('affiche sous la pièce le refus du service (413)', async () => {
     await open((r) => r.flush([]));
     const upload = fixture.componentInstance.upload('PHOTO', new File(['x'], 'photo.png', { type: 'image/png' }));
+    await confirmed();
     http.expectOne('/api/students/me/documents').flush(
       { title: 'PAYLOAD_TOO_LARGE', status: 413, detail: 'Le fichier dépasse 5 Mo.' },
       { status: 413, statusText: 'Payload Too Large' },
