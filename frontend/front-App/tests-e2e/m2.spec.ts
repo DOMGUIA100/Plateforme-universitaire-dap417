@@ -65,7 +65,7 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     });
     const request = await upload;
     expect(request.headers()['content-type']).toContain('multipart/form-data');
-    await expect(page.getByText('Diplôme du baccalauréat déposée')).toBeVisible();
+    await expect(page.getByText('Pièce déposée : Diplôme du baccalauréat')).toBeVisible();
   });
 
   test('BF3 : sans profil, le dépôt renvoie vers sa création', async ({ page }) => {
@@ -128,15 +128,56 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByTestId('history-entry').first()).toContainText("Prise en charge par l'agent");
   });
 
-  test('dossier INCOMPLET : nouvelle soumission (POST resubmit)', async ({ page }) => {
+  test('dossier INCOMPLET : motif du refus, remplacement depuis le dossier, puis nouvelle soumission', async ({ page }) => {
     await page.route('**/api/enrollments/my**', async (route) => {
       const response = await route.fetch();
       const body = await response.json();
       body.content[0].status = 'INCOMPLET';
       await route.fulfill({ response, json: body });
     });
+    // Pièces : celles du serveur simulé (CNI refusée « Photo illisible », baccalauréat absent) jusqu'aux deux remplacements.
+    let uploads = 0;
+    await page.route('**/api/students/me/documents', async (route) => {
+      uploads++;
+      await route.continue();
+    });
+    await page.route('**/api/students/*/documents', async (route) => {
+      if (route.request().method() !== 'GET' || uploads < 2) {
+        return route.fallback();
+      }
+      const response = await route.fetch();
+      const original = (await response.json()) as { docType: string; complianceStatus: string; rejectionReason?: string | null }[];
+      const pending = ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO'].map((docType, index) => ({
+        ...original[0],
+        id: `00000000-0000-4000-8000-00000000000${index}`,
+        docType,
+        complianceStatus: 'EN_ATTENTE',
+        rejectionReason: null,
+        uploadedAt: '2026-12-10T10:00:00Z',
+      }));
+      await route.fulfill({ response, json: pending });
+    });
+
     await page.goto('/etudiant/dossier');
     await expect(page.getByTestId('dossier-incomplete')).toBeVisible();
+    await expect(page.locator('[data-testid="fix-item"][data-doctype="CNI"] [data-testid="fix-reason"]')).toContainText(
+      'Photo illisible',
+    );
+    await expect(page.getByTestId('upload-tips')).toBeVisible();
+    await expect(page.getByTestId('resubmit')).toBeDisabled();
+
+    for (const type of ['CNI', 'BACCALAUREAT']) {
+      const sent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/students/me/documents'));
+      await page.getByTestId(`fix-file-${type}`).setInputFiles({
+        name: `${type.toLowerCase()}.pdf`,
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.4 nouvelle version'),
+      });
+      expect((await sent).ok()).toBe(true);
+    }
+    await expect(page.getByText('Nouveau fichier envoyé : Diplôme du baccalauréat')).toBeVisible();
+    await expect(page.getByTestId('fix-reason')).toHaveCount(0);
+    await expect(page.getByTestId('resubmit')).toBeEnabled();
     const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/resubmit'));
     await page.getByTestId('resubmit').click();
     await post;

@@ -50,9 +50,10 @@
                 </span>
               </p>
               @if (document.complianceStatus === 'NON_CONFORME') {
-                <p class="alert" data-testid="document-rejection">
-                  <strong>Refusée :</strong> {{ document.rejectionReason || 'motif non précisé' }}. Déposez une nouvelle version.
-                </p>
+                <div class="alert" data-testid="document-rejection">
+                  <p><strong>Pièce refusée. Motif :</strong> {{ document.rejectionReason || 'motif non précisé' }}</p>
+                  <p class="small">Corrigez ce point puis cliquez sur « Remplacer » pour envoyer un nouveau fichier.</p>
+                </div>
               }
             }
             @if (errors()[type]; as message) {

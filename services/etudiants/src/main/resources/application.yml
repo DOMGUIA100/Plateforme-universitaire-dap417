@@ -43,6 +43,9 @@ app:
   storage:
     root: ${STUDENT_UPLOAD_DIR:./var/uploads/students}
 partners:
+  enrollments:
+    url: ${ENROLLMENT_SERVICE_URL:http://localhost:8083}
+    document-reviewed-path: ${ENROLLMENT_DOCUMENT_REVIEWED_PATH:/api/enrollments/internal/document-reviewed}
   notifications:
     url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
     internal-path: ${NOTIFICATION_INTERNAL_PATH:/api/notifications/internal}

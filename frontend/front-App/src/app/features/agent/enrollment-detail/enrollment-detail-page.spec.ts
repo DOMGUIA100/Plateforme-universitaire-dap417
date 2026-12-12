@@ -89,6 +89,11 @@ describe('EnrollmentDetailPage', () => {
     expect(root.querySelector('[data-testid="validate"]')).toBeNull();
   });
 
+  it('signale un dossier révisé par l\'étudiant', async () => {
+    await open({ ...ENROLLMENT, resubmittedAt: '2026-12-05T09:00:00Z' });
+    expect(root.querySelector('[data-testid="revised-notice"]')?.textContent).toContain('Dossier révisé');
+  });
+
   it('prend en charge la demande puis affiche les boutons de décision', async () => {
     await open(ENROLLMENT);
     const take = fixture.componentInstance.take();
@@ -139,6 +144,7 @@ describe('EnrollmentDetailPage', () => {
     await review;
     TestBed.tick();
     http.expectOne('/api/students/u1/documents').flush([{ ...CNI, complianceStatus: 'CONFORME' }]);
+    http.expectOne('/api/enrollments/e1').flush({ ...ENROLLMENT, status: 'EN_COURS_VERIFICATION' });
     http.expectOne('/api/enrollments/e1/history').flush([]);
   });
 

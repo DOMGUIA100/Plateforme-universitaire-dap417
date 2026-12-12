@@ -81,11 +81,17 @@ public class StudentService {
         doc.setVerifiedBy(principal.userId());doc.setVerifiedAt(Instant.now());
         StudentDocument saved=documents.save(doc);
         audit(principal.userId(),"DOCUMENT_REVIEWED",saved.getId(),"status="+request.status()+"; reason="+request.reason());
+        String label = DocumentCompliance.label(doc.getDocType());
+        boolean refused = request.status() == ComplianceStatus.NON_CONFORME;
         events.publishEvent(new StudentNotificationRequested(
                 doc.getStudent().getUserId(), doc.getStudent().getEmail(), "DOCUMENT_REVIEWED",
-                "Vérification de votre pièce justificative",
-                doc.getDocType() + " : " + request.status() + (request.reason() == null ? "" : " — " + request.reason()),
+                refused ? "Pièce refusée : " + label : "Pièce acceptée : " + label,
+                refused
+                        ? "Motif : " + saved.getRejectionReason() + ". Déposez un nouveau fichier depuis « Mon dossier » ou « Mes pièces », puis soumettez à nouveau votre dossier."
+                        : "Votre " + label + " a été vérifié et accepté.",
                 MDC.get("correlationId")));
+        events.publishEvent(new DocumentReviewed(doc.getStudent().getUserId(), doc.getDocType().name(),
+                request.status().name(), saved.getRejectionReason(), principal.userId(), MDC.get("correlationId")));
         return DocumentResponse.from(saved);
     }
     @Transactional(readOnly=true)

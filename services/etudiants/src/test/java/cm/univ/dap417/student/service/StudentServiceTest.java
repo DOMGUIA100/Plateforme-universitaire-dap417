@@ -123,10 +123,41 @@ class StudentServiceTest {
         assertThat(response.complianceStatus()).isEqualTo(ComplianceStatus.CONFORME);
         verify(audits).save(any(AuditLog.class));
         ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(events).publishEvent(eventCaptor.capture());
-        assertThat(eventCaptor.getValue()).isInstanceOf(StudentNotificationRequested.class);
-        StudentNotificationRequested event = (StudentNotificationRequested) eventCaptor.getValue();
+        verify(events, org.mockito.Mockito.times(2)).publishEvent(eventCaptor.capture());
+        StudentNotificationRequested event = (StudentNotificationRequested) eventCaptor.getAllValues().get(0);
         assertThat(event.eventType()).isEqualTo("DOCUMENT_REVIEWED");
         assertThat(event.recipientUserId()).isEqualTo(userId);
+        assertThat(event.title()).isEqualTo("Pièce acceptée : carte nationale d'identité");
+        DocumentReviewed sync = (DocumentReviewed) eventCaptor.getAllValues().get(1);
+        assertThat(sync.studentUserId()).isEqualTo(userId);
+        assertThat(sync.status()).isEqualTo("CONFORME");
+        assertThat(sync.reviewedBy()).isEqualTo(agentId);
+    }
+
+    @Test
+    void refusedDocumentTellsTheStudentWhyAndInformsTheEnrollmentService() {
+        UUID userId = UUID.randomUUID();
+        UUID documentId = UUID.randomUUID();
+        Student student = new Student();
+        student.setUserId(userId);
+        student.setEmail("amina@example.test");
+        StudentDocument document = new StudentDocument();
+        document.setStudent(student);
+        document.setDocType(DocumentType.BACCALAUREAT);
+        document.setComplianceStatus(ComplianceStatus.EN_ATTENTE);
+        when(documents.findById(documentId)).thenReturn(Optional.of(document));
+        when(documents.save(any(StudentDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        AppPrincipal agent = new AppPrincipal(UUID.randomUUID(), "agent@example.test", Set.of("ROLE_INSCRIPTION_AGENT"));
+
+        service.review(documentId, new ReviewRequest(ComplianceStatus.NON_CONFORME, "  Document illisible  "), agent);
+
+        ArgumentCaptor<Object> eventCaptor = ArgumentCaptor.forClass(Object.class);
+        verify(events, org.mockito.Mockito.times(2)).publishEvent(eventCaptor.capture());
+        StudentNotificationRequested notification = (StudentNotificationRequested) eventCaptor.getAllValues().get(0);
+        assertThat(notification.title()).isEqualTo("Pièce refusée : diplôme du baccalauréat");
+        assertThat(notification.message()).startsWith("Motif : Document illisible.");
+        DocumentReviewed sync = (DocumentReviewed) eventCaptor.getAllValues().get(1);
+        assertThat(sync.status()).isEqualTo("NON_CONFORME");
+        assertThat(sync.reason()).isEqualTo("Document illisible");
     }
 }

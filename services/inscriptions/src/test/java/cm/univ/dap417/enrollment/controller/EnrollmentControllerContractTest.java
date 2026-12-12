@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(EnrollmentController.class)
+@WebMvcTest({EnrollmentController.class, InternalEnrollmentController.class})
 @Import({JwtSecurityConfiguration.class, SecurityProblemHandlers.class,
         GlobalExceptionHandler.class, CorrelationIdFilter.class})
 class EnrollmentControllerContractTest {
@@ -146,5 +146,19 @@ class EnrollmentControllerContractTest {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.title").value("METHOD_NOT_ALLOWED"));
+    }
+
+    @Test
+    void internalDocumentReviewRequiresTheInternalTokenEvenWithoutJwt() throws Exception {
+        String body = "{\"studentUserId\":\"" + STUDENT_ID + "\",\"docType\":\"CNI\",\"status\":\"NON_CONFORME\",\"reason\":\"Floue\"}";
+        mvc.perform(post("/api/enrollments/internal/document-reviewed")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("FORBIDDEN"));
+        mvc.perform(post("/api/enrollments/internal/document-reviewed")
+                        .header("X-Internal-Service-Token", "dev-internal-token-change-me-32chars")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(service).documentReviewed(any());
     }
 }

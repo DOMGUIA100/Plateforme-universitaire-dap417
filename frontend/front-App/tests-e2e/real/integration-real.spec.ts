@@ -147,3 +147,84 @@ test("parcours complet : de la création du compte à l'inscription validée", a
   // Historique du plus récent au plus ancien : la validation est en tête (RG5).
   await expect(page.getByTestId('history-entry').first()).toContainText('Validé');
 });
+
+test('pièce refusée : motif montré à l’étudiant, correction de l’agent, dossier révisé dans la file', async ({ page }) => {
+  test.setTimeout(180_000);
+  const email = `revision-${Date.now()}@univ.test`;
+  const password = 'Motdepasse2026!';
+  const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% piece de test\n') });
+  const logout = async () => {
+    await page.getByTestId('user-menu').click();
+    await page.getByTestId('logout').click();
+    await expect(page).toHaveURL(/\/connexion$/);
+  };
+  const signInAsStudent = async () => {
+    await page.getByLabel('Adresse e-mail').fill(email);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL(/\/etudiant$/);
+  };
+  const refuse = async (type: string, reason: string) => {
+    await page.locator(`[data-testid="review-document"][data-doctype="${type}"]`).getByTestId('refuse-document').click();
+    await page.getByTestId('reason-input').fill(reason);
+    await page.getByTestId('reason-confirm').click();
+  };
+
+  // Étudiant : compte, profil, 4 pièces, demande (SOUMIS)
+  await page.goto('/inscription');
+  await page.getByLabel('Prénom').fill('Awa');
+  await page.getByLabel('Nom', { exact: true }).fill('NJOYA');
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+  await page.getByLabel('Confirmer le mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page).toHaveURL(/\/etudiant$/);
+  await page.goto('/etudiant/profil');
+  await page.getByLabel('Date de naissance').fill('2004-02-11');
+  await page.getByTestId('profile-submit').click();
+  const matricule = (await page.getByTestId('matricule').textContent())?.trim() ?? '';
+  await page.goto('/etudiant/pieces');
+  for (const type of ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO']) {
+    await page.getByTestId(`file-${type}`).setInputFiles(pdf(`${type.toLowerCase()}.pdf`));
+    await expect(page.locator(`[data-doctype="${type}"]`)).toContainText('En attente');
+  }
+  await page.goto('/etudiant/inscription');
+  await page.getByRole('radio', { name: /Informatique — Licence 3/ }).check();
+  await page.getByTestId('enrollment-submit').click();
+  await expect(page.getByTestId('dossier-current')).toContainText('Soumis');
+  await logout();
+
+  // Agent : refus par erreur puis acceptation (le dossier redevient Soumis), puis vrai refus de la photo
+  await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
+  await page.getByRole('row').filter({ hasText: matricule }).getByTestId('open-enrollment').click();
+  await page.getByTestId('take').click();
+  await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
+  await refuse('BACCALAUREAT', 'Mauvais document');
+  await expect(page.getByTestId('enrollment-status')).toContainText('Incomplet');
+  await page.locator('[data-testid="review-document"][data-doctype="BACCALAUREAT"]').getByTestId('accept-document').click();
+  await expect(page.getByTestId('enrollment-status')).toContainText('Soumis');
+  await page.getByTestId('take').click();
+  await refuse('PHOTO', 'Photo floue : prenez-la de face, sur fond clair.');
+  await expect(page.getByTestId('enrollment-status')).toContainText('Incomplet');
+  await logout();
+
+  // Étudiant : motif visible, remplacement depuis « Mon dossier », nouvelle soumission
+  await signInAsStudent();
+  await page.goto('/etudiant/dossier');
+  const photo = page.locator('[data-testid="fix-item"][data-doctype="PHOTO"]');
+  await expect(photo.getByTestId('fix-reason')).toContainText('Photo floue : prenez-la de face, sur fond clair.');
+  await expect(page.getByTestId('fix-item')).toHaveCount(1);
+  await expect(page.getByTestId('resubmit')).toBeDisabled();
+  await page.getByTestId('fix-file-PHOTO').setInputFiles(pdf('photo-nette.pdf'));
+  await expect(photo).toContainText('Nouveau fichier reçu');
+  await page.getByTestId('resubmit').click();
+  await expect(page.getByTestId('dossier-current')).toContainText('Soumis');
+  await logout();
+
+  // Agent : la demande apparaît « Révisé » dans la file et sur sa fiche
+  await page.getByTestId('demo-login-INSCRIPTION_AGENT').click();
+  const row = page.getByRole('row').filter({ hasText: matricule });
+  await expect(row.getByTestId('revised-tag')).toBeVisible();
+  await row.getByTestId('open-enrollment').click();
+  await expect(page.getByTestId('revised-notice')).toContainText('Dossier révisé');
+});

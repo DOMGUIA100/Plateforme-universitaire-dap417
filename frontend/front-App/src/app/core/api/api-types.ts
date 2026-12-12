@@ -382,9 +382,32 @@ export interface paths {
         put?: never;
         /**
          * Soumettre à nouveau après régularisation — propriétaire
-         * @description `INCOMPLET` → `SOUMIS` si toutes les pièces sont conformes.
+         * @description `INCOMPLET` → `SOUMIS` si aucune pièce obligatoire n'est absente ni refusée (les pièces en attente de vérification comptent comme fournies). Renseigne `resubmittedAt`.
          */
         post: operations["resubmitEnrollment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enrollments/internal/document-reviewed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pièce vérifiée par l'agent — mise à jour de la demande active (Étudiants → Inscriptions)
+         * @description Appelé par le service Étudiants après chaque vérification d'une pièce.
+         *     - Pièce refusée : la demande active `SOUMIS` ou `EN_COURS_VERIFICATION` passe `INCOMPLET` ; le motif est noté dans l'historique.
+         *     - Pièce acceptée : une demande `INCOMPLET` dont plus aucune pièce n'est absente ni refusée repasse `SOUMIS` (sans renseigner `resubmittedAt`).
+         *     Sans demande active, l'appel est sans effet.
+         */
+        post: operations["internalDocumentReviewed"];
         delete?: never;
         options?: never;
         head?: never;
@@ -938,6 +961,11 @@ export interface components {
             decidedBy?: string | null;
             /** Format: date-time */
             decidedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Dernière nouvelle soumission par l'étudiant après un dossier `INCOMPLET` (dossier révisé) ; `null` pour une première soumission.
+             */
+            resubmittedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2512,6 +2540,53 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    internalDocumentReviewed: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Identifiant de corrélation. Généré par la Gateway s'il est absent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "studentUserId": "3f2b8c1e-9d4a-4e7b-8c6f-1a2b3c4d5e6f",
+                 *       "docType": "BACCALAUREAT",
+                 *       "status": "NON_CONFORME",
+                 *       "reason": "Document illisible.",
+                 *       "reviewedBy": "0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87"
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: uuid */
+                    studentUserId: string;
+                    docType: components["schemas"]["DocumentType"];
+                    status: components["schemas"]["ComplianceStatus"];
+                    /** @description Motif du refus (pièce `NON_CONFORME`). */
+                    reason?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description Agent qui a vérifié la pièce (acteur noté dans l'historique).
+                     */
+                    reviewedBy?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Demande mise à jour (ou sans objet). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
         };
     };
     listPayments: {

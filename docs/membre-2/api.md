@@ -32,6 +32,9 @@ Le POST multipart utilise `docType` (CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO) et 
 | PATCH | `/api/enrollments/{id}/take` | INSCRIPTION_AGENT / ADMIN | 200, SOUMIS → EN_COURS_VERIFICATION |
 | PATCH | `/api/enrollments/{id}/decide` | INSCRIPTION_AGENT / ADMIN | 200, validation ou rejet |
 | POST | `/api/enrollments/{id}/resubmit` | propriétaire | 200, INCOMPLET → SOUMIS |
+| POST | `/api/enrollments/internal/document-reviewed` | service interne + X-Internal-Service-Token | 204 ; pièce refusée → demande active INCOMPLET, pièce acceptée sans manque → SOUMIS |
+
+La réponse `Enrollment` porte `resubmittedAt` : date de la dernière soumission à nouveau après INCOMPLET. L'agent voit ainsi « Révisé » ou « Nouveau » dans la file. Le service Étudiants appelle la route interne après chaque contrôle de pièce (best effort, après commit).
 
 Soumission :
 

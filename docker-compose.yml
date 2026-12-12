@@ -105,6 +105,8 @@ services:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
       STUDENT_UPLOAD_DIR: /app/uploads/students
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://mock-partners:8080}
+      # Pièce vérifiée : le service Inscriptions met à jour la demande active (route interne).
+      ENROLLMENT_SERVICE_URL: http://enrollment-service:8083
     ports:
       # Développement seulement (contract_smoke.py sans Gateway) ; en temps normal on passe par la Gateway.
       - "127.0.0.1:${STUDENT_PORT:-8082}:8082"

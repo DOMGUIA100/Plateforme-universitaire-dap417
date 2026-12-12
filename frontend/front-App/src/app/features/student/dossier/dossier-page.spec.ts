@@ -3,6 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { demoSession } from '../../../core/auth/demo-session';
+import { SessionService } from '../../../core/auth/session.service';
+import { StudentDocument } from '../../../shared/domain/documents';
 import { Enrollment, EnrollmentHistory } from '../../../shared/domain/enrollments';
 import { DossierPage } from './dossier-page';
 
@@ -102,5 +105,97 @@ describe('DossierPage', () => {
     await resubmit;
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="dossier-error"]')?.textContent).toContain('Pièces toujours manquantes : CNI');
+  });
+});
+
+describe('DossierPage — pièces à corriger', () => {
+  const session = demoSession('STUDENT');
+  const documentsUrl = `/api/students/${session.userId}/documents`;
+  let fixture: ComponentFixture<DossierPage>;
+  let http: HttpTestingController;
+  let root: HTMLElement;
+
+  const doc = (docType: StudentDocument['docType'], complianceStatus: StudentDocument['complianceStatus'], extra: Partial<StudentDocument> = {}): StudentDocument => ({
+    id: `d-${docType}`,
+    docType,
+    originalFilename: `${docType.toLowerCase()}.pdf`,
+    mimeType: 'application/pdf',
+    sizeBytes: 2048,
+    complianceStatus,
+    uploadedAt: '2026-12-03T08:00:00Z',
+    ...extra,
+  });
+  const REFUSED = [
+    doc('CNI', 'CONFORME'),
+    doc('BACCALAUREAT', 'NON_CONFORME', { rejectionReason: 'Document illisible : scannez-le en entier.' }),
+    doc('RELEVE_NOTES', 'CONFORME'),
+  ];
+
+  async function open(documents: StudentDocument[]) {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [DossierPage],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    TestBed.inject(SessionService).start(session);
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DossierPage);
+    root = fixture.nativeElement;
+    TestBed.tick();
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([ENROLLMENT]));
+    await settle();
+    http.expectOne('/api/enrollments/e1/history').flush(HISTORY);
+    http.expectOne(documentsUrl).flush(documents);
+    await fixture.whenStable();
+  }
+
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
+
+  it('liste la pièce refusée avec son motif et la pièce absente ; la nouvelle soumission attend', async () => {
+    await open(REFUSED);
+    const items = [...root.querySelectorAll<HTMLElement>('[data-testid="fix-item"]')];
+    expect(items.map((item) => item.dataset['doctype'])).toEqual(['BACCALAUREAT', 'PHOTO']);
+    expect(root.querySelector('[data-testid="fix-reason"]')?.textContent).toContain('Document illisible : scannez-le en entier.');
+    expect(root.querySelector('[data-testid="dossier-incomplete"]')?.textContent).toContain('2 pièces');
+    expect(root.querySelector('[data-testid="upload-tips"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="resubmit-hint"]')).not.toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('[data-testid="resubmit"]')?.disabled).toBe(true);
+  });
+
+  it('remplace la pièce refusée depuis le dossier, puis propose la nouvelle soumission', async () => {
+    await open([...REFUSED, doc('PHOTO', 'EN_ATTENTE')]);
+    const file = new File(['%PDF-1.4'], 'bac.pdf', { type: 'application/pdf' });
+    const sending = fixture.componentInstance.replace('BACCALAUREAT', file);
+    const upload = http.expectOne('/api/students/me/documents');
+    expect(upload.request.method).toBe('POST');
+    expect((upload.request.body as FormData).get('docType')).toBe('BACCALAUREAT');
+    upload.flush(doc('BACCALAUREAT', 'EN_ATTENTE', { id: 'd-new' }));
+    await sending;
+    TestBed.tick();
+    http.expectOne(documentsUrl).flush([
+      doc('CNI', 'CONFORME'),
+      doc('BACCALAUREAT', 'EN_ATTENTE', { id: 'd-new', uploadedAt: '2026-12-04T08:00:00Z' }),
+      doc('RELEVE_NOTES', 'CONFORME'),
+      doc('PHOTO', 'EN_ATTENTE'),
+    ]);
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="fix-reason"]')).toBeNull();
+    // Seule la pièce remplacée est rappelée ; la photo, déposée avant, attend simplement sa vérification.
+    expect([...root.querySelectorAll<HTMLElement>('[data-testid="fix-item"]')].map((item) => item.dataset['doctype'])).toEqual([
+      'BACCALAUREAT',
+    ]);
+    expect(root.querySelector('[data-testid="dossier-incomplete"]')?.textContent).toContain('il ne reste qu');
+    expect(root.querySelector<HTMLButtonElement>('[data-testid="resubmit"]')?.disabled).toBe(false);
+  });
+
+  it('refuse un fichier vide sans rien envoyer', async () => {
+    await open(REFUSED);
+    await fixture.componentInstance.replace('BACCALAUREAT', new File([], 'vide.pdf', { type: 'application/pdf' }));
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="fix-error"]')?.textContent).toContain('Le fichier est vide.');
+    http.expectNone('/api/students/me/documents');
   });
 });

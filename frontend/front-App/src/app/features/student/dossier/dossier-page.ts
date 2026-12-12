@@ -3,12 +3,24 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Page } from '../../../core/api/api-models';
+import { SessionService } from '../../../core/auth/session.service';
 import { UserError, toUserError } from '../../../core/errors/user-error';
+import {
+  ACCEPT_ATTRIBUTE,
+  DOCUMENT_LABELS,
+  DOCUMENT_TYPES,
+  DocumentType,
+  DocumentUploader,
+  StudentDocument,
+  UPLOAD_TIPS,
+  latestByType,
+} from '../../../shared/domain/documents';
 import {
   ENROLLMENT_TYPE_LABELS,
   Enrollment,
@@ -19,9 +31,17 @@ import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enr
 import { EnrollmentTimeline } from '../../../shared/ui/enrollment-timeline/enrollment-timeline';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
+/** Pièce qui empêche une nouvelle soumission (absente ou refusée), ou remplacée depuis et en attente de vérification. */
+export interface DocumentToFix {
+  type: DocumentType;
+  state: 'missing' | 'refused' | 'pending';
+  reason: string | null;
+}
+
 /**
  * Suivi du dossier (BF6) : demande la plus récente, étape actuelle, historique des changements d'état (RG5)
- * et demandes précédentes. Un dossier INCOMPLET peut être soumis à nouveau une fois les pièces conformes.
+ * et demandes précédentes. Dossier INCOMPLET : chaque pièce refusée est listée avec son motif et peut être
+ * remplacée ici même ; la nouvelle soumission est proposée dès que plus rien n'est absent ni refusé.
  */
 @Component({
   selector: 'app-dossier-page',
@@ -30,6 +50,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
     RouterLink,
     MatButtonModule,
     MatIconModule,
+    MatProgressBarModule,
     AsyncState,
     AsyncData,
     EnrollmentHistoryList,
@@ -42,9 +63,14 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 export class DossierPage {
   private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly uploader = inject(DocumentUploader);
+  private readonly userId = inject(SessionService).session()?.userId;
   private readonly alertBox = viewChild<ElementRef<HTMLElement>>('alert');
 
   protected readonly typeLabels = ENROLLMENT_TYPE_LABELS;
+  protected readonly labels = DOCUMENT_LABELS;
+  protected readonly accept = ACCEPT_ATTRIBUTE;
+  protected readonly tips = UPLOAD_TIPS;
 
   protected readonly enrollments = httpResource<Page<Enrollment>>(() => ({
     url: '/api/enrollments/my',
@@ -64,8 +90,66 @@ export class DossierPage {
     return latest ? `/api/enrollments/${latest.id}/history` : undefined;
   });
 
+  /** Pièces de l'étudiant, chargées seulement pour un dossier INCOMPLET. */
+  protected readonly documents = httpResource<StudentDocument[]>(() =>
+    this.latest()?.status === 'INCOMPLET' && this.userId ? `/api/students/${this.userId}/documents` : undefined,
+  );
+
+  protected readonly toFix = computed<DocumentToFix[]>(() => {
+    if (!this.documents.hasValue()) {
+      return [];
+    }
+    const latest = latestByType(this.documents.value());
+    // La demande est mise à jour quand elle devient INCOMPLET : une pièce déposée après est un remplacement.
+    const incompleteSince = Date.parse(this.latest()?.updatedAt ?? '');
+    const items: DocumentToFix[] = [];
+    for (const type of DOCUMENT_TYPES) {
+      const document = latest.get(type);
+      if (!document) {
+        items.push({ type, state: 'missing', reason: null });
+      } else if (document.complianceStatus === 'NON_CONFORME') {
+        items.push({ type, state: 'refused', reason: document.rejectionReason ?? null });
+      } else if (document.complianceStatus === 'EN_ATTENTE' && Date.parse(document.uploadedAt) > incompleteSince) {
+        items.push({ type, state: 'pending', reason: null });
+      }
+    }
+    return items;
+  });
+
+  /** Plus aucune pièce absente ni refusée : le dossier peut être soumis à nouveau. */
+  protected readonly ready = computed(
+    () => this.documents.hasValue() && this.toFix().every((item) => item.state === 'pending'),
+  );
+  protected readonly blocking = computed(() => this.toFix().filter((item) => item.state !== 'pending').length);
+
   protected readonly resubmitting = signal(false);
+  protected readonly uploading = signal<DocumentType | null>(null);
+  protected readonly uploadErrors = signal<Partial<Record<DocumentType, string>>>({});
   protected readonly failure = signal<UserError | null>(null);
+
+  protected onFileChosen(type: DocumentType, input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      void this.replace(type, file);
+    }
+  }
+
+  async replace(type: DocumentType, file: File): Promise<void> {
+    this.uploadErrors.update(({ [type]: _, ...rest }) => rest);
+    this.uploading.set(type);
+    try {
+      const problem = await this.uploader.upload(type, file);
+      if (problem) {
+        this.uploadErrors.update((current) => ({ ...current, [type]: problem }));
+        return;
+      }
+      this.snackBar.open(`Nouveau fichier envoyé : ${DOCUMENT_LABELS[type]}.`, 'OK', { duration: 5000 });
+      this.documents.reload();
+    } finally {
+      this.uploading.set(null);
+    }
+  }
 
   async resubmit(enrollment: Enrollment): Promise<void> {
     if (this.resubmitting()) {

@@ -47,6 +47,8 @@ public class JwtSecurityConfiguration {
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/actuator/health/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/formations").permitAll()
+                // Route interne : protégée par X-Internal-Service-Token (contrôleur) et bloquée par la Gateway.
+                .requestMatchers(HttpMethod.POST, "/api/enrollments/internal/**").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint(problems.authenticationEntryPoint())

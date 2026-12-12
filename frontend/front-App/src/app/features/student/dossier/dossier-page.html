@@ -20,26 +20,93 @@
         <app-enrollment-timeline [status]="enrollment.status" />
 
         @if (enrollment.status === 'INCOMPLET') {
-          <div class="notice" data-testid="dossier-incomplete">
+          <div class="incomplete" data-testid="dossier-incomplete">
+            <h3>Votre dossier doit être complété</h3>
             <p>
-              Une pièce manque ou n'est pas conforme. Déposez-la depuis « Mes pièces » ; une fois toutes vos pièces
-              conformes, soumettez à nouveau votre dossier.
+              @if (blocking() > 0) {
+                Le service des inscriptions a besoin d'un nouveau fichier pour
+                {{ blocking() === 1 ? 'une pièce' : blocking() + ' pièces' }}. Suivez les deux étapes ci-dessous.
+              } @else {
+                Toutes les pièces demandées ont été envoyées : il ne reste qu'à soumettre à nouveau votre dossier.
+              }
             </p>
+
+            <h4><span class="step">1</span> Remplacez les pièces signalées</h4>
+            @if (documents.isLoading()) {
+              <mat-progress-bar mode="indeterminate" aria-label="Chargement de vos pièces" />
+            }
+            <ul class="fix-list">
+              @for (item of toFix(); track item.type) {
+                <li [class]="'fix ' + item.state" [attr.data-doctype]="item.type" data-testid="fix-item">
+                  <div class="fix-head">
+                    <mat-icon aria-hidden="true">
+                      {{ item.state === 'refused' ? 'error' : item.state === 'missing' ? 'upload_file' : 'hourglass_top' }}
+                    </mat-icon>
+                    <strong>{{ labels[item.type] }}</strong>
+                    <span class="fix-state">
+                      {{ item.state === 'refused' ? 'Refusée' : item.state === 'missing' ? 'À déposer' : 'Nouveau fichier reçu' }}
+                    </span>
+                  </div>
+                  @if (item.state === 'refused') {
+                    <p class="reason" data-testid="fix-reason">
+                      <strong>Motif du refus :</strong> {{ item.reason || 'motif non précisé' }}
+                    </p>
+                  }
+                  @if (item.state === 'pending') {
+                    <p class="small muted">En attente de vérification par l'agent. Vous pouvez encore le remplacer.</p>
+                  }
+                  @if (uploadErrors()[item.type]; as message) {
+                    <p class="alert" role="alert" data-testid="fix-error">{{ message }}</p>
+                  }
+                  @if (uploading() === item.type) {
+                    <mat-progress-bar mode="indeterminate" aria-label="Envoi en cours" />
+                  }
+                  <input
+                    #picker
+                    type="file"
+                    hidden
+                    [accept]="accept"
+                    (change)="onFileChosen(item.type, picker)"
+                    [attr.data-testid]="'fix-file-' + item.type"
+                  />
+                  <button
+                    [matButton]="item.state === 'pending' ? 'outlined' : 'filled'"
+                    type="button"
+                    [disabled]="uploading() !== null"
+                    (click)="picker.click()"
+                    [attr.aria-label]="(item.state === 'pending' ? 'Remplacer encore' : 'Envoyer un nouveau fichier') + ' : ' + labels[item.type]"
+                  >
+                    <mat-icon>upload_file</mat-icon>
+                    {{ item.state === 'pending' ? 'Remplacer encore' : 'Envoyer un nouveau fichier' }}
+                  </button>
+                </li>
+              }
+            </ul>
+            <details class="tips" data-testid="upload-tips" open>
+              <summary>Pour que votre pièce soit acceptée</summary>
+              <ul>
+                @for (tip of tips; track tip) {
+                  <li>{{ tip }}</li>
+                }
+              </ul>
+            </details>
+
+            <h4><span class="step">2</span> Soumettez à nouveau votre dossier</h4>
+            @if (!ready() && documents.hasValue()) {
+              <p class="small" data-testid="resubmit-hint">Remplacez d'abord les pièces signalées ci-dessus.</p>
+            }
             <div class="actions">
-              <a mat-stroked-button routerLink="/etudiant/pieces">
-                <mat-icon>upload_file</mat-icon>
-                Mes pièces
-              </a>
               <button
                 mat-flat-button
                 type="button"
                 (click)="resubmit(enrollment)"
-                [disabled]="resubmitting()"
+                [disabled]="resubmitting() || !ready()"
                 data-testid="resubmit"
               >
                 <mat-icon>send</mat-icon>
                 {{ resubmitting() ? 'Envoi…' : 'Soumettre à nouveau' }}
               </button>
+              <a mat-button routerLink="/etudiant/pieces">Voir toutes mes pièces</a>
             </div>
           </div>
         }
@@ -63,6 +130,10 @@
           <dd>{{ enrollment.matricule }}</dd>
           <dt>Soumise le</dt>
           <dd>{{ enrollment.createdAt | date: 'd MMMM y à HH:mm' }}</dd>
+          @if (enrollment.resubmittedAt) {
+            <dt>Soumise à nouveau le</dt>
+            <dd>{{ enrollment.resubmittedAt | date: 'd MMMM y à HH:mm' }}</dd>
+          }
           @if (enrollment.decidedAt) {
             <dt>Décision le</dt>
             <dd>{{ enrollment.decidedAt | date: 'd MMMM y à HH:mm' }}</dd>

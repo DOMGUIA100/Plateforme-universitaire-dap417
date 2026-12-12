@@ -14,6 +14,7 @@ public class Enrollment {
     @Column(name="rejection_reason",length=1000) private String rejectionReason;
     @Column(name="decided_by") private UUID decidedBy;
     @Column(name="decided_at") private Instant decidedAt;
+    @Column(name="resubmitted_at") private Instant resubmittedAt;
     @Column(name="created_at",nullable=false) private Instant createdAt;
     @Column(name="updated_at",nullable=false) private Instant updatedAt;
     @PrePersist void create(){Instant now=Instant.now();createdAt=now;updatedAt=now;}
@@ -28,5 +29,6 @@ public class Enrollment {
     public String getRejectionReason(){return rejectionReason;} public void setRejectionReason(String v){rejectionReason=v;}
     public UUID getDecidedBy(){return decidedBy;} public void setDecidedBy(UUID v){decidedBy=v;}
     public Instant getDecidedAt(){return decidedAt;} public void setDecidedAt(Instant v){decidedAt=v;}
+    public Instant getResubmittedAt(){return resubmittedAt;} public void setResubmittedAt(Instant v){resubmittedAt=v;}
     public Instant getCreatedAt(){return createdAt;} public Instant getUpdatedAt(){return updatedAt;}
 }

@@ -72,6 +72,19 @@ test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
     await audit(page, testInfo);
   });
 
+  test('dossier incomplet : pièces à corriger et motif du refus', async ({ page, signIn }, testInfo) => {
+    await signIn('STUDENT');
+    await page.route('**/api/enrollments/my**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.content[0].status = 'INCOMPLET';
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto('/etudiant/dossier');
+    await expect(page.getByTestId('fix-reason').first()).toBeVisible();
+    await audit(page, testInfo);
+  });
+
   test('boîte de dialogue de changement de rôle', async ({ page, signIn, accounts }, testInfo) => {
     await signIn('ADMIN');
     await accounts.open();

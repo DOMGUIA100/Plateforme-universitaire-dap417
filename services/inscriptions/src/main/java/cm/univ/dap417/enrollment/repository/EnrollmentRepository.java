@@ -6,4 +6,5 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment,UUID>{
  Page<Enrollment> findByStudentUserIdOrderByCreatedAtDesc(UUID studentUserId,Pageable pageable);
  Page<Enrollment> findByStatusOrderByCreatedAtDesc(EnrollmentStatus status,Pageable pageable);
  Page<Enrollment> findAllByOrderByCreatedAtDesc(Pageable pageable);
+ java.util.Optional<Enrollment> findFirstByStudentUserIdAndStatusNotInOrderByCreatedAtDesc(UUID studentUserId,java.util.Collection<EnrollmentStatus> finalStatuses);
 }

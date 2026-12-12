@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import type { Schemas } from '../../core/api/api-models';
+import { toUserError } from '../../core/errors/user-error';
 
 /** Pièces justificatives du dossier étudiant (contrat : Document, DocumentType). */
 export type StudentDocument = Schemas['Document'];
@@ -35,6 +36,39 @@ export function checkDocumentFile(file: File): string | null {
     return `Le fichier fait ${formatSize(file.size)} : la taille maximale est de 5 Mo.`;
   }
   return null;
+}
+
+/** Conseils affichés à l'étudiant avant un nouveau dépôt, pour que la pièce soit acceptée. */
+export const UPLOAD_TIPS: readonly string[] = [
+  'Lisez bien le motif du refus et corrigez exactement ce qui est demandé.',
+  'Envoyez le document entier, à plat, net et bien éclairé : tous les textes doivent être lisibles.',
+  'Vérifiez que le document est à votre nom, en cours de validité et que c’est bien la pièce demandée.',
+  'Format PDF, JPEG ou PNG, 5 Mo au plus.',
+];
+
+/**
+ * Dépôt d'une pièce (multipart `docType` + `file`), partagé par « Mes pièces » et « Mon dossier ».
+ * Le fichier est d'abord vérifié dans le navigateur (type, taille). Renvoie le message à afficher, ou `null` si la pièce est déposée.
+ */
+@Injectable({ providedIn: 'root' })
+export class DocumentUploader {
+  private readonly http = inject(HttpClient);
+
+  async upload(type: DocumentType, file: File): Promise<string | null> {
+    const problem = checkDocumentFile(file);
+    if (problem) {
+      return problem;
+    }
+    const body = new FormData();
+    body.append('docType', type);
+    body.append('file', file, file.name);
+    try {
+      await firstValueFrom(this.http.post<StudentDocument>('/api/students/me/documents', body));
+      return null;
+    } catch (error) {
+      return toUserError(error).message;
+    }
+  }
 }
 
 /** Pièce la plus récente de chaque type : c'est elle qui compte pour la complétude du dossier. */

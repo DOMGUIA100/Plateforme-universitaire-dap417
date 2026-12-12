@@ -1,12 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 
 import { SessionService } from '../../../core/auth/session.service';
 import { toUserError } from '../../../core/errors/user-error';
@@ -15,9 +14,9 @@ import {
   DOCUMENT_LABELS,
   DOCUMENT_TYPES,
   DocumentDownloader,
+  DocumentUploader,
   DocumentType,
   StudentDocument,
-  checkDocumentFile,
   compliantCount,
   formatSize,
   latestByType,
@@ -48,9 +47,9 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
   styleUrls: ['../../../shared/ui/page.scss', './documents-page.scss'],
 })
 export class DocumentsPage {
-  private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly downloader = inject(DocumentDownloader);
+  private readonly uploader = inject(DocumentUploader);
   private readonly userId = inject(SessionService).session()?.userId;
 
   protected readonly types = DOCUMENT_TYPES;
@@ -91,23 +90,17 @@ export class DocumentsPage {
   }
 
   async upload(type: DocumentType, file: File): Promise<void> {
-    const problem = checkDocumentFile(file);
-    this.setError(type, problem);
-    if (problem) {
-      return;
-    }
-    const body = new FormData();
-    body.append('docType', type);
-    body.append('file', file, file.name);
+    this.setError(type, null);
     this.uploading.set(type);
     try {
-      await firstValueFrom(this.http.post<StudentDocument>('/api/students/me/documents', body));
-      this.snackBar.open(`${DOCUMENT_LABELS[type]} déposée : elle sera vérifiée par le service des inscriptions.`, 'OK', {
-        duration: 5000,
-      });
-      this.documents.reload();
-    } catch (error) {
-      this.setError(type, toUserError(error).message);
+      const problem = await this.uploader.upload(type, file);
+      this.setError(type, problem);
+      if (!problem) {
+        this.snackBar.open(`Pièce déposée : ${DOCUMENT_LABELS[type]}. Elle sera vérifiée par le service des inscriptions.`, 'OK', {
+          duration: 5000,
+        });
+        this.documents.reload();
+      }
     } finally {
       this.uploading.set(null);
     }

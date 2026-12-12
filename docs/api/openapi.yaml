@@ -768,7 +768,7 @@ paths:
       tags: [Enrollments]
       operationId: resubmitEnrollment
       summary: Soumettre à nouveau après régularisation — propriétaire
-      description: '`INCOMPLET` → `SOUMIS` si toutes les pièces sont conformes.'
+      description: '`INCOMPLET` → `SOUMIS` si aucune pièce obligatoire n''est absente ni refusée (les pièces en attente de vérification comptent comme fournies). Renseigne `resubmittedAt`.'
       parameters:
         - $ref: '#/components/parameters/EnrollmentIdPath'
       responses:
@@ -783,6 +783,39 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/enrollments/internal/document-reviewed:
+    post:
+      tags: [Internal, Enrollments]
+      operationId: internalDocumentReviewed
+      summary: Pièce vérifiée par l'agent — mise à jour de la demande active (Étudiants → Inscriptions)
+      description: |
+        Appelé par le service Étudiants après chaque vérification d'une pièce.
+        - Pièce refusée : la demande active `SOUMIS` ou `EN_COURS_VERIFICATION` passe `INCOMPLET` ; le motif est noté dans l'historique.
+        - Pièce acceptée : une demande `INCOMPLET` dont plus aucune pièce n'est absente ni refusée repasse `SOUMIS` (sans renseigner `resubmittedAt`).
+        Sans demande active, l'appel est sans effet.
+      security:
+        - internalToken: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentUserId, docType, status]
+              properties:
+                studentUserId: { type: string, format: uuid }
+                docType: { $ref: '#/components/schemas/DocumentType' }
+                status: { $ref: '#/components/schemas/ComplianceStatus' }
+                reason: { type: [string, 'null'], description: Motif du refus (pièce `NON_CONFORME`). }
+                reviewedBy: { type: [string, 'null'], format: uuid, description: Agent qui a vérifié la pièce (acteur noté dans l'historique). }
+            example: { studentUserId: 3f2b8c1e-9d4a-4e7b-8c6f-1a2b3c4d5e6f, docType: BACCALAUREAT, status: NON_CONFORME, reason: Document illisible., reviewedBy: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87 }
+      responses:
+        '204':
+          description: Demande mise à jour (ou sans objet).
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   # =====================================================================
   # Payments — M3 (payment-service, 8084)
@@ -1822,6 +1855,10 @@ components:
         rejectionReason: { type: [string, 'null'] }
         decidedBy: { type: [string, 'null'], format: uuid }
         decidedAt: { type: [string, 'null'], format: date-time }
+        resubmittedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Dernière nouvelle soumission par l'étudiant après un dossier `INCOMPLET` (dossier révisé) ; `null` pour une première soumission.
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     EnrollmentPage:

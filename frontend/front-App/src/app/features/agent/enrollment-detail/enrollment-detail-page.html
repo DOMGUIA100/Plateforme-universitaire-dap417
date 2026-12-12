@@ -10,6 +10,16 @@
       <app-status-badge [status]="item.status" data-testid="enrollment-status" />
     </header>
 
+    @if (item.resubmittedAt) {
+      <p class="notice revised" data-testid="revised-notice">
+        <mat-icon aria-hidden="true">published_with_changes</mat-icon>
+        <span>
+          <strong>Dossier révisé</strong> : l'étudiant a remplacé des pièces et a soumis à nouveau son dossier le
+          {{ item.resubmittedAt | date: 'd MMMM y à HH:mm' }}. Vérifiez en priorité les pièces « En attente ».
+        </span>
+      </p>
+    }
+
     <section class="card" aria-labelledby="titre-decision" data-testid="decision-card">
       <h2 id="titre-decision">Décision</h2>
       <dl class="details">
@@ -19,6 +29,10 @@
         <dd>{{ item.academicYear }} · {{ typeLabels[item.type] }}</dd>
         <dt>Soumise le</dt>
         <dd>{{ item.createdAt | date: 'd MMMM y à HH:mm' }}</dd>
+        @if (item.resubmittedAt) {
+          <dt>Soumise à nouveau le</dt>
+          <dd>{{ item.resubmittedAt | date: 'd MMMM y à HH:mm' }}</dd>
+        }
         @if (item.paymentRef) {
           <dt>Paiement retenu</dt>
           <dd>{{ item.paymentRef }}</dd>
@@ -64,7 +78,8 @@
         }
         @case ('INCOMPLET') {
           <p class="notice" data-testid="waiting-student">
-            En attente de l'étudiant : il doit déposer les pièces manquantes ou refusées, puis soumettre à nouveau son dossier.
+            En attente de l'étudiant : il doit remplacer les pièces refusées, puis soumettre à nouveau son dossier.
+            Pièce refusée par erreur ? Marquez-la « Conforme » : le dossier redevient « Soumis ».
           </p>
         }
         @default {

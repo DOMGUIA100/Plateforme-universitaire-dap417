@@ -1,10 +1,103 @@
-.notice {
+.incomplete {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
 
+  h3,
+  h4,
   p {
     margin: 0;
+  }
+
+  h3 {
+    font: var(--mat-sys-title-medium);
+  }
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    font: var(--mat-sys-title-small);
+  }
+}
+
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-medium);
+}
+
+.fix-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fix {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+
+  &.refused {
+    border-left-color: var(--mat-sys-error);
+  }
+
+  &.missing {
+    border-left-color: var(--mat-sys-tertiary);
+  }
+
+  &.pending {
+    border-left-color: var(--mat-sys-primary);
+  }
+
+  .reason {
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.fix-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fix-state {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.tips {
+  summary {
+    cursor: pointer;
+    font: var(--mat-sys-label-large);
+  }
+
+  ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
   }
 }
 

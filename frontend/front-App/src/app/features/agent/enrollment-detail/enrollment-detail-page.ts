@@ -146,6 +146,8 @@ export class EnrollmentDetailPage {
         ),
       );
       this.documents.reload();
+      // Une pièce refusée rend le dossier INCOMPLET ; acceptée à nouveau, il redevient SOUMIS : on relit l'état.
+      this.enrollment.reload();
     });
   }
 

@@ -149,6 +149,33 @@ class EnrollmentOrchestrationTest {
     }
 
     @Test
+    void refusedDocumentMakesTheActiveRequestIncompleteAndAcceptingItAgainRestoresIt() {
+        EnrollmentResponse submitted = service.submit(request(), student);
+        service.takeForReview(submitted.id(), agent);
+
+        when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
+                new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local", java.util.List.of("BACCALAUREAT"), false));
+        service.documentReviewed(new DocumentReviewedEvent(studentId, "BACCALAUREAT", "NON_CONFORME", "Document illisible", agentId));
+        assertThat(enrollments.findById(submitted.id()).orElseThrow().getStatus()).isEqualTo(EnrollmentStatus.INCOMPLET);
+        assertThat(history.findByEnrollmentIdOrderByCreatedAtAsc(submitted.id()).getLast().getComment())
+                .isEqualTo("Pièce refusée : diplôme du baccalauréat — motif : Document illisible");
+
+        // L'agent se ravise : la pièce est acceptée, plus rien ne manque.
+        when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
+                new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local", java.util.List.of(), true));
+        service.documentReviewed(new DocumentReviewedEvent(studentId, "BACCALAUREAT", "CONFORME", null, agentId));
+        Enrollment restored = enrollments.findById(submitted.id()).orElseThrow();
+        assertThat(restored.getStatus()).isEqualTo(EnrollmentStatus.SOUMIS);
+        assertThat(restored.getResubmittedAt()).isNull();
+    }
+
+    @Test
+    void documentReviewWithoutActiveRequestChangesNothing() {
+        service.documentReviewed(new DocumentReviewedEvent(studentId, "CNI", "NON_CONFORME", "Photo floue", agentId));
+        assertThat(enrollments.count()).isZero();
+    }
+
+    @Test
     void completedIncompleteDossierReturnsToSubmitted() {
         when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
                 new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local", java.util.List.of("CNI"), false));
@@ -159,6 +186,8 @@ class EnrollmentOrchestrationTest {
                 new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local", java.util.List.of(), true));
         EnrollmentResponse resubmitted = service.resubmit(incomplete.id(), student);
         assertThat(resubmitted.status()).isEqualTo(EnrollmentStatus.SOUMIS);
+        assertThat(incomplete.resubmittedAt()).isNull();
+        assertThat(resubmitted.resubmittedAt()).isNotNull();
     }
 
     @Test

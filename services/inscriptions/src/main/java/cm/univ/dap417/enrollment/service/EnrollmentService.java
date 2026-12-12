@@ -205,6 +205,7 @@ public class EnrollmentService {
                             + ". Déposez-les depuis « Mes pièces ».");
         }
         enrollment.setMatricule(dossier.matricule());
+        enrollment.setResubmittedAt(Instant.now());
         // Contrat d’équipe : un dossier complété revient à SOUMIS avant une nouvelle prise en charge.
         transition(enrollment, EnrollmentStatus.SOUMIS, principal.userId(),
                 "Dossier complété par l'étudiant ; nouvelle soumission.");
@@ -217,6 +218,35 @@ public class EnrollmentService {
         requireStudent(principal);
         return enrollments.findByStudentUserIdOrderByCreatedAtDesc(principal.userId(), safePage(pageable))
                 .map(EnrollmentResponse::from);
+    }
+
+    /**
+     * Pièce vérifiée par l'agent (appel interne du service Étudiants).
+     * Refusée : la demande active SOUMIS ou EN_COURS_VERIFICATION passe INCOMPLET, motif dans l'historique.
+     * Acceptée : une demande INCOMPLET dont plus aucune pièce n'est absente ni refusée repasse SOUMIS.
+     */
+    @Transactional
+    public void documentReviewed(DocumentReviewedEvent event) {
+        Enrollment enrollment = enrollments.findFirstByStudentUserIdAndStatusNotInOrderByCreatedAtDesc(
+                event.studentUserId(), List.of(EnrollmentStatus.VALIDE, EnrollmentStatus.REJETE)).orElse(null);
+        if (enrollment == null) return;
+        String document = labels(List.of(event.docType()));
+        EnrollmentStatus status = enrollment.getStatus();
+
+        if ("NON_CONFORME".equals(event.status())
+                && (status == EnrollmentStatus.SOUMIS || status == EnrollmentStatus.EN_COURS_VERIFICATION)) {
+            DossierSummary dossier = students.getDossierSummary(event.studentUserId(), MDC.get("correlationId"));
+            String reason = event.reason() == null || event.reason().isBlank() ? "" : " — motif : " + event.reason().trim();
+            transition(enrollment, EnrollmentStatus.INCOMPLET, event.reviewedBy(), "Pièce refusée : " + document + reason);
+            notifyStatus(enrollment, dossier.email());
+        } else if ("CONFORME".equals(event.status()) && status == EnrollmentStatus.INCOMPLET) {
+            DossierSummary dossier = students.getDossierSummary(event.studentUserId(), MDC.get("correlationId"));
+            if (dossier.missingDocs().isEmpty()) {
+                transition(enrollment, EnrollmentStatus.SOUMIS, event.reviewedBy(),
+                        "Pièce acceptée par l'agent : " + document + ". Le dossier est de nouveau complet.");
+                notifyStatus(enrollment, dossier.email());
+            }
+        }
     }
 
     @Transactional(readOnly = true)

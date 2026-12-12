@@ -45,6 +45,19 @@
       <ng-template appColumn="Statut" [appColumnOf]="page.content" let-item>
         <app-status-badge [status]="item.status" />
       </ng-template>
+      <ng-template appColumn="Dossier" [appColumnOf]="page.content" let-item>
+        @if (item.resubmittedAt) {
+          <span class="tag revised" data-testid="revised-tag" [attr.title]="'Soumis à nouveau le ' + (item.resubmittedAt | date: 'd MMMM y à HH:mm')">
+            <mat-icon aria-hidden="true">published_with_changes</mat-icon>
+            Révisé le {{ item.resubmittedAt | date: 'd MMM' }}
+          </span>
+        } @else {
+          <span class="tag new" data-testid="new-tag">
+            <mat-icon aria-hidden="true">fiber_new</mat-icon>
+            Nouveau
+          </span>
+        }
+      </ng-template>
       <ng-template appColumn="Soumise le" [appColumnOf]="page.content" let-item>
         {{ item.createdAt | date: 'd MMM y' }}
       </ng-template>

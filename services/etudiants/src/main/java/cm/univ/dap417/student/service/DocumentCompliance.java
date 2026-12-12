@@ -22,6 +22,16 @@ public final class DocumentCompliance {
 
     private DocumentCompliance() {}
 
+    /** Libellé lisible d'un type de pièce, pour les messages adressés à l'étudiant. */
+    public static String label(DocumentType type) {
+        return switch (type) {
+            case CNI -> "carte nationale d'identité";
+            case BACCALAUREAT -> "diplôme du baccalauréat";
+            case RELEVE_NOTES -> "relevé de notes";
+            case PHOTO -> "photo d'identité";
+        };
+    }
+
     /** Pièces absentes ou refusées (NON_CONFORME). La liste fournie doit être triée du plus récent au plus ancien. */
     public static List<String> missingTypes(List<StudentDocument> newestFirstDocuments) {
         Map<DocumentType, ComplianceStatus> latest = latestStatus(newestFirstDocuments);
