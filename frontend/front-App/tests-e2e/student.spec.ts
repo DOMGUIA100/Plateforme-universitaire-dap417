@@ -38,6 +38,20 @@ test.describe('Espace étudiant', () => {
     await expect(card.getByRole('link', { name: 'Suivre mon dossier' })).toBeVisible();
   });
 
+  test('attestation d’inscription : imprimable une fois l’inscription validée', async ({ page }) => {
+    await page.route('**/api/enrollments/my**', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.content = body.content.map((item: Record<string, unknown>) => ({ ...item, status: 'VALIDE' }));
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto('/etudiant');
+    await expect(page.getByTestId('congrats')).toBeVisible();
+    await page.getByTestId('congrats').getByRole('link').click();
+    await expect(page.getByTestId('certificate')).toContainText('Attestation d');
+    await expect(page.getByTestId('print-certificate')).toBeVisible();
+  });
+
   test('scénario 7 (N6) : Paiements arrêté, seule sa carte est en erreur puis « Réessayer »', async ({
     page,
     dashboard,

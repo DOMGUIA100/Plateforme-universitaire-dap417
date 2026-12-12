@@ -1,0 +1,52 @@
+<header class="page-header no-print">
+  <h1>Attestation d'inscription</h1>
+  @if (validated() && profile.hasValue()) {
+    <button mat-flat-button type="button" (click)="print()" data-testid="print-certificate">
+      <mat-icon>print</mat-icon>
+      Imprimer ou enregistrer en PDF
+    </button>
+  }
+</header>
+
+@if (loading()) {
+  <p class="muted" role="status">Chargement…</p>
+} @else if (validated(); as enrollment) {
+  @if (profile.hasValue()) {
+    @let student = profile.value();
+    <article class="certificate" aria-labelledby="titre-attestation" data-testid="certificate">
+      <p class="issuer">{{ appName }}</p>
+      <h2 id="titre-attestation">Attestation d'inscription</h2>
+      <p class="body">
+        Il est attesté que <strong>{{ student.fullName }}</strong>
+        @if (student.birthDate) {
+          , né(e) le {{ student.birthDate | date: 'd MMMM y' }},
+        }
+        matricule <strong>{{ student.matricule }}</strong>, est régulièrement inscrit(e) pour l'année universitaire
+        <strong>{{ enrollment.academicYear }}</strong> en <strong>{{ enrollment.formationTitle }}</strong>
+        ({{ enrollment.formationCode }}), au titre d'une {{ typeLabels[enrollment.type].toLowerCase() }}.
+      </p>
+      <dl class="details">
+        <dt>Inscription validée le</dt>
+        <dd>{{ (enrollment.decidedAt ?? enrollment.updatedAt) | date: 'd MMMM y' }}</dd>
+        @if (enrollment.paymentRef) {
+          <dt>Paiement</dt>
+          <dd>{{ enrollment.paymentRef }}</dd>
+        }
+        <dt>Référence de la demande</dt>
+        <dd class="ref">{{ enrollment.id }}</dd>
+      </dl>
+      <p class="footer">
+        Document édité le {{ today | date: 'd MMMM y' }} depuis la plateforme. Le service des inscriptions peut en
+        vérifier l'authenticité à partir de la référence ci-dessus.
+      </p>
+    </article>
+  } @else {
+    <p class="alert" role="alert">Votre profil n'a pas pu être chargé. Réessayez dans un instant.</p>
+  }
+} @else {
+  <section class="card no-print" data-testid="certificate-unavailable">
+    <h2>Attestation pas encore disponible</h2>
+    <p>L'attestation est disponible dès que votre inscription est validée par le service des inscriptions.</p>
+    <a mat-flat-button routerLink="/etudiant/dossier">Suivre mon dossier</a>
+  </section>
+}

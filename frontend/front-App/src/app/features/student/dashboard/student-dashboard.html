@@ -59,6 +59,15 @@
           <app-status-badge [status]="enrollment.status" />
         </div>
         <app-enrollment-timeline [status]="enrollment.status" />
+        @if (enrollment.status === 'VALIDE') {
+          <p class="congrats" data-testid="congrats">
+            <mat-icon aria-hidden="true">celebration</mat-icon>
+            <span>
+              Félicitations, votre inscription est validée !
+              <a routerLink="/etudiant/attestation">Imprimez votre attestation d'inscription</a>.
+            </span>
+          </p>
+        }
         @if (enrollment.status === 'REJETE' && enrollment.rejectionReason) {
           <p class="reason" data-testid="rejection-reason">
             <strong>Motif :</strong> {{ enrollment.rejectionReason }}

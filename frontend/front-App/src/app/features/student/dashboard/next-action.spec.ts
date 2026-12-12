@@ -33,7 +33,7 @@ describe('nextAction', () => {
   });
 
   it('oriente vers les résultats ou le motif selon la décision', () => {
-    expect(nextAction(enrollment('VALIDE'), []).link).toBe('/etudiant/resultats');
+    expect(nextAction(enrollment('VALIDE'), []).link).toBe('/etudiant/attestation');
     expect(nextAction(enrollment('REJETE'), []).label).toContain('motif');
   });
 });

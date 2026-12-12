@@ -78,7 +78,7 @@ export function timelineFor(status: EnrollmentStatus): TimelineModel {
       return {
         steps: [step('Soumis', 'done'), step('Vérification', 'done'), step('Validé', 'success')],
         summary: 'Votre inscription est validée.',
-        next: 'Conservez votre matricule : il vous sera demandé pour toutes vos démarches.',
+        next: "Imprimez votre attestation d'inscription depuis le tableau de bord et conservez votre matricule.",
         actionRequired: false,
       };
     case 'REJETE':

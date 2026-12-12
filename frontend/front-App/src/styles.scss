@@ -96,3 +96,17 @@ mat-icon.mat-icon {
   outline-offset: 2px;
   background: var(--mat-sys-primary-container);
 }
+
+/* Impression (attestation) : barre, menu et éléments marqués no-print sont masqués. */
+@media print {
+  .topbar,
+  .sidenav,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  mat-sidenav-content {
+    margin-left: 0 !important;
+  }
+}

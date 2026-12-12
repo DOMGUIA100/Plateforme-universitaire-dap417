@@ -23,7 +23,7 @@ export function nextAction(enrollment: Enrollment | null, payments: Payment[] | 
     case 'REJETE':
       return { label: 'Voir le motif du rejet', link: '/etudiant/dossier', icon: 'info' };
     case 'VALIDE':
-      return { label: 'Voir mes résultats', link: '/etudiant/resultats', icon: 'school' };
+      return { label: "Imprimer mon attestation d'inscription", link: '/etudiant/attestation', icon: 'print' };
     default: {
       const paid = payments?.some(
         (payment) => payment.enrollmentId === enrollment.id && payment.status === 'CONFIRME',

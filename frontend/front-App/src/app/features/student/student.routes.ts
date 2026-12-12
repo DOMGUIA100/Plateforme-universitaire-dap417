@@ -49,6 +49,11 @@ export const STUDENT_ROUTES: Routes = [
     apis: ['GET /api/results/my'],
   }),
   {
+    path: 'attestation',
+    title: "Attestation d'inscription",
+    loadComponent: () => import('./certificate/certificate-page').then((m) => m.CertificatePage),
+  },
+  {
     path: 'aide',
     title: 'Aide',
     loadComponent: () => import('./help/help-page').then((m) => m.HelpPage),

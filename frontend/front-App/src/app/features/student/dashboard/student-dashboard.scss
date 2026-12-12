@@ -176,3 +176,14 @@
     color: var(--mat-sys-outline);
   }
 }
+
+.congrats {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}

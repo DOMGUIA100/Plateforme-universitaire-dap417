@@ -41,6 +41,7 @@ const SCREENS: { name: string; role: Role | null; path: string; ready: string }[
   { name: 'mon profil', role: 'STUDENT', path: '/etudiant/profil', ready: 'ETU-2026-AB12C345' },
   { name: 'mes pièces', role: 'STUDENT', path: '/etudiant/pieces', ready: 'Photo illisible' },
   { name: 'aide', role: 'STUDENT', path: '/etudiant/aide', ready: 'Questions fréquentes' },
+  { name: 'attestation', role: 'STUDENT', path: '/etudiant/attestation', ready: 'Attestation' },
   { name: "demande d'inscription", role: 'STUDENT', path: '/etudiant/inscription', ready: 'Suivre mon dossier' },
   { name: 'mon dossier', role: 'STUDENT', path: '/etudiant/dossier', ready: "Prise en charge par l'agent" },
   { name: "file des demandes", role: 'INSCRIPTION_AGENT', path: '/agent/inscriptions', ready: 'ETU-2026-AB12C345' },
