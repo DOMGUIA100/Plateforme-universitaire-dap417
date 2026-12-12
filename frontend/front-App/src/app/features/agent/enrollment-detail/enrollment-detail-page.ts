@@ -8,6 +8,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
+import type { Page } from '../../../core/api/api-models';
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import {
   DOCUMENT_LABELS,
@@ -91,6 +92,30 @@ export class EnrollmentDetailPage {
     const userId = this.studentUserId();
     return userId ? `/api/students/${userId}/documents` : undefined;
   });
+
+  /** Plus rien à faire ici (décision rendue, ou dossier rendu à l'étudiant) : on propose la suivante. */
+  protected readonly doneHere = computed(() => {
+    if (!this.enrollment.hasValue()) {
+      return false;
+    }
+    const status = this.enrollment.value().status;
+    return isFinal(status) || status === 'INCOMPLET';
+  });
+
+  /** File des demandes à prendre en charge (chargée seulement quand l'agent en a fini avec celle-ci). */
+  protected readonly queue = httpResource<Page<Enrollment>>(() =>
+    this.doneHere()
+      ? { url: '/api/enrollments', params: { status: 'SOUMIS', page: 0, size: 2 } }
+      : undefined,
+  );
+  protected readonly nextId = computed(() =>
+    this.queue.hasValue()
+      ? (this.queue.value().content.find((item) => item.id !== this.id())?.id ?? null)
+      : null,
+  );
+  protected readonly waiting = computed(() =>
+    this.queue.hasValue() ? this.queue.value().page.totalElements : 0,
+  );
 
   protected readonly latest = computed(() =>
     this.documents.hasValue()

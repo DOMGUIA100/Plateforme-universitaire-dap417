@@ -92,6 +92,19 @@
           }
         }
       }
+      @if (doneHere() && queue.hasValue()) {
+        <div class="next" data-testid="queue-next">
+          @if (nextId(); as nextId) {
+            <a mat-flat-button [routerLink]="['/agent/inscriptions', nextId]" data-testid="next-enrollment">
+              Dossier suivant
+              <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+            </a>
+            <span class="muted small">{{ waiting() }} demande{{ waiting() > 1 ? 's' : '' }} en attente de prise en charge</span>
+          } @else {
+            <p class="muted small" data-testid="queue-empty">Aucune autre demande en attente de prise en charge.</p>
+          }
+        </div>
+      }
     </section>
 
     <section class="card" aria-labelledby="titre-etudiant" data-testid="student-card">

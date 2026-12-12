@@ -257,6 +257,17 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     expect(body.reason).toMatch(/^Photo non conforme : fond clair et uni.*Votre photo a un fond sombre\.$/);
   });
 
+  test('décision rendue : la page propose le dossier suivant de la file', async ({ page }) => {
+    await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), status: 'VALIDE' } });
+    });
+    const queue = page.waitForRequest((r) => r.url().includes('/api/enrollments?') && r.url().includes('status=SOUMIS'));
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await queue;
+    await expect(page.getByTestId('queue-next')).toBeVisible();
+  });
+
   test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
     await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
       const response = await route.fetch();

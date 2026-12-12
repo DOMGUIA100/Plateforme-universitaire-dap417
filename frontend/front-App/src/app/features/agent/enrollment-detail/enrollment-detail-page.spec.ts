@@ -118,6 +118,16 @@ describe('EnrollmentDetailPage', () => {
     await decide;
     TestBed.tick();
     http.expectOne('/api/enrollments/e1/history').flush([]);
+    // Décision rendue : la page propose le dossier suivant de la file.
+    const queue = http.expectOne((r) => r.url === '/api/enrollments');
+    expect(queue.request.params.get('status')).toBe('SOUMIS');
+    queue.flush({
+      content: [{ ...ENROLLMENT, id: 'e2' }],
+      page: { size: 2, number: 0, totalElements: 3, totalPages: 2 },
+    });
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="next-enrollment"]')?.getAttribute('href')).toBe('/agent/inscriptions/e2');
+    expect(root.querySelector('[data-testid="queue-next"]')?.textContent).toContain('3 demandes en attente');
   });
 
   it("affiche le refus d'une validation (paiement non confirmé) et relit l'état de la demande", async () => {
