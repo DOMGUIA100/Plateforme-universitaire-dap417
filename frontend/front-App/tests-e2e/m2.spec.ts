@@ -203,6 +203,19 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await signIn('INSCRIPTION_AGENT');
   });
 
+  test('file : compteurs à traiter, recherche et ordre de traitement', async ({ page }) => {
+    await expect(page.getByTestId('queue-counter').first()).toContainText('à prendre en charge');
+    const search = page.waitForRequest((r) => r.url().includes('/api/enrollments?') && r.url().includes('q=AB12'));
+    await page.getByTestId('queue-search').fill('AB12');
+    await search;
+    const counter = page.getByTestId('queue-counter').first();
+    const filtered = page.waitForRequest((r) => r.url().includes('status=SOUMIS'));
+    await counter.click();
+    await filtered;
+    await expect(counter).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('table-row').first()).toBeVisible();
+  });
+
   test('BF7 : la file des demandes, le filtre par statut et l’ouverture d’un dossier', async ({ page }) => {
     await expect(page).toHaveURL(/\/agent\/inscriptions$/);
     await expect(page.getByTestId('table-row')).toContainText(['ETU-2026-AB12C345']);

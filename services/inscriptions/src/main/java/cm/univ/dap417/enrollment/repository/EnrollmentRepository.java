@@ -1,10 +1,11 @@
 package cm.univ.dap417.enrollment.repository;
-import cm.univ.dap417.enrollment.domain.*; import org.springframework.data.domain.Page; import org.springframework.data.domain.Pageable; import org.springframework.data.jpa.repository.JpaRepository;
+import cm.univ.dap417.enrollment.domain.*; import org.springframework.data.domain.Page; import org.springframework.data.domain.Pageable; import org.springframework.data.jpa.repository.JpaRepository; import org.springframework.data.jpa.repository.JpaSpecificationExecutor; import org.springframework.data.jpa.repository.Query;
 import java.util.UUID;
-public interface EnrollmentRepository extends JpaRepository<Enrollment,UUID>{
+public interface EnrollmentRepository extends JpaRepository<Enrollment,UUID>, JpaSpecificationExecutor<Enrollment>{
  boolean existsByStudentUserIdAndAcademicYearAndStatusNot(UUID studentUserId,String academicYear,EnrollmentStatus excludedStatus);
  Page<Enrollment> findByStudentUserIdOrderByCreatedAtDesc(UUID studentUserId,Pageable pageable);
- Page<Enrollment> findByStatusOrderByCreatedAtDesc(EnrollmentStatus status,Pageable pageable);
- Page<Enrollment> findAllByOrderByCreatedAtDesc(Pageable pageable);
+ /** Nombre de demandes par statut : lignes [EnrollmentStatus, Long]. */
+ @Query("select e.status, count(e) from Enrollment e group by e.status")
+ java.util.List<Object[]> countByStatus();
  java.util.Optional<Enrollment> findFirstByStudentUserIdAndStatusNotInOrderByCreatedAtDesc(UUID studentUserId,java.util.Collection<EnrollmentStatus> finalStatuses);
 }

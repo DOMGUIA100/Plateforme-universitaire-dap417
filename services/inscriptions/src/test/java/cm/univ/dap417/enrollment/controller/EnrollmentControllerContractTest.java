@@ -5,6 +5,7 @@ import cm.univ.dap417.enrollment.common.CorrelationIdFilter;
 import cm.univ.dap417.enrollment.common.GlobalExceptionHandler;
 import cm.univ.dap417.enrollment.common.SecurityProblemHandlers;
 import cm.univ.dap417.enrollment.config.JwtSecurityConfiguration;
+import cm.univ.dap417.enrollment.dto.EnrollmentStatsResponse;
 import cm.univ.dap417.enrollment.dto.EnrollmentSubmitRequest;
 import cm.univ.dap417.enrollment.service.EnrollmentService;
 import org.junit.jupiter.api.BeforeEach;
@@ -115,6 +116,20 @@ class EnrollmentControllerContractTest {
                         .content("{\"decision\":\"REJETER\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.title").value("REASON_REQUIRED"));
+    }
+
+    @Test
+    void agentQueueRejectsAnUnknownSortAndExposesStatusCounts() throws Exception {
+        mvc.perform(get("/api/enrollments").param("sort", "random")
+                        .with(bearer(STUDENT_ID, "INSCRIPTION_AGENT")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+
+        when(service.stats(any())).thenReturn(new EnrollmentStatsResponse(
+                java.util.Map.of(cm.univ.dap417.enrollment.domain.EnrollmentStatus.SOUMIS, 4L)));
+        mvc.perform(get("/api/enrollments/stats").with(bearer(STUDENT_ID, "INSCRIPTION_AGENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.counts.SOUMIS").value(4));
     }
 
     @Test

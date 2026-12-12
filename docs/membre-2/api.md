@@ -25,7 +25,8 @@ Le POST multipart utilise `docType` (CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO) et 
 |---|---|---|---|
 | GET | `/api/formations` | public (sans jeton) | 200 + formations actives |
 | POST | `/api/enrollments` | STUDENT | 201 + statut initial |
-| GET | `/api/enrollments` | INSCRIPTION_AGENT / ADMIN | 200 + page filtrée |
+| GET | `/api/enrollments` | INSCRIPTION_AGENT / ADMIN | 200 + page filtrée (`status`, `academicYear`, `q` matricule/formation, `sort=oldest` par défaut ou `newest`) |
+| GET | `/api/enrollments/stats` | INSCRIPTION_AGENT / ADMIN | 200 + nombre de demandes par statut |
 | GET | `/api/enrollments/my` | STUDENT | 200 + ses demandes paginées |
 | GET | `/api/enrollments/{id}` | propriétaire / agent | 200 + demande et historique |
 | GET | `/api/enrollments/{id}/history` | propriétaire / agent | 200 + chronologie |

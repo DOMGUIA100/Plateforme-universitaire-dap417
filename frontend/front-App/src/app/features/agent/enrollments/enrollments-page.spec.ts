@@ -39,6 +39,10 @@ describe('AgentEnrollmentsPage', () => {
     TestBed.tick();
     const first = http.expectOne((r) => r.url === '/api/enrollments');
     expect(first.request.params.has('status')).toBe(false);
+    expect(first.request.params.get('sort')).toBe('oldest');
+    http.expectOne('/api/enrollments/stats').flush({
+      counts: { SOUMIS: 12, INCOMPLET: 3, EN_COURS_VERIFICATION: 2, A_VERIFIER: 0, VALIDE: 40, REJETE: 5 },
+    });
     first.flush(page([ENROLLMENT, { ...ENROLLMENT, id: 'e2', matricule: 'ETU-2026-ZZ99Y888', resubmittedAt: '2026-12-05T09:00:00Z' }]));
     await fixture.whenStable();
   });
@@ -65,5 +69,43 @@ describe('AgentEnrollmentsPage', () => {
     expect(request.request.params.get('status')).toBe('EN_COURS_VERIFICATION');
     expect(request.request.params.get('page')).toBe('0');
     request.flush(page([]));
+  });
+
+  it('montre les compteurs à traiter ; un clic filtre sur ce statut', async () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const counters = root.querySelectorAll<HTMLButtonElement>('[data-testid="queue-counter"]');
+    expect(counters[0].textContent).toContain('12 à prendre en charge');
+    counters[0].click();
+    TestBed.tick();
+    const request = http.expectOne((r) => r.url === '/api/enrollments');
+    expect(request.request.params.get('status')).toBe('SOUMIS');
+    request.flush(page([]));
+    await fixture.whenStable();
+    expect(counters[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('recherche par matricule ou formation et change l’ordre de la file', () => {
+    fixture.componentInstance['query'].set('ab12');
+    TestBed.tick();
+    const search = http.expectOne((r) => r.url === '/api/enrollments');
+    expect(search.request.params.get('q')).toBe('ab12');
+    search.flush(page([]));
+
+    fixture.componentInstance['onSort']('newest');
+    TestBed.tick();
+    const sorted = http.expectOne((r) => r.url === '/api/enrollments');
+    expect(sorted.request.params.get('sort')).toBe('newest');
+    sorted.flush(page([]));
+  });
+
+  it('signale une demande qui attend depuis plus de 3 jours', () => {
+    const page = fixture.componentInstance as unknown as {
+      isOld: (e: Enrollment) => boolean;
+      ageDays: (e: Enrollment, now?: number) => number;
+    };
+    const old = { ...ENROLLMENT, createdAt: new Date(Date.now() - 5 * 86_400_000).toISOString() };
+    expect(page.isOld(old)).toBe(true);
+    expect(page.isOld({ ...old, status: 'VALIDE' })).toBe(false);
+    expect(page.isOld({ ...old, resubmittedAt: new Date().toISOString() })).toBe(false);
   });
 });

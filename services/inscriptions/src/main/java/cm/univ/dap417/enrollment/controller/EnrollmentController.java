@@ -1,5 +1,6 @@
 package cm.univ.dap417.enrollment.controller;
 
+import cm.univ.dap417.enrollment.common.ApiException;
 import cm.univ.dap417.enrollment.common.AppPrincipal;
 import cm.univ.dap417.enrollment.domain.EnrollmentStatus;
 import cm.univ.dap417.enrollment.dto.*;
@@ -53,10 +54,27 @@ public class EnrollmentController {
     @GetMapping("/api/enrollments")
     public Page<EnrollmentResponse> list(
             @RequestParam(required = false) EnrollmentStatus status,
+            @RequestParam(required = false) String academicYear,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "oldest") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal AppPrincipal principal) {
-        return service.list(status, PageRequest.of(Math.max(page, 0), clamp(size)), principal);
+        if (q != null && q.length() > 100) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR", "La recherche est limitée à 100 caractères.");
+        }
+        boolean newestFirst = switch (sort) {
+            case "newest" -> true;
+            case "oldest" -> false;
+            default -> throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "VALIDATION_ERROR",
+                    "Tri inconnu : utilisez « oldest » ou « newest ».");
+        };
+        return service.list(status, academicYear, q, newestFirst, PageRequest.of(Math.max(page, 0), clamp(size)), principal);
+    }
+
+    @GetMapping("/api/enrollments/stats")
+    public EnrollmentStatsResponse stats(@AuthenticationPrincipal AppPrincipal principal) {
+        return service.stats(principal);
     }
 
     @PatchMapping("/api/enrollments/{id}/take")

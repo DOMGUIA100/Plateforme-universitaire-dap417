@@ -577,17 +577,43 @@ paths:
         - name: academicYear
           in: query
           schema: { $ref: '#/components/schemas/AcademicYear' }
+        - name: q
+          in: query
+          description: Recherche sans casse dans le matricule, le code et l'intitulé de la formation.
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          description: Ordre de la file selon la date de soumission (`oldest` = à traiter en premier).
+          schema: { type: string, enum: [oldest, newest], default: oldest }
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
       responses:
         '200':
-          description: Page de demandes, plus anciennes en premier.
+          description: Page de demandes, plus anciennes en premier (sauf `sort=newest`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EnrollmentPage' }
               example:
                 content: [*enrollmentExample]
                 page: { size: 20, number: 0, totalElements: 1, totalPages: 1 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/enrollments/stats:
+    get:
+      tags: [Enrollments]
+      operationId: getEnrollmentStats
+      summary: Nombre de demandes par statut (compteurs de la file) — INSCRIPTION_AGENT, ADMIN
+      responses:
+        '200':
+          description: Un compteur par statut, 0 compris.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentStats' }
+              example:
+                counts: { SOUMIS: 12, INCOMPLET: 3, EN_COURS_VERIFICATION: 2, A_VERIFIER: 0, VALIDE: 40, REJETE: 5 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
@@ -2044,6 +2070,16 @@ components:
         semester: { $ref: '#/components/schemas/Semester' }
 
     # ---------- Notifications ----------
+    EnrollmentStats:
+      type: object
+      required: [counts]
+      properties:
+        counts:
+          type: object
+          description: Nombre de demandes par statut.
+          propertyNames: { $ref: '#/components/schemas/EnrollmentStatus' }
+          additionalProperties: { type: integer, minimum: 0 }
+
     NotificationEventType:
       type: string
       enum:

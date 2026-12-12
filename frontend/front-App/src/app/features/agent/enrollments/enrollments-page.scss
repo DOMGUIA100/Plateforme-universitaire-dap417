@@ -41,3 +41,43 @@
     color: var(--mat-sys-on-secondary-container);
   }
 }
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  .counter.active {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+}
+
+.filters .search {
+  flex: 1 1 280px;
+}
+
+.submitted {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.age {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  &.old {
+    color: var(--mat-sys-error);
+    font-weight: 500;
+  }
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}

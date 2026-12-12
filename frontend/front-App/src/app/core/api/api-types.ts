@@ -277,6 +277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enrollments/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nombre de demandes par statut (compteurs de la file) — INSCRIPTION_AGENT, ADMIN */
+        get: operations["getEnrollmentStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/enrollments/my": {
         parameters: {
             query?: never;
@@ -1123,6 +1140,12 @@ export interface components {
             published: number;
             academicYear: components["schemas"]["AcademicYear"];
             semester: components["schemas"]["Semester"];
+        };
+        EnrollmentStats: {
+            /** @description Nombre de demandes par statut. */
+            counts: {
+                [key: string]: number;
+            };
         };
         /** @enum {string} */
         NotificationEventType: "ENROLLMENT_SUBMITTED" | "ENROLLMENT_INCOMPLETE" | "ENROLLMENT_IN_REVIEW" | "ENROLLMENT_VALIDATED" | "ENROLLMENT_REJECTED" | "DOCUMENT_REVIEWED" | "PAYMENT_CONFIRMED" | "PAYMENT_FAILED" | "RESULTS_PUBLISHED" | "FINANCIAL_ALERT";
@@ -2114,6 +2137,10 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["EnrollmentStatus"];
                 academicYear?: components["schemas"]["AcademicYear"];
+                /** @description Recherche sans casse dans le matricule, le code et l'intitulé de la formation. */
+                q?: string;
+                /** @description Ordre de la file selon la date de soumission (`oldest` = à traiter en premier). */
+                sort?: "oldest" | "newest";
                 /** @description Numéro de page, à partir de 0. */
                 page?: components["parameters"]["Page"];
                 /** @description Taille de page. */
@@ -2125,7 +2152,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Page de demandes, plus anciennes en premier. */
+            /** @description Page de demandes, plus anciennes en premier (sauf `sort=newest`). */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2165,6 +2192,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -2239,6 +2267,41 @@ export interface operations {
                 };
             };
             422: components["responses"]["Unprocessable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getEnrollmentStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Un compteur par statut, 0 compris. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "counts": {
+                     *         "SOUMIS": 12,
+                     *         "INCOMPLET": 3,
+                     *         "EN_COURS_VERIFICATION": 2,
+                     *         "A_VERIFIER": 0,
+                     *         "VALIDE": 40,
+                     *         "REJETE": 5
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EnrollmentStats"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

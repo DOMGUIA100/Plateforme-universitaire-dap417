@@ -270,11 +270,31 @@ public class EnrollmentService {
     }
 
     @Transactional(readOnly = true)
-    public Page<EnrollmentResponse> list(EnrollmentStatus status, Pageable pageable, AppPrincipal principal) {
+    public Page<EnrollmentResponse> list(EnrollmentStatus status, String academicYear, String q, boolean newestFirst,
+            Pageable pageable, AppPrincipal principal) {
         requireAgent(principal);
         Pageable safe = safePage(pageable);
-        return (status == null ? enrollments.findAllByOrderByCreatedAtDesc(safe)
-                : enrollments.findByStatusOrderByCreatedAtDesc(status, safe)).map(EnrollmentResponse::from);
+        // File de traitement : les plus anciennes d'abord (contrat), sauf demande explicite.
+        Sort order = Sort.by(newestFirst ? Sort.Direction.DESC : Sort.Direction.ASC, "createdAt");
+        var filter = org.springframework.data.jpa.domain.Specification.allOf(
+                EnrollmentSpecifications.hasStatus(status),
+                EnrollmentSpecifications.inAcademicYear(academicYear),
+                EnrollmentSpecifications.matches(q));
+        return enrollments.findAll(filter, PageRequest.of(safe.getPageNumber(), safe.getPageSize(), order))
+                .map(EnrollmentResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public EnrollmentStatsResponse stats(AppPrincipal principal) {
+        requireAgent(principal);
+        var counts = new java.util.EnumMap<EnrollmentStatus, Long>(EnrollmentStatus.class);
+        for (EnrollmentStatus status : EnrollmentStatus.values()) {
+            counts.put(status, 0L);
+        }
+        for (Object[] row : enrollments.countByStatus()) {
+            counts.put((EnrollmentStatus) row[0], (Long) row[1]);
+        }
+        return new EnrollmentStatsResponse(counts);
     }
 
     @Transactional(readOnly = true)

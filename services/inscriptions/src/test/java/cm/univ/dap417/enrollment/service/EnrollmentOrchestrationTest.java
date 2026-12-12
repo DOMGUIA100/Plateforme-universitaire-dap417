@@ -257,6 +257,31 @@ class EnrollmentOrchestrationTest {
         assertThat(paymentAlerts.count()).isEqualTo(1);
     }
 
+    @Test
+    void agentQueueIsOldestFirstSearchableAndCounted() {
+        EnrollmentResponse first = service.submit(request(), student);
+        service.takeForReview(first.id(), agent);
+        service.decide(first.id(), new DecisionRequest("REJETER", "Diplôme non admis"), agent);
+        EnrollmentResponse second = service.submit(request(), student);
+        org.springframework.data.domain.Pageable page = org.springframework.data.domain.PageRequest.of(0, 20);
+
+        assertThat(service.list(null, null, null, false, page, agent).getContent())
+                .extracting(EnrollmentResponse::id).containsExactly(first.id(), second.id());
+        assertThat(service.list(null, null, null, true, page, agent).getContent())
+                .extracting(EnrollmentResponse::id).containsExactly(second.id(), first.id());
+        assertThat(service.list(EnrollmentStatus.SOUMIS, "2026-2027", "abc123", false, page, agent).getContent())
+                .extracting(EnrollmentResponse::id).containsExactly(second.id());
+        assertThat(service.list(null, null, "licence 3", false, page, agent).getTotalElements()).isEqualTo(2);
+        assertThat(service.list(null, null, "100%_", false, page, agent).getTotalElements()).isZero();
+        assertThat(service.list(null, "2025-2026", null, false, page, agent).getTotalElements()).isZero();
+
+        var counts = service.stats(agent).counts();
+        assertThat(counts.get(EnrollmentStatus.SOUMIS)).isEqualTo(1L);
+        assertThat(counts.get(EnrollmentStatus.REJETE)).isEqualTo(1L);
+        assertThat(counts.get(EnrollmentStatus.VALIDE)).isZero();
+        assertThatThrownBy(() -> service.stats(student)).isInstanceOf(ApiException.class);
+    }
+
     private EnrollmentSubmitRequest request() {
         return new EnrollmentSubmitRequest(formationId, "2026-2027", EnrollmentType.INSCRIPTION);
     }

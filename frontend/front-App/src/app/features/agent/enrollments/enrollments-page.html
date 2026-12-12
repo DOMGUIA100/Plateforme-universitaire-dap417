@@ -2,7 +2,36 @@
   <h1>Demandes d'inscription</h1>
 </header>
 
+@if (counts()) {
+  <div class="counters" role="group" aria-label="Demandes à traiter par statut" data-testid="queue-counters">
+    @for (counter of counters; track counter.status) {
+      <button
+        mat-stroked-button
+        type="button"
+        class="counter"
+        [class.active]="status() === counter.status"
+        [attr.aria-pressed]="status() === counter.status"
+        (click)="toggleStatus(counter.status)"
+        data-testid="queue-counter"
+      >
+        <strong>{{ countOf(counter.status) }}</strong> {{ counter.label }}
+      </button>
+    }
+  </div>
+}
+
 <div class="filters" role="search" aria-label="Filtrer les demandes">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+    <mat-label>Rechercher</mat-label>
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input
+      matInput
+      type="search"
+      (input)="onSearch($any($event.target).value)"
+      placeholder="Matricule ou formation"
+      data-testid="queue-search"
+    />
+  </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Statut</mat-label>
     <mat-select [value]="status()" (valueChange)="onStatus($event)" data-testid="status-filter">
@@ -12,7 +41,14 @@
       }
     </mat-select>
   </mat-form-field>
-  <button mat-stroked-button type="button" (click)="enrollments.reload()">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Ordre</mat-label>
+    <mat-select [value]="sort()" (valueChange)="onSort($event)" data-testid="queue-sort">
+      <mat-option value="oldest">Plus anciennes d'abord</mat-option>
+      <mat-option value="newest">Plus récentes d'abord</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="button" (click)="refresh()">
     <mat-icon>refresh</mat-icon>
     Actualiser
   </button>
@@ -23,7 +59,7 @@
   loadingLabel="Chargement des demandes…"
   emptyIcon="assignment"
   emptyTitle="Aucune demande"
-  emptyMessage="Aucune demande ne correspond à ce filtre."
+  emptyMessage="Aucune demande ne correspond à ce filtre ou à cette recherche."
 >
   <ng-template [appAsyncData]="enrollments" let-page>
     <app-responsive-table
@@ -59,7 +95,15 @@
         }
       </ng-template>
       <ng-template appColumn="Soumise le" [appColumnOf]="page.content" let-item>
-        {{ item.createdAt | date: 'd MMM y' }}
+        <span class="submitted">
+          {{ item.createdAt | date: 'd MMM y' }}
+          <span class="age" [class.old]="isOld(item)" data-testid="queue-age">
+            @if (isOld(item)) {
+              <mat-icon aria-hidden="true">schedule</mat-icon>
+            }
+            {{ ageText(item) }}
+          </span>
+        </span>
       </ng-template>
       <ng-template appColumn="Action" [appColumnOf]="page.content" let-item>
         <a
