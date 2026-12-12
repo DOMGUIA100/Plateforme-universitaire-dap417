@@ -49,6 +49,11 @@ export const STUDENT_ROUTES: Routes = [
     apis: ['GET /api/results/my'],
   }),
   {
+    path: 'aide',
+    title: 'Aide',
+    loadComponent: () => import('./help/help-page').then((m) => m.HelpPage),
+  },
+  {
     path: 'notifications',
     title: 'Notifications',
     loadComponent: () =>

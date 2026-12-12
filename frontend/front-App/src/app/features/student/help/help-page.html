@@ -1,0 +1,63 @@
+<header class="page-header">
+  <h1>Aide</h1>
+</header>
+<p class="intro">Tout ce qu'il faut savoir pour que votre inscription se passe bien du premier coup.</p>
+
+<section class="card" aria-labelledby="titre-etapes" data-testid="help-steps">
+  <h2 id="titre-etapes">Les étapes de votre inscription</h2>
+  <ol class="steps">
+    @for (step of steps; track step.title) {
+      <li>
+        <a [routerLink]="step.link"><strong>{{ step.title }}</strong></a>
+        <span class="muted"> — {{ step.text }}</span>
+      </li>
+    }
+  </ol>
+</section>
+
+<section class="card" aria-labelledby="titre-pieces" data-testid="help-documents">
+  <h2 id="titre-pieces">Les 4 pièces à fournir</h2>
+  <ul class="documents">
+    @for (document of documents; track document.label) {
+      <li>
+        <strong>{{ document.label }}</strong>
+        <span class="muted">{{ document.hint }}</span>
+      </li>
+    }
+  </ul>
+  <p class="label">Pour qu'une pièce soit acceptée :</p>
+  <ul>
+    @for (tip of tips; track tip) {
+      <li>{{ tip }}</li>
+    }
+  </ul>
+</section>
+
+<section class="card" aria-labelledby="titre-statuts" data-testid="help-statuses">
+  <h2 id="titre-statuts">Que veut dire le statut de mon dossier ?</h2>
+  <dl class="statuses">
+    @for (item of statuses; track item.status) {
+      <dt><app-status-badge [status]="item.status" /></dt>
+      <dd>{{ item.text }}</dd>
+    }
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="titre-faq" data-testid="help-faq">
+  <h2 id="titre-faq">Questions fréquentes</h2>
+  @for (entry of faq; track entry.question) {
+    <details class="faq">
+      <summary>{{ entry.question }}</summary>
+      <p>{{ entry.answer }}</p>
+    </details>
+  }
+</section>
+
+<section class="card" aria-labelledby="titre-contact" data-testid="help-contact">
+  <h2 id="titre-contact">Besoin d'aide ?</h2>
+  <p>
+    {{ contact.service }}, {{ contact.hours }}.
+    Écrivez à <a [href]="'mailto:' + contact.email">{{ contact.email }}</a> en indiquant votre <strong>matricule</strong>
+    et, si une erreur s'est affichée, sa <strong>référence</strong>.
+  </p>
+</section>

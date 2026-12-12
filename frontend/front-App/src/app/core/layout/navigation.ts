@@ -25,6 +25,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Paiements', icon: 'payments', path: '/etudiant/paiements', roles: ['STUDENT'], soon: true },
   { label: 'Résultats', icon: 'school', path: '/etudiant/resultats', roles: ['STUDENT'], soon: true },
   { label: 'Notifications', icon: 'notifications', path: '/etudiant/notifications', roles: ['STUDENT'] },
+  { label: 'Aide', icon: 'help', path: '/etudiant/aide', roles: ['STUDENT'] },
   // Agents
   {
     label: "Demandes d'inscription",
