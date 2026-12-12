@@ -10,7 +10,8 @@ Ce document décrit comment mettre la plateforme en service sur une machine avec
 | `api-gateway` | `dap417/api-gateway:<version>` | non (réseau interne) |
 | `auth-service` | `dap417/auth-service:<version>` | non |
 | `student-service`, `enrollment-service` | `dap417/student-service:<version>`, `dap417/enrollment-service:<version>` | non |
-| `mock-partners` : Paiements et Notifications simulés (en attendant M3) | `wiremock/wiremock:3.13.1` | non |
+| `notification-service` : notifications et e-mails (SMTP : `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` dans `.env.prod`) | `dap417/notification-service:<version>` | non |
+| `mock-partners` : Paiements simulé (en attendant M3) | `wiremock/wiremock:3.13.1` | non |
 | `postgres` : une base, 6 schémas | `postgres:16` | non |
 
 Fichiers : [`docker-compose.yml`](../docker-compose.yml) + [`docker-compose.prod.yml`](../docker-compose.prod.yml) (projet Docker `dap417-prod`, distinct de la pile de développement). Configuration Nginx : [`infra/nginx/default.conf.template`](../infra/nginx/default.conf.template). Mesures de sécurité : [03-securite.md](03-securite.md).

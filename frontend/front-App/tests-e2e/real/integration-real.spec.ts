@@ -4,8 +4,8 @@ import { expect, test } from '@playwright/test';
  * Intégration de bout en bout (lot M1, étape 5) sur la pile infra/integration/start.ps1 :
  * interface -> Gateway -> Authentification (RS256) + Étudiants et Inscriptions (M2, vérification par JWKS).
  * Un seul jeton, obtenu à la création du compte, sert à tous les services.
- * Paiements et Notifications ne sont pas encore livrés : à travers la Gateway ils répondent 503 (leurs cartes sont en erreur,
- * les autres restent utilisables, N6) ; pour les appels internes de M2, ils sont simulés (mock-partners).
+ * Notifications (M1) est livré. Paiements ne l'est pas encore : à travers la Gateway il répond 503 (sa carte est en erreur,
+ * les autres restent utilisables, N6) ; pour les appels internes de M2, il est simulé (mock-partners).
  */
 test('étudiant : le jeton de connexion est accepté par les services de M2 à travers la Gateway', async ({ page }) => {
   await page.goto('/inscription');

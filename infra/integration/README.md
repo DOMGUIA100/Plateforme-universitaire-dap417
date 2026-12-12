@@ -5,8 +5,9 @@ Fait tourner l'interface avec **les vrais services déjà livrés**, tous **derr
 ```
 interface (ng serve) ──> API Gateway ──> Authentification (M1) ─┐
                          JWT RS256       Étudiants (M2)         ├─> PostgreSQL (1 base, 6 schémas)
-                         X-Correlation-Id Inscriptions (M2)     ┘
-                                          └─> mock-partners : Paiements et Notifications simulés
+                         X-Correlation-Id Inscriptions (M2)     │
+                                          Notifications (M1)     ┘──> MailHog (e-mails, http://localhost:8025)
+                                          └─> mock-partners : Paiements simulé
                                               pour les appels internes de M2 (infra/mock-partners)
 ```
 
@@ -15,7 +16,8 @@ interface (ng serve) ──> API Gateway ──> Authentification (M1) ─┐
 | `/api/auth/**`, `/api/admin/services/health` | Authentification, Gateway (M1) | réel |
 | `/api/students/**` | Étudiants (M2) | réel, jeton RS256 vérifié par le JWKS |
 | `/api/formations`, `/api/enrollments/**` | Inscriptions (M2) | réel, jeton RS256 vérifié par le JWKS |
-| `/api/payments/**`, `/api/results/**`, `/api/notifications/**` | pas encore livrés (M3, Notifications) | **503** de la Gateway, comme prévu (§10) |
+| `/api/notifications/**` | Notifications (M1) | réel : notifications, compteur, lecture ; e-mails dans MailHog |
+| `/api/payments/**`, `/api/results/**` | pas encore livrés (M3) | **503** de la Gateway, comme prévu (§10) |
 
 ## Lancer
 
@@ -43,7 +45,7 @@ cd frontend/front-App ; $env:GATEWAY_URL='http://localhost:8090' ; npm run start
 
 Il lance [`docker-compose.yml`](../../docker-compose.yml), qui contient tous les services livrés : les services de M2 utilisent la base, les schémas et les utilisateurs de `infra/postgres/init-schemas.sql`, et vérifient le jeton RS256 par `http://auth-service:8081/.well-known/jwks.json` (émetteur `dap417-auth`). Il attend ensuite que la Gateway et les services de M2 répondent.
 
-Le simulateur `mock-partners` répond aux appels internes de M2 vers Paiements et Notifications, au format du contrat ([`infra/mock-partners/mappings`](../mock-partners/mappings)). `DEMO_PAYMENT_MODE` choisit la réponse de Paiements : `CONFIRME` (par défaut), `EN_ATTENTE`, `DOWN` (503) ou `SLOW` (4,5 s, au-delà du délai de 1 s d'Inscriptions).
+Le simulateur `mock-partners` répond aux appels internes de M2 vers Paiements, au format du contrat ([`infra/mock-partners/mappings`](../mock-partners/mappings)). `DEMO_PAYMENT_MODE` choisit la réponse de Paiements : `CONFIRME` (par défaut), `EN_ATTENTE`, `DOWN` (503) ou `SLOW` (4,5 s, au-delà du délai de 1 s d'Inscriptions).
 
 ## Vérifier
 
@@ -56,7 +58,7 @@ cd frontend/front-App ; npm run e2e:real          # REAL_BASE_URL si l'interface
 
 Derniers résultats : [`docs/tests/conformite-contrat-integration.md`](../../docs/tests/conformite-contrat-integration.md), le rapport de tests (`docs/05-rapport-tests.md`) et celui de M2 ([`docs/membre-2/rapport-tests.md`](../../docs/membre-2/rapport-tests.md)).
 
-## Ajouter un service livré (M3, Notifications)
+## Ajouter un service livré (M3)
 
 1. Ajouter le service à `docker-compose.yml` avec le nom déjà attendu par la Gateway : `payment-service:8084`, `result-service:8085`, `notification-service:8086`. Pour que M2 l'appelle à la place du simulateur : `PAYMENT_PARTNER_URL=http://payment-service:8084` ou `NOTIFICATION_PARTNER_URL=http://notification-service:8086`.
 2. Lui donner `JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json`.

@@ -1,0 +1,64 @@
+server:
+  port: ${SERVER_PORT:8086}
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:university_db}?currentSchema=schema_notifications
+    username: ${DB_USERNAME:notification_user}
+    password: ${DB_PASSWORD:notification_dev_pass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: schema_notifications
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    schemas: schema_notifications
+    default-schema: schema_notifications
+    create-schemas: false
+  # E-mails : MailHog en développement (http://localhost:8025), serveur SMTP de l'université en production.
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  # Un serveur de messagerie en panne ne rend pas le service indisponible : la file de reprise s'en charge.
+  health:
+    mail:
+      enabled: false
+security:
+  jwt:
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${JWT_ISSUER:dap417-auth}
+  internal-token: ${INTERNAL_SERVICE_TOKEN:dev-internal-token-change-me-32chars}
+notifications:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  mail-from: ${MAIL_FROM:no-reply@univ.test}
+  # File de reprise (scénario 5) : relecture chaque minute, 5 essais au plus.
+  dispatch:
+    enabled: ${NOTIFICATION_DISPATCH_ENABLED:true}
+    interval: ${NOTIFICATION_RETRY_INTERVAL:PT1M}
+    max-attempts: 5
+    batch-size: 50
+  # Amélioration 17 : événements importants envoyés aussi par e-mail, même si l'appelant demande IN_APP.
+  email-events: ${NOTIFICATION_EMAIL_EVENTS:ENROLLMENT_INCOMPLETE,ENROLLMENT_VALIDATED,ENROLLMENT_REJECTED,ENROLLMENT_MESSAGE,PAYMENT_CONFIRMED,PAYMENT_FAILED,RESULTS_PUBLISHED,FINANCIAL_ALERT}
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId}]"

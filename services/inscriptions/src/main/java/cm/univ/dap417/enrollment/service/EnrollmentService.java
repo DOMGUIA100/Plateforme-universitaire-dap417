@@ -329,9 +329,18 @@ public class EnrollmentService {
         String text = request.message().strip();
         EnrollmentHistory saved = history.save(EnrollmentHistory.message(enrollment.getId(),
                 enrollment.getStatus().name(), principal.userId(), text, MDC.get("correlationId")));
-        events.publishEvent(new EnrollmentNotificationRequested(enrollment.getStudentUserId(), null,
+        events.publishEvent(new EnrollmentNotificationRequested(enrollment.getStudentUserId(), studentEmail(enrollment),
                 "ENROLLMENT_MESSAGE", "Message du service des inscriptions", text, MDC.get("correlationId")));
         return EnrollmentHistoryResponse.from(saved);
+    }
+
+    /** Adresse de l'étudiant pour l'e-mail ; Étudiants injoignable : notification dans l'application seulement. */
+    private String studentEmail(Enrollment enrollment) {
+        try {
+            return students.getDossierSummary(enrollment.getStudentUserId(), MDC.get("correlationId")).email();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private void requireAgent(AppPrincipal principal) {

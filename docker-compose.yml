@@ -6,7 +6,7 @@
 #   Gateway (8080) et Authentification (8081) : lot M1 ;
 #   Étudiants (8082) et Inscriptions (8083) : lot M2 ;
 #   Paiements (8084) et Résultats (8085) : lot M3, simulés pour l'instant par mock-partners ;
-#   Notifications (8086), simulé pour l'instant par mock-partners.
+#   Notifications (8086) : lot M1, e-mails envoyés à MailHog en développement.
 # Seule la Gateway sera publiée sur la machine : les services ne sont joignables que sur le réseau interne.
 
 name: dap417
@@ -108,7 +108,7 @@ services:
       JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
       STUDENT_UPLOAD_DIR: /app/uploads/students
-      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://mock-partners:8080}
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://notification-service:8086}
       # Pièce vérifiée : le service Inscriptions met à jour la demande active (route interne).
       ENROLLMENT_SERVICE_URL: http://enrollment-service:8083
     ports:
@@ -136,7 +136,7 @@ services:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
       STUDENT_SERVICE_URL: http://student-service:8082
       PAYMENT_SERVICE_URL: ${PAYMENT_PARTNER_URL:-http://mock-partners:8080}
-      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://mock-partners:8080}
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://notification-service:8086}
       # Réponse du Paiements simulé : CONFIRME, EN_ATTENTE, DOWN (503) ou SLOW (4,5 s). Vide avec le vrai service.
       DEMO_PAYMENT_MODE: ${DEMO_PAYMENT_MODE:-CONFIRME}
       # Destinataire des alertes « rejet après paiement » : compte de démonstration « agent financier ».
@@ -151,9 +151,32 @@ services:
       student-service:
         condition: service_healthy
 
-  # Paiements et Notifications simulés pour les appels internes de M2, en attendant les vrais services
-  # (M3 : payment-service:8084 ; Notifications : notification-service:8086). Réponses au format du contrat :
-  # infra/mock-partners/mappings. Pour brancher un vrai service : PAYMENT_PARTNER_URL / NOTIFICATION_PARTNER_URL.
+  # Service Notifications (M1) : notifications dans l'application (BF12) et e-mails des événements importants,
+  # file de reprise (relecture chaque minute, 5 essais au plus, scénario 5). E-mails visibles sur http://localhost:8025.
+  notification-service:
+    build: ./services/notifications
+    image: dap417/notification-service:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USERNAME: notification_user
+      DB_PASSWORD: ${NOTIFICATION_DB_PASS:-notification_dev_pass}
+      JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+    ports:
+      - "127.0.0.1:${NOTIFICATION_PORT:-8086}:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+
+  # Paiements simulé pour les appels internes de M2, en attendant le vrai service (M3 : payment-service:8084).
+  # Réponses au format du contrat : infra/mock-partners/mappings. Pour brancher le vrai service : PAYMENT_PARTNER_URL.
+  # NOTIFICATION_PARTNER_URL=http://mock-partners:8080 remet l'ancien simulateur de Notifications si besoin.
   mock-partners:
     image: wiremock/wiremock:3.13.1
     restart: unless-stopped
