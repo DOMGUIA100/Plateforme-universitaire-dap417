@@ -16,7 +16,7 @@ describe('relativeTime', () => {
 
 describe('eventStyle', () => {
   it('renvoie vers la page où agir', () => {
-    expect(eventStyle('ENROLLMENT_INCOMPLETE').link).toBe('/etudiant/pieces');
+    expect(eventStyle('ENROLLMENT_INCOMPLETE').link).toBe('/etudiant/dossier');
     expect(eventStyle('PAYMENT_FAILED').link).toBe('/etudiant/paiements');
     expect(eventStyle('RESULTS_PUBLISHED').link).toBe('/etudiant/resultats');
   });

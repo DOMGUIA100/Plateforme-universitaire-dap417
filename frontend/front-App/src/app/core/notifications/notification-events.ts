@@ -13,7 +13,7 @@ interface EventStyle {
 /** Une entrée par type d'événement du contrat : le compilateur signale tout oubli. */
 const EVENT_STYLES: Record<NotificationEventType, EventStyle> = {
   ENROLLMENT_SUBMITTED: { icon: 'send', link: '/etudiant/dossier', linkLabel: 'Voir mon dossier' },
-  ENROLLMENT_INCOMPLETE: { icon: 'warning', link: '/etudiant/pieces', linkLabel: 'Compléter mes pièces' },
+  ENROLLMENT_INCOMPLETE: { icon: 'warning', link: '/etudiant/dossier', linkLabel: 'Corriger mon dossier' },
   ENROLLMENT_IN_REVIEW: { icon: 'manage_search', link: '/etudiant/dossier', linkLabel: 'Voir mon dossier' },
   ENROLLMENT_VALIDATED: { icon: 'verified', link: '/etudiant/dossier', linkLabel: 'Voir mon dossier' },
   ENROLLMENT_REJECTED: { icon: 'cancel', link: '/etudiant/dossier', linkLabel: 'Voir le motif' },

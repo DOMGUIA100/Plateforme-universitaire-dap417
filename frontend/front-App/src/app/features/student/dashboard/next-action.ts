@@ -19,7 +19,7 @@ export function nextAction(enrollment: Enrollment | null, payments: Payment[] | 
   }
   switch (enrollment.status) {
     case 'INCOMPLET':
-      return { label: 'Compléter mes pièces', link: '/etudiant/pieces', icon: 'upload_file' };
+      return { label: 'Corriger mon dossier', link: '/etudiant/dossier', icon: 'upload_file' };
     case 'REJETE':
       return { label: 'Voir le motif du rejet', link: '/etudiant/dossier', icon: 'info' };
     case 'VALIDE':

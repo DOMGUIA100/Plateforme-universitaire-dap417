@@ -11,7 +11,7 @@ describe('nextAction', () => {
   });
 
   it('propose de compléter les pièces si le dossier est incomplet', () => {
-    expect(nextAction(enrollment('INCOMPLET'), []).link).toBe('/etudiant/pieces');
+    expect(nextAction(enrollment('INCOMPLET'), []).link).toBe('/etudiant/dossier');
   });
 
   it("propose de payer tant qu'aucun paiement confirmé n'est rattaché à la demande", () => {
