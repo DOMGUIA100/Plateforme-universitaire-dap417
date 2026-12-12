@@ -38,4 +38,19 @@ describe('EnrollmentTimeline', () => {
       'Votre inscription est validée.',
     );
   });
+
+  it("dit à l'étudiant ce qui va se passer ensuite, ou ce qu'il doit faire", async () => {
+    const waiting = await render('SOUMIS');
+    const next = waiting.querySelector('[data-testid="timeline-next"]');
+    expect(next?.textContent).toContain('Et ensuite ?');
+    expect(next?.textContent).toContain('3 jours ouvrés');
+    expect(next?.classList.contains('todo')).toBe(false);
+  });
+
+  it("signale l'action attendue quand le dossier est incomplet", async () => {
+    const root = await render('INCOMPLET');
+    const next = root.querySelector('[data-testid="timeline-next"]');
+    expect(next?.textContent).toContain('À faire :');
+    expect(next?.classList.contains('todo')).toBe(true);
+  });
 });

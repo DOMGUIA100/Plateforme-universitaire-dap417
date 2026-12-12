@@ -16,7 +16,14 @@ export interface TimelineModel {
   steps: TimelineStep[];
   /** Phrase « Étape actuelle : … » de la maquette (cahier §11.3). */
   summary: string;
+  /** Ce qui va se passer ensuite, ou ce que l'étudiant doit faire. */
+  next: string;
+  /** Vrai si l'étudiant doit agir (le texte « next » commence alors par « À faire »). */
+  actionRequired: boolean;
 }
+
+/** Délai annoncé à l'étudiant pour la prise en charge (à ajuster selon le service). */
+export const REVIEW_DELAY = '3 jours ouvrés';
 
 const STATE_TEXT: Record<StepState, string> = {
   done: 'terminée',
@@ -43,31 +50,43 @@ export function timelineFor(status: EnrollmentStatus): TimelineModel {
       return {
         steps: [step('Soumis', 'current'), step('Vérification', 'upcoming'), step('Décision', 'upcoming')],
         summary: "Demande reçue, en attente de prise en charge par l'agent des inscriptions.",
+        next: `Un agent prendra votre dossier en charge, en général sous ${REVIEW_DELAY}. Rien à faire pour l'instant : vous recevrez une notification à chaque étape.`,
+        actionRequired: false,
       };
     case 'INCOMPLET':
       return {
         steps: [step('Soumis', 'done'), step('Dossier incomplet', 'attention'), step('Décision', 'upcoming')],
         summary: 'Une pièce est manquante ou non conforme : complétez votre dossier.',
+        next: 'Remplacez les pièces signalées dans « Mon dossier », puis soumettez à nouveau votre dossier.',
+        actionRequired: true,
       };
     case 'EN_COURS_VERIFICATION':
       return {
         steps: [step('Soumis', 'done'), step('Vérification', 'current'), step('Décision', 'upcoming')],
         summary: "Vérification de votre dossier par l'agent des inscriptions.",
+        next: "L'agent vérifie vos pièces et votre paiement. Rien à faire pour l'instant : la décision vous sera notifiée.",
+        actionRequired: false,
       };
     case 'A_VERIFIER':
       return {
         steps: [step('Soumis', 'done'), step('Vérification', 'attention'), step('Décision', 'upcoming')],
         summary: 'Validation suspendue : la confirmation du paiement est en attente.',
+        next: "Dès que votre paiement sera confirmé, l'agent rendra sa décision. Si vous avez payé à la caisse, gardez votre reçu.",
+        actionRequired: false,
       };
     case 'VALIDE':
       return {
         steps: [step('Soumis', 'done'), step('Vérification', 'done'), step('Validé', 'success')],
         summary: 'Votre inscription est validée.',
+        next: 'Conservez votre matricule : il vous sera demandé pour toutes vos démarches.',
+        actionRequired: false,
       };
     case 'REJETE':
       return {
         steps: [step('Soumis', 'done'), step('Vérification', 'done'), step('Rejeté', 'failure')],
         summary: 'Votre demande a été rejetée. Le motif est indiqué ci-dessous.',
+        next: 'Lisez le motif ci-dessous. Pour toute question, contactez le service des inscriptions en donnant votre matricule.',
+        actionRequired: false,
       };
   }
 }
@@ -107,6 +126,9 @@ function step(label: string, state: StepState): TimelineStep {
     </ol>
     <p class="summary" data-testid="timeline-summary">
       <strong>Étape actuelle :</strong> {{ model().summary }}
+    </p>
+    <p class="next" [class.todo]="model().actionRequired" data-testid="timeline-next">
+      <strong>{{ model().actionRequired ? 'À faire :' : 'Et ensuite ?' }}</strong> {{ model().next }}
     </p>
   `,
   styleUrl: './enrollment-timeline.scss',
