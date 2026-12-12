@@ -52,6 +52,10 @@
       <strong>{{ displayName() }}</strong>
       <span>{{ roleLabel() }}</span>
     </div>
+    <a mat-menu-item routerLink="/compte/mot-de-passe" data-testid="change-password">
+      <mat-icon>key</mat-icon>
+      <span>Changer mon mot de passe</span>
+    </a>
     @if (devMode) {
       <a mat-menu-item routerLink="/composants">
         <mat-icon>widgets</mat-icon>

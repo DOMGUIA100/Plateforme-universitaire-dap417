@@ -10,6 +10,12 @@
         </p>
       }
 
+      @if (reinitialise()) {
+        <p class="notice" role="status" data-testid="password-reset-done">
+          Mot de passe modifié : connectez-vous avec le nouveau.
+        </p>
+      }
+
       @if (failure(); as failure) {
         <div class="alert" role="alert" tabindex="-1" #alert data-testid="login-error">
           <p>{{ failure.message }}</p>
@@ -73,6 +79,10 @@
           {{ submitting() ? 'Connexion…' : 'Se connecter' }}
         </button>
       </form>
+
+      <p class="switch">
+        <a routerLink="/mot-de-passe-oublie" data-testid="go-forgot">Mot de passe oublié ?</a>
+      </p>
 
       <p class="switch">
         Pas encore de compte ?

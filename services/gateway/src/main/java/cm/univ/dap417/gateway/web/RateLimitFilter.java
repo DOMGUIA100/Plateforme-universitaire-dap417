@@ -31,7 +31,9 @@ import java.util.Set;
 public class RateLimitFilter implements GlobalFilter, Ordered {
 
     private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
-    private static final Set<String> LOGIN_PATHS = Set.of("/api/auth/login", "/api/auth/register");
+    // Mots de passe : connexion, création de compte, changement et réinitialisation (essais en série, envoi d'e-mails).
+    private static final Set<String> LOGIN_PATHS = Set.of("/api/auth/login", "/api/auth/register",
+            "/api/auth/password", "/api/auth/password/forgot", "/api/auth/password/reset");
 
     private final TokenBucketLimiter general;
     private final TokenBucketLimiter login;

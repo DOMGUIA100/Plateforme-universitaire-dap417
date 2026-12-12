@@ -83,6 +83,10 @@ services:
       JWT_PRIVATE_KEY_PATH: ${JWT_PRIVATE_KEY_PATH:-}
       AUTH_DEMO_ACCOUNTS: ${AUTH_DEMO_ACCOUNTS:-true}
       AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:-Demo2026!}
+      # « Mot de passe oublié » : e-mails visibles dans MailHog (http://localhost:8025).
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
     ports:
       # Développement seulement, et sur la machine locale uniquement : en temps normal on passe par la Gateway.
       - "127.0.0.1:${AUTH_PORT:-8081}:8081"

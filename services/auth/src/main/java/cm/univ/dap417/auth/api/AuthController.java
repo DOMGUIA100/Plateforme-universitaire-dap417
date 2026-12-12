@@ -1,10 +1,14 @@
 package cm.univ.dap417.auth.api;
 
 import cm.univ.dap417.auth.api.Dtos.AuthResponse;
+import cm.univ.dap417.auth.api.Dtos.ChangePasswordRequest;
+import cm.univ.dap417.auth.api.Dtos.ForgotPasswordRequest;
+import cm.univ.dap417.auth.api.Dtos.ResetPasswordRequest;
 import cm.univ.dap417.auth.api.Dtos.LoginRequest;
 import cm.univ.dap417.auth.api.Dtos.RegisterRequest;
 import cm.univ.dap417.auth.api.Dtos.UserResponse;
 import cm.univ.dap417.auth.token.TokenService;
+import cm.univ.dap417.auth.user.PasswordService;
 import cm.univ.dap417.auth.user.UserAccount;
 import cm.univ.dap417.auth.user.UserService;
 import jakarta.validation.Valid;
@@ -23,10 +27,12 @@ public class AuthController {
 
     private final UserService userService;
     private final TokenService tokenService;
+    private final PasswordService passwordService;
 
-    public AuthController(UserService userService, TokenService tokenService) {
+    public AuthController(UserService userService, TokenService tokenService, PasswordService passwordService) {
         this.userService = userService;
         this.tokenService = tokenService;
+        this.passwordService = passwordService;
     }
 
     /** 201 + JWT : l'étudiant est connecté dès la création de son compte. */
@@ -45,6 +51,27 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return UserResponse.of(userService.current(UUID.fromString(jwt.getSubject())));
+    }
+
+    /** Changement par l'utilisateur connecté : l'ancien mot de passe est exigé. */
+    @PostMapping("/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                                               @AuthenticationPrincipal Jwt jwt) {
+        passwordService.change(UUID.fromString(jwt.getSubject()), request.currentPassword(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Toujours 202 : la réponse ne dit pas si l'adresse a un compte. */
+    @PostMapping("/password/forgot")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordService.requestReset(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password/reset")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordService.reset(request.token(), request.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     private AuthResponse tokenFor(UserAccount user) {

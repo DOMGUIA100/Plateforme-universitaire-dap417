@@ -77,6 +77,40 @@ public final class Dtos {
         }
     }
 
+    public record ChangePasswordRequest(
+            @NotBlank(message = "Le mot de passe actuel est obligatoire.") String currentPassword,
+            @NotBlank(message = "Le nouveau mot de passe est obligatoire.")
+            @Size(min = 8, max = 72, message = "Le mot de passe doit contenir entre 8 et 72 caractères.")
+            String newPassword) {
+
+        @Override
+        public String toString() {
+            return "ChangePasswordRequest[]";
+        }
+    }
+
+    public record ForgotPasswordRequest(
+            @NotBlank(message = "L'adresse e-mail est obligatoire.")
+            @Email(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", message = "L'adresse e-mail n'est pas valide.")
+            String email) {
+
+        public ForgotPasswordRequest {
+            email = trim(email);
+        }
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank(message = "Le lien de réinitialisation est incomplet.") String token,
+            @NotBlank(message = "Le nouveau mot de passe est obligatoire.")
+            @Size(min = 8, max = 72, message = "Le mot de passe doit contenir entre 8 et 72 caractères.")
+            String newPassword) {
+
+        @Override
+        public String toString() {
+            return "ResetPasswordRequest[]";
+        }
+    }
+
     public record RoleChangeRequest(@NotNull(message = "Le rôle est obligatoire.") Role role) {
     }
 }

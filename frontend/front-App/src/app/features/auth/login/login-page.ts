@@ -54,6 +54,8 @@ export class LoginPage {
   /** Paramètres d'URL posés par l'intercepteur après un 401. */
   readonly expiree = input<string>();
   readonly retour = input<string>();
+  /** Posé après une réinitialisation réussie du mot de passe. */
+  readonly reinitialise = input<string>();
 
   protected readonly appName = APP_NAME;
   protected readonly devMode = isDevMode();

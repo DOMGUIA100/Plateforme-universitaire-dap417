@@ -60,6 +60,9 @@ class AuthApiIntegrationTest {
     @Autowired UserAccountRepository users;
     @Autowired RoleChangeRepository roleChanges;
     @Autowired RsaKeyProvider keys;
+    /** Messagerie simulée : le lien envoyé est relu dans le message. */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.springframework.mail.javamail.JavaMailSender mail;
 
     // ------------------------------------------------------------------ outils
 
@@ -468,6 +471,83 @@ class AuthApiIntegrationTest {
         void routeInconnue() throws Exception {
             assertProblem(mvc.perform(get("/api/auth/nexiste-pas").header(HttpHeaders.AUTHORIZATION,
                     bearer(adminToken()))), 404, "NOT_FOUND");
+        }
+    }
+
+    // ------------------------------------------------------------------ mot de passe
+
+    @Nested
+    class MotDePasse {
+
+        ResultActions post(String path, Object body, String token) throws Exception {
+            var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(path)
+                    .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+            if (token != null) {
+                request.header(HttpHeaders.AUTHORIZATION, bearer(token));
+            }
+            return mvc.perform(request);
+        }
+
+        String registerStudent(String email) throws Exception {
+            return tokenOf(register(Map.of("email", email, "password", "Motdepasse2026!",
+                    "firstName", "Amina", "lastName", "MANGA")).andExpect(status().isCreated()));
+        }
+
+        @Test
+        void lUtilisateurConnecteChangeSonMotDePasseEnDonnantLAncien() throws Exception {
+            String email = uniqueEmail();
+            String token = registerStudent(email);
+
+            ResultActions wrong = post("/api/auth/password",
+                    Map.of("currentPassword", "mauvais", "newPassword", "Nouveau2026!"), token);
+            assertProblem(wrong, 422, "VALIDATION_ERROR");
+            wrong.andExpect(jsonPath("$.errors[0].field").value("currentPassword"));
+
+            post("/api/auth/password", Map.of("currentPassword", "Motdepasse2026!", "newPassword", "Nouveau2026!"), token)
+                    .andExpect(status().isNoContent());
+            login(email, "Motdepasse2026!").andExpect(status().isUnauthorized());
+            login(email, "Nouveau2026!").andExpect(status().isOk());
+        }
+
+        @Test
+        void changementSansJetonRefuse() throws Exception {
+            assertProblem(post("/api/auth/password", Map.of("currentPassword", "a", "newPassword", "Nouveau2026!"), null),
+                    401, "UNAUTHORIZED");
+        }
+
+        @Test
+        void lienParEmailUtilisableUneSeuleFois() throws Exception {
+            String email = uniqueEmail();
+            registerStudent(email);
+            org.mockito.Mockito.clearInvocations(mail);
+
+            post("/api/auth/password/forgot", Map.of("email", email.toUpperCase()), null).andExpect(status().isAccepted());
+            var captor = org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
+            org.mockito.Mockito.verify(mail).send(captor.capture());
+            var message = captor.getValue();
+            assertThat(message.getTo()).containsExactly(email);
+            var matcher = java.util.regex.Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(message.getText());
+            assertThat(matcher.find()).isTrue();
+            String resetToken = matcher.group(1);
+
+            post("/api/auth/password/reset", Map.of("token", resetToken, "newPassword", "Oublie2026!"), null)
+                    .andExpect(status().isNoContent());
+            login(email, "Oublie2026!").andExpect(status().isOk());
+            assertProblem(post("/api/auth/password/reset", Map.of("token", resetToken, "newPassword", "Autre2026!"), null),
+                    422, "INVALID_RESET_TOKEN");
+        }
+
+        @Test
+        void adresseInconnueMemeReponseEtAucunEmail() throws Exception {
+            org.mockito.Mockito.clearInvocations(mail);
+            post("/api/auth/password/forgot", Map.of("email", uniqueEmail()), null).andExpect(status().isAccepted());
+            org.mockito.Mockito.verifyNoInteractions(mail);
+        }
+
+        @Test
+        void jetonInventeRefuse() throws Exception {
+            assertProblem(post("/api/auth/password/reset", Map.of("token", "invente", "newPassword", "Oublie2026!"), null),
+                    422, "INVALID_RESET_TOKEN");
         }
     }
 }

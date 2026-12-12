@@ -39,6 +39,8 @@ public class SecurityConfig {
     static final ServerWebExchangeMatcher PUBLIC_ROUTES = new OrServerWebExchangeMatcher(
             new PathPatternParserServerWebExchangeMatcher("/api/auth/register", HttpMethod.POST),
             new PathPatternParserServerWebExchangeMatcher("/api/auth/login", HttpMethod.POST),
+            new PathPatternParserServerWebExchangeMatcher("/api/auth/password/forgot", HttpMethod.POST),
+            new PathPatternParserServerWebExchangeMatcher("/api/auth/password/reset", HttpMethod.POST),
             new PathPatternParserServerWebExchangeMatcher("/api/formations", HttpMethod.GET),
             new PathPatternParserServerWebExchangeMatcher("/api/payments/callback", HttpMethod.POST),
             new PathPatternParserServerWebExchangeMatcher("/actuator/health/**", HttpMethod.GET),

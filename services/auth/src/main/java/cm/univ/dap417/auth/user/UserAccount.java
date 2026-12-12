@@ -53,6 +53,11 @@ public class UserAccount {
         this.updatedAt = now;
     }
 
+    public void changePassword(String newHash, Instant now) {
+        this.passwordHash = newHash;
+        this.updatedAt = now;
+    }
+
     public void changeRole(Role newRole, Instant now) {
         this.role = newRole;
         this.updatedAt = now;

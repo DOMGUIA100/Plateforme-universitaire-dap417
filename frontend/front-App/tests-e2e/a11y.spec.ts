@@ -33,6 +33,9 @@ async function audit(page: Page, testInfo: TestInfo): Promise<void> {
 const SCREENS: { name: string; role: Role | null; path: string; ready: string }[] = [
   { name: 'connexion', role: null, path: '/connexion', ready: 'Se connecter' },
   { name: 'création de compte', role: null, path: '/inscription', ready: 'Créer mon compte' },
+  { name: 'mot de passe oublié', role: null, path: '/mot-de-passe-oublie', ready: 'Recevoir le lien' },
+  { name: 'nouveau mot de passe', role: null, path: '/mot-de-passe/nouveau?token=abc', ready: 'Enregistrer mon nouveau mot de passe' },
+  { name: 'changer mon mot de passe', role: 'STUDENT', path: '/compte/mot-de-passe', ready: 'Mot de passe actuel' },
   { name: 'tableau de bord', role: 'STUDENT', path: '/etudiant', ready: 'Master 1 Informatique' },
   { name: 'notifications', role: 'STUDENT', path: '/etudiant/notifications', ready: 'Inscription validée' },
   { name: 'mon profil', role: 'STUDENT', path: '/etudiant/profil', ready: 'ETU-2026-AB12C345' },

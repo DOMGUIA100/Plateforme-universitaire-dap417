@@ -58,6 +58,8 @@ Seul Nginx est publié sur la machine (ports 80 et 443, [`docker-compose.prod.ym
 |---|---|
 | Limite de débit | 20 requêtes/s par utilisateur (ou par adresse sans jeton), 10 tentatives de connexion par minute et par adresse ; au-delà **429** avec `Retry-After`. Derrière Nginx, l'adresse vient de `X-Forwarded-For`, que Nginx **écrase** : un client ne peut pas la falsifier |
 | Isolation SQL | Une base, 6 schémas, 6 utilisateurs : chaque service ne lit ni n'écrit que son schéma (25 vérifications, `infra/postgres/test-isolation.ps1`) |
+| Mot de passe oublié | Lien à usage unique valable 30 min, jeton aléatoire de 256 bits dont seul le haché SHA-256 est stocké ; une nouvelle demande annule les précédents ; réponse 202 identique que l'adresse ait un compte ou non ; limité comme la connexion (10 par minute et par adresse IP) |
+| Changement du mot de passe | Ancien mot de passe exigé ; nouveau haché BCrypt |
 | En-têtes du navigateur | `Content-Security-Policy` (scripts du site seulement, aucun script en ligne), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` |
 | CORS | Une seule origine autorisée par la Gateway : l'adresse publique de l'interface (`PUBLIC_ORIGIN`) |
 | Conteneurs | Services lancés avec un utilisateur sans privilèges (uid 10001) ; seul Nginx est publié |

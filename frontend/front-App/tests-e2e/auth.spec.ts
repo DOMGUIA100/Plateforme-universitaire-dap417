@@ -75,6 +75,37 @@ test.describe('Accès et session', () => {
     await expect(page).toHaveURL(/\/etudiant$/);
   });
 
+  test('mot de passe oublié : lien demandé, nouveau mot de passe, retour à la connexion', async ({ page }) => {
+    await page.goto('/connexion');
+    await page.getByTestId('go-forgot').click();
+    await page.getByTestId('forgot-email').fill('amina.manga@univ.test');
+    await page.getByTestId('forgot-submit').click();
+    await expect(page.getByTestId('forgot-sent')).toContainText('Si un compte existe pour amina.manga@univ.test');
+
+    await page.goto('/mot-de-passe/nouveau?token=jeton-de-test');
+    await page.getByTestId('reset-password').fill('Nouveau2026!');
+    await page.getByTestId('reset-confirm').fill('Nouveau2026!');
+    const reset = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/auth/password/reset'));
+    await page.getByTestId('reset-submit').click();
+    expect((await reset).postDataJSON()).toEqual({ token: 'jeton-de-test', newPassword: 'Nouveau2026!' });
+    await expect(page).toHaveURL(/\/connexion\?reinitialise=1$/);
+    await expect(page.getByTestId('password-reset-done')).toBeVisible();
+  });
+
+  test('changer son mot de passe depuis le menu du compte', async ({ page, signIn }) => {
+    await signIn('STUDENT');
+    await page.getByTestId('user-menu').click();
+    await page.getByTestId('change-password').click();
+    await expect(page).toHaveURL(/\/compte\/mot-de-passe$/);
+    await page.getByTestId('password-current').fill('Demo2026!');
+    await page.getByTestId('password-new').fill('Nouveau2026!');
+    await page.getByTestId('password-confirm').fill('Nouveau2026!');
+    const change = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/auth/password'));
+    await page.getByTestId('password-submit').click();
+    expect((await change).postDataJSON()).toEqual({ currentPassword: 'Demo2026!', newPassword: 'Nouveau2026!' });
+    await expect(page.getByText('Mot de passe changé.')).toBeVisible();
+  });
+
   test('la déconnexion efface la session', async ({ page, signIn, shell }) => {
     await signIn('STUDENT');
     await shell.logout();
