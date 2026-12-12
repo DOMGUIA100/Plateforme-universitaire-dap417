@@ -902,6 +902,43 @@ paths:
                 errors: []
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /api/enrollments/{id}/messages:
+    post:
+      tags: [Enrollments]
+      operationId: sendEnrollmentMessage
+      summary: Écrire à l'étudiant au sujet de sa demande — INSCRIPTION_AGENT, ADMIN
+      description: |
+        Message libre de l'agent (amélioration 19). Le statut ne change pas : le message est
+        tracé dans l'historique (`kind` = `MESSAGE`, RG5) puis notifié à l'étudiant (RG7).
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentMessageRequest' }
+            example: { message: Merci de passer au bureau B12 avec l'original de votre diplôme. }
+      responses:
+        '201':
+          description: Message tracé et notifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentHistory' }
+              example:
+                id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+                enrollmentId: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f
+                fromStatus: EN_COURS_VERIFICATION
+                toStatus: EN_COURS_VERIFICATION
+                actorUserId: 0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87
+                comment: Merci de passer au bureau B12 avec l'original de votre diplôme.
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                createdAt: '2026-12-05T10:30:00Z'
+                kind: MESSAGE
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /api/enrollments/{id}/resubmit:
     post:
       tags: [Enrollments]
@@ -2040,6 +2077,16 @@ components:
         comment: { type: [string, 'null'] }
         correlationId: { type: string }
         createdAt: { type: string, format: date-time }
+        kind:
+          type: string
+          enum: [TRANSITION, MESSAGE]
+          default: TRANSITION
+          description: '`MESSAGE` : message libre de l''agent, statut inchangé (`fromStatus` = `toStatus`).'
+    StudentMessageRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 1000 }
     DecisionRequest:
       type: object
       required: [decision]
@@ -2230,6 +2277,7 @@ components:
         - ENROLLMENT_IN_REVIEW
         - ENROLLMENT_VALIDATED
         - ENROLLMENT_REJECTED
+        - ENROLLMENT_MESSAGE
         - DOCUMENT_REVIEWED
         - PAYMENT_CONFIRMED
         - PAYMENT_FAILED

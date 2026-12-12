@@ -133,6 +133,27 @@ class EnrollmentControllerContractTest {
     }
 
     @Test
+    void agentMessageReturns201AndAnEmptyMessageIs422() throws Exception {
+        when(service.sendMessage(any(UUID.class), any(), any())).thenReturn(new cm.univ.dap417.enrollment.dto.EnrollmentHistoryResponse(
+                UUID.randomUUID(), UUID.fromString(ENROLLMENT_ID), "SOUMIS", "SOUMIS", UUID.fromString(STUDENT_ID),
+                "Passez au bureau B12.", "corr-1", java.time.Instant.parse("2026-12-12T10:00:00Z"), "MESSAGE"));
+        mvc.perform(post("/api/enrollments/{id}/messages", ENROLLMENT_ID)
+                        .with(bearer(STUDENT_ID, "INSCRIPTION_AGENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Passez au bureau B12.\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("MESSAGE"))
+                .andExpect(jsonPath("$.comment").value("Passez au bureau B12."));
+
+        mvc.perform(post("/api/enrollments/{id}/messages", ENROLLMENT_ID)
+                        .with(bearer(STUDENT_ID, "INSCRIPTION_AGENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"  \"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+    }
+
+    @Test
     void studentCannotAccessAnotherEnrollmentsHistory() throws Exception {
         when(service.getById(any(UUID.class), any()))
                 .thenThrow(ApiException.forbidden("Cette inscription ne vous appartient pas."));

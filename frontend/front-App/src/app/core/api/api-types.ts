@@ -468,6 +468,27 @@ export interface paths {
         patch: operations["decideEnrollment"];
         trace?: never;
     };
+    "/api/enrollments/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Écrire à l'étudiant au sujet de sa demande — INSCRIPTION_AGENT, ADMIN
+         * @description Message libre de l'agent (amélioration 19). Le statut ne change pas : le message est
+         *     tracé dans l'historique (`kind` = `MESSAGE`, RG5) puis notifié à l'étudiant (RG7).
+         */
+        post: operations["sendEnrollmentMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/enrollments/{id}/resubmit": {
         parameters: {
             query?: never;
@@ -1100,6 +1121,15 @@ export interface components {
             correlationId: string;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * @description `MESSAGE` : message libre de l'agent, statut inchangé (`fromStatus` = `toStatus`).
+             * @default TRANSITION
+             * @enum {string}
+             */
+            kind: "TRANSITION" | "MESSAGE";
+        };
+        StudentMessageRequest: {
+            message: string;
         };
         /** @description `reason` est obligatoire quand `decision` vaut `REJETER`. */
         DecisionRequest: {
@@ -1247,7 +1277,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        NotificationEventType: "ENROLLMENT_SUBMITTED" | "ENROLLMENT_INCOMPLETE" | "ENROLLMENT_IN_REVIEW" | "ENROLLMENT_VALIDATED" | "ENROLLMENT_REJECTED" | "DOCUMENT_REVIEWED" | "PAYMENT_CONFIRMED" | "PAYMENT_FAILED" | "RESULTS_PUBLISHED" | "FINANCIAL_ALERT";
+        NotificationEventType: "ENROLLMENT_SUBMITTED" | "ENROLLMENT_INCOMPLETE" | "ENROLLMENT_IN_REVIEW" | "ENROLLMENT_VALIDATED" | "ENROLLMENT_REJECTED" | "ENROLLMENT_MESSAGE" | "DOCUMENT_REVIEWED" | "PAYMENT_CONFIRMED" | "PAYMENT_FAILED" | "RESULTS_PUBLISHED" | "FINANCIAL_ALERT";
         Notification: {
             /** Format: uuid */
             id: string;
@@ -2865,6 +2895,55 @@ export interface operations {
                 };
             };
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendEnrollmentMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID de la demande d'inscription. */
+                id: components["parameters"]["EnrollmentIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "message": "Merci de passer au bureau B12 avec l'original de votre diplôme."
+                 *     }
+                 */
+                "application/json": components["schemas"]["StudentMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Message tracé et notifié. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d",
+                     *       "enrollmentId": "7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f",
+                     *       "fromStatus": "EN_COURS_VERIFICATION",
+                     *       "toStatus": "EN_COURS_VERIFICATION",
+                     *       "actorUserId": "0c4a2e1f-8b7d-4c6e-a5f4-3e2d1c0b9a87",
+                     *       "comment": "Merci de passer au bureau B12 avec l'original de votre diplôme.",
+                     *       "correlationId": "9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e",
+                     *       "createdAt": "2026-12-05T10:30:00Z",
+                     *       "kind": "MESSAGE"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EnrollmentHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     resubmitEnrollment: {

@@ -158,6 +158,41 @@ describe('EnrollmentDetailPage', () => {
     http.expectOne('/api/enrollments/e1/history').flush([]);
   });
 
+  it("envoie un message libre à l'étudiant puis recharge l'historique", async () => {
+    await open(ENROLLMENT);
+    const send = root.querySelector<HTMLButtonElement>('[data-testid="message-send"]')!;
+    expect(send.disabled).toBe(true);
+    const text = root.querySelector<HTMLTextAreaElement>('[data-testid="message-text"]')!;
+    text.value = '  Passez au bureau B12 avec votre diplôme.  ';
+    text.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(send.disabled).toBe(false);
+
+    const sending = fixture.componentInstance.sendMessage();
+    const post = http.expectOne('/api/enrollments/e1/messages');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ message: 'Passez au bureau B12 avec votre diplôme.' });
+    post.flush({});
+    await sending;
+    TestBed.tick();
+    http.expectOne('/api/enrollments/e1/history').flush([
+      {
+        id: 'h1',
+        enrollmentId: 'e1',
+        fromStatus: 'SOUMIS',
+        toStatus: 'SOUMIS',
+        comment: 'Passez au bureau B12 avec votre diplôme.',
+        correlationId: 'c1',
+        createdAt: '2026-12-12T10:00:00Z',
+        kind: 'MESSAGE',
+      },
+    ]);
+    await fixture.whenStable();
+    expect(text.value).toBe('');
+    expect(root.querySelector('[data-testid="history-message"]')?.textContent).toContain('Message du service des inscriptions');
+    expect(root.querySelector('[data-testid="history-entry"]')?.textContent).toContain('bureau B12');
+  });
+
   it('ne modifie rien si le motif de refus est abandonné', async () => {
     await open(ENROLLMENT);
     reason.value = undefined;

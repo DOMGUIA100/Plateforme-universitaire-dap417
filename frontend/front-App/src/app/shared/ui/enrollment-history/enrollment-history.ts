@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
 
 import type { EnrollmentHistory } from '../../domain/enrollments';
 import { StatusBadge } from '../status-badge/status-badge';
@@ -10,12 +11,18 @@ import { StatusBadge } from '../status-badge/status-badge';
  */
 @Component({
   selector: 'app-enrollment-history',
-  imports: [DatePipe, StatusBadge],
+  imports: [DatePipe, StatusBadge, MatIconModule],
   template: `
     <ol class="history" aria-label="Historique de la demande">
       @for (entry of ordered(); track entry.id) {
-        <li data-testid="history-entry">
+        <li data-testid="history-entry" [class.message]="entry.kind === 'MESSAGE'">
           <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'd MMM y, HH:mm' }}</time>
+          @if (entry.kind === 'MESSAGE') {
+            <span class="change" data-testid="history-message">
+              <mat-icon aria-hidden="true">chat</mat-icon>
+              <strong>Message du service des inscriptions</strong>
+            </span>
+          } @else {
           <span class="change">
             @if (entry.fromStatus) {
               <app-status-badge [status]="entry.fromStatus" />
@@ -24,6 +31,7 @@ import { StatusBadge } from '../status-badge/status-badge';
             }
             <app-status-badge [status]="entry.toStatus" />
           </span>
+          }
           @if (entry.comment) {
             <p class="comment">{{ entry.comment }}</p>
           }
@@ -56,6 +64,12 @@ import { StatusBadge } from '../status-badge/status-badge';
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+    }
+    li.message .comment {
+      padding: 8px 12px;
+      border-left: 3px solid var(--mat-sys-primary);
+      background: var(--mat-sys-surface-container);
+      white-space: pre-line;
     }
     .comment {
       grid-column: 2;

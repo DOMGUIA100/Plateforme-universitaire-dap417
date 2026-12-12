@@ -328,6 +328,17 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     expect((await review).postDataJSON()).toEqual({ status: 'CONFORME' });
   });
 
+  test('amélioration 19 : l’agent écrit à l’étudiant sans changer le statut', async ({ page }) => {
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await expect(page.getByTestId('message-send')).toBeDisabled();
+    await page.getByLabel("Message à l'étudiant").fill('Passez au bureau B12 avec votre diplôme.');
+    const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/messages'));
+    await page.getByTestId('message-send').click();
+    expect((await sent).postDataJSON()).toEqual({ message: 'Passez au bureau B12 avec votre diplôme.' });
+    await expect(page.getByText("Message envoyé à l'étudiant.")).toBeVisible();
+    await expect(page.getByTestId('message-text')).toHaveValue('');
+  });
+
   test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
     await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
       const response = await route.fetch();

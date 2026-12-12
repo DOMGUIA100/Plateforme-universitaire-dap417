@@ -137,6 +137,24 @@ export class EnrollmentDetailPage {
   protected readonly busy = signal<string | null>(null);
   protected readonly failure = signal<UserError | null>(null);
 
+  /** Amélioration 19 : message libre à l'étudiant, tracé dans l'historique et notifié. */
+  protected readonly message = signal('');
+  protected readonly messageMax = 1000;
+
+  async sendMessage(): Promise<void> {
+    const text = this.message().trim();
+    if (!text) {
+      return;
+    }
+    await this.run('message', async () => {
+      await firstValueFrom(
+        this.http.post<EnrollmentHistory>(`/api/enrollments/${this.id()}/messages`, { message: text }),
+      );
+      this.message.set('');
+      this.snackBar.open("Message envoyé à l'étudiant.", 'OK', { duration: 4000 });
+    });
+  }
+
   async take(): Promise<void> {
     await this.run('take', async () => {
       const updated = await firstValueFrom(

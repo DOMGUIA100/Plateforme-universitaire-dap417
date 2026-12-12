@@ -17,6 +17,7 @@ const EVENT_STYLES: Record<NotificationEventType, EventStyle> = {
   ENROLLMENT_IN_REVIEW: { icon: 'manage_search', link: '/etudiant/dossier', linkLabel: 'Voir mon dossier' },
   ENROLLMENT_VALIDATED: { icon: 'verified', link: '/etudiant/attestation', linkLabel: 'Imprimer mon attestation' },
   ENROLLMENT_REJECTED: { icon: 'cancel', link: '/etudiant/dossier', linkLabel: 'Voir le motif' },
+  ENROLLMENT_MESSAGE: { icon: 'chat', link: '/etudiant/dossier', linkLabel: 'Lire le message' },
   DOCUMENT_REVIEWED: { icon: 'description', link: '/etudiant/pieces', linkLabel: 'Voir mes pièces' },
   PAYMENT_CONFIRMED: { icon: 'paid', link: '/etudiant/paiements', linkLabel: 'Voir mes paiements' },
   PAYMENT_FAILED: { icon: 'money_off', link: '/etudiant/paiements', linkLabel: 'Réessayer le paiement' },

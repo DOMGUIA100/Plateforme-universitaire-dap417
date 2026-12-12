@@ -282,6 +282,25 @@ class EnrollmentOrchestrationTest {
         assertThatThrownBy(() -> service.stats(student)).isInstanceOf(ApiException.class);
     }
 
+    @Test
+    void agentMessageIsKeptInHistoryWithoutChangingTheStatus() {
+        EnrollmentResponse submitted = service.submit(request(), student);
+
+        EnrollmentHistoryResponse sent = service.sendMessage(submitted.id(),
+                new StudentMessageRequest("  Merci de passer au bureau B12 avec l'original de votre diplôme.  "), agent);
+
+        assertThat(sent.kind()).isEqualTo("MESSAGE");
+        assertThat(sent.comment()).isEqualTo("Merci de passer au bureau B12 avec l'original de votre diplôme.");
+        assertThat(sent.fromStatus()).isEqualTo("SOUMIS");
+        assertThat(sent.toStatus()).isEqualTo("SOUMIS");
+        assertThat(sent.actorUserId()).isEqualTo(agentId);
+        assertThat(service.getById(submitted.id(), student).status()).isEqualTo(EnrollmentStatus.SOUMIS);
+        assertThat(service.history(submitted.id(), student))
+                .extracting(EnrollmentHistoryResponse::kind).containsExactly("TRANSITION", "MESSAGE");
+        assertThatThrownBy(() -> service.sendMessage(submitted.id(), new StudentMessageRequest("Bonjour"), student))
+                .isInstanceOf(ApiException.class);
+    }
+
     private EnrollmentSubmitRequest request() {
         return new EnrollmentSubmitRequest(formationId, "2026-2027", EnrollmentType.INSCRIPTION);
     }

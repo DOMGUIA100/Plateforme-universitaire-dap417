@@ -33,6 +33,7 @@ const HISTORY: EnrollmentHistory[] = [
     comment: 'Pièces manquantes : CNI',
     correlationId: 'c1',
     createdAt: '2026-12-03T08:00:00Z',
+    kind: 'TRANSITION',
   },
 ];
 

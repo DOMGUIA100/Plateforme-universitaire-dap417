@@ -318,6 +318,22 @@ public class EnrollmentService {
             throw ApiException.forbidden("Cette opération est réservée à l'étudiant connecté.");
     }
 
+    /**
+     * Amélioration 19 : l'agent écrit à l'étudiant. Le message est tracé dans l'historique (RG5)
+     * sans changer le statut, puis notifié à l'étudiant (RG7).
+     */
+    @Transactional
+    public EnrollmentHistoryResponse sendMessage(UUID id, StudentMessageRequest request, AppPrincipal principal) {
+        requireAgent(principal);
+        Enrollment enrollment = find(id);
+        String text = request.message().strip();
+        EnrollmentHistory saved = history.save(EnrollmentHistory.message(enrollment.getId(),
+                enrollment.getStatus().name(), principal.userId(), text, MDC.get("correlationId")));
+        events.publishEvent(new EnrollmentNotificationRequested(enrollment.getStudentUserId(), null,
+                "ENROLLMENT_MESSAGE", "Message du service des inscriptions", text, MDC.get("correlationId")));
+        return EnrollmentHistoryResponse.from(saved);
+    }
+
     private void requireAgent(AppPrincipal principal) {
         if (principal == null || (!principal.hasRole("ROLE_INSCRIPTION_AGENT") && !principal.hasRole("ROLE_ADMIN")))
             throw ApiException.forbidden("Action réservée à l'agent des inscriptions ou à l'administrateur.");

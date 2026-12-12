@@ -212,6 +212,34 @@
           <app-enrollment-history [entries]="entries" />
         </ng-template>
       </app-async-state>
+
+      <form class="student-message" data-testid="message-form" (submit)="$event.preventDefault(); sendMessage()">
+        <label for="message-etudiant">Message à l'étudiant</label>
+        <p class="hint" id="message-aide">
+          Pour demander une précision sans changer le statut. Le message est visible dans son historique et lui est notifié.
+        </p>
+        <textarea
+          id="message-etudiant"
+          data-testid="message-text"
+          rows="3"
+          [attr.maxlength]="messageMax"
+          aria-describedby="message-aide"
+          [value]="message()"
+          (input)="message.set($any($event.target).value)"
+        ></textarea>
+        <div class="message-actions">
+          <span class="hint">{{ message().length }} / {{ messageMax }}</span>
+          <button
+            mat-flat-button
+            type="submit"
+            data-testid="message-send"
+            [disabled]="!message().trim() || busy() !== null"
+          >
+            <mat-icon aria-hidden="true">send</mat-icon>
+            Envoyer à l'étudiant
+          </button>
+        </div>
+      </form>
     </section>
   </ng-template>
 </app-async-state>
