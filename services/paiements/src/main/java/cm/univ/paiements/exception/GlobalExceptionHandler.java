@@ -1,161 +1,215 @@
 
 package cm.univ.paiements.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
+
+import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.time.LocalDateTime;
+import java.net.URI;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /**
-     * Gere les erreurs de validation des donnees recues.
-     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(
-            MethodArgumentNotValidException exception) {
+    public ResponseEntity<ProblemDetail> handleValidation(
+            MethodArgumentNotValidException exception,
+            HttpServletRequest request) {
 
-        Map<String, Object> errors = new LinkedHashMap<>();
+        List<Map<String, String>> errors = new ArrayList<>();
 
-        exception.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(error.getField(), error.getDefaultMessage())
-        );
+        exception.getBindingResult().getFieldErrors().forEach(error -> {
+            Map<String, String> fieldError = new LinkedHashMap<>();
+            fieldError.put("field", error.getField());
+            fieldError.put("message", error.getDefaultMessage());
+            errors.add(fieldError);
+        });
 
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
-                "Les donnees transmises sont invalides.",
-                errors
+                "VALIDATION_ERROR",
+                "Les données transmises sont invalides.",
+                errors,
+                request
         );
     }
 
-    /**
-     * Gere les erreurs liees aux parametres HTTP obligatoires.
-     */
     @ExceptionHandler(MissingRequestHeaderException.class)
-    public ResponseEntity<Map<String, Object>> handleMissingHeader(
-            MissingRequestHeaderException exception) {
+    public ResponseEntity<ProblemDetail> handleMissingHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request) {
+
+        if ("X-Internal-Service-Token".equals(
+                exception.getHeaderName())) {
+
+            return buildResponse(
+                    HttpStatus.FORBIDDEN,
+                    "FORBIDDEN",
+                    "Accès interne refusé.",
+                    List.of(),
+                    request
+            );
+        }
 
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
-                "L'en-tete obligatoire est manquant : "
+                "MISSING_HEADER",
+                "L'en-tête obligatoire est manquant : "
                         + exception.getHeaderName(),
-                null
+                List.of(),
+                request
         );
     }
 
-    /**
-     * Gere les regles metier non respectees.
-     */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, Object>> handleIllegalArgument(
-            IllegalArgumentException exception) {
-
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                exception.getMessage(),
-                null
-        );
-    }
-
-    /**
-     * Gere les conflits lies a la reutilisation
-     * d'une cle d'idempotence.
-     */
-    @ExceptionHandler(IdempotencyConflictException.class)
-    public ResponseEntity<Map<String, Object>> handleIdempotencyConflict(
-            IdempotencyConflictException exception) {
-
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                null
-        );
-    }
-
-    /**
-     * Gere les operations de paiement incompatibles
-     * avec les regles metier.
-     */
-    @ExceptionHandler(InvalidPaymentOperationException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidPaymentOperation(
-            InvalidPaymentOperationException exception) {
-
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                exception.getMessage(),
-                null
-        );
-    }
-
-    /**
-     * Gere les conflits avec les contraintes de la base de donnees.
-     */
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, Object>> handleDataIntegrity(
-            DataIntegrityViolationException exception) {
-
-        return buildResponse(
-                HttpStatus.CONFLICT,
-                "Une operation similaire existe deja ou viole une contrainte.",
-                null
-        );
-    }
-
-    /**
-     * Gere les signatures HMAC invalides des callbacks.
-     */
-    @ExceptionHandler(InvalidCallbackSignatureException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidSignature(
-            InvalidCallbackSignatureException exception) {
+    @ExceptionHandler(InternalServiceUnauthorizedException.class)
+    public ResponseEntity<ProblemDetail> handleInternalUnauthorized(
+            InternalServiceUnauthorizedException exception,
+            HttpServletRequest request) {
 
         return buildResponse(
                 HttpStatus.FORBIDDEN,
-                exception.getMessage(),
-                null
+                "FORBIDDEN",
+                "Accès interne refusé.",
+                List.of(),
+                request
         );
     }
 
-    /**
-     * Gere les paiements introuvables.
-     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ProblemDetail> handleIllegalArgument(
+            IllegalArgumentException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_ARGUMENT",
+                exception.getMessage(),
+                List.of(),
+                request
+        );
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<ProblemDetail> handleIdempotencyConflict(
+            IdempotencyConflictException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "IDEMPOTENCY_CONFLICT",
+                exception.getMessage(),
+                List.of(),
+                request
+        );
+    }
+
+    @ExceptionHandler(InvalidPaymentOperationException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidPaymentOperation(
+            InvalidPaymentOperationException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "INVALID_PAYMENT_OPERATION",
+                exception.getMessage(),
+                List.of(),
+                request
+        );
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleDataIntegrity(
+            DataIntegrityViolationException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "DATA_INTEGRITY_CONFLICT",
+                "Une opération similaire existe déjà ou viole une contrainte.",
+                List.of(),
+                request
+        );
+    }
+
+    @ExceptionHandler(InvalidCallbackSignatureException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidSignature(
+            InvalidCallbackSignatureException exception,
+            HttpServletRequest request) {
+
+        return buildResponse(
+                HttpStatus.FORBIDDEN,
+                "INVALID_CALLBACK_SIGNATURE",
+                exception.getMessage(),
+                List.of(),
+                request
+        );
+    }
+
     @ExceptionHandler(PaymentNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handlePaymentNotFound(
-            PaymentNotFoundException exception) {
+    public ResponseEntity<ProblemDetail> handlePaymentNotFound(
+            PaymentNotFoundException exception,
+            HttpServletRequest request) {
 
         return buildResponse(
                 HttpStatus.NOT_FOUND,
+                "PAYMENT_NOT_FOUND",
                 exception.getMessage(),
-                null
+                List.of(),
+                request
         );
     }
 
-    /**
-     * Construit une reponse d'erreur uniforme.
-     */
-    private ResponseEntity<Map<String, Object>> buildResponse(
+    private ResponseEntity<ProblemDetail> buildResponse(
             HttpStatus status,
-            String message,
-            Map<String, Object> details) {
+            String code,
+            String detail,
+            List<Map<String, String>> errors,
+            HttpServletRequest request) {
 
-        Map<String, Object> body = new LinkedHashMap<>();
+        ProblemDetail problem = ProblemDetail.forStatus(status);
 
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", status.value());
-        body.put("error", status.getReasonPhrase());
-        body.put("message", message);
+        problem.setTitle(code);
+        problem.setDetail(
+                detail == null || detail.isBlank()
+                        ? status.getReasonPhrase()
+                        : detail
+        );
+        problem.setInstance(URI.create(request.getRequestURI()));
 
-        if (details != null && !details.isEmpty()) {
-            body.put("details", details);
+        problem.setProperty("code", code);
+        problem.setProperty("path", request.getRequestURI());
+
+        String correlationId = MDC.get("correlationId");
+
+        if (correlationId == null || correlationId.isBlank()) {
+            correlationId = request.getHeader("X-Correlation-Id");
         }
 
-        return ResponseEntity.status(status).body(body);
+        problem.setProperty(
+                "correlationId",
+                correlationId == null ? "" : correlationId
+        );
+
+        problem.setProperty(
+                "errors",
+                errors == null ? List.of() : errors
+        );
+
+        return ResponseEntity
+                .status(status)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
     }
 }

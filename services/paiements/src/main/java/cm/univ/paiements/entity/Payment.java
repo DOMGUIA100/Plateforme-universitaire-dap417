@@ -9,7 +9,13 @@ import java.util.UUID;
 @Entity
 @Table(
     name = "payments",
-    schema = "schema_payments"
+    schema = "schema_payments",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uk_payments_student_idempotency",
+            columnNames = {"student_user_id", "idempotency_key"}
+        )
+    }
 )
 public class Payment {
 
@@ -26,7 +32,7 @@ public class Payment {
     @Column(name = "student_user_id", nullable = false)
     private UUID studentUserId;
 
-    @Column(name = "idempotency_key", nullable = false, unique = true, length = 100)
+    @Column(name = "idempotency_key", nullable = false, length = 100)
     private String idempotencyKey;
 
     @Column(name = "amount", nullable = false, precision = 10, scale = 2)
@@ -69,8 +75,6 @@ public class Payment {
 
     public Payment() {
     }
-
-    // Getters et setters
 
     public Long getId() {
         return id;

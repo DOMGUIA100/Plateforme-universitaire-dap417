@@ -13,6 +13,7 @@ import cm.univ.paiements.repository.PaymentRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,25 +28,28 @@ public class PaymentCallbackService {
     private final PaymentRepository paymentRepository;
     private final CallbackSignatureService signatureService;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PaymentCallbackService(
             PaymentCallbackRepository callbackRepository,
             PaymentRepository paymentRepository,
             CallbackSignatureService signatureService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            ApplicationEventPublisher eventPublisher) {
 
         this.callbackRepository = callbackRepository;
         this.paymentRepository = paymentRepository;
         this.signatureService = signatureService;
         this.objectMapper = objectMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
-     * Vérifie et traite un callback signé de l'opérateur.
+     * Verifie et traite un callback signe de l'operateur.
      */
     public void processCallback(String rawPayload, String signature) {
 
-        // 1. Vérifier la signature avant de faire confiance au contenu.
+        // 1. Verifier la signature avant de faire confiance au contenu.
         if (!signatureService.verifySignature(rawPayload, signature)) {
             throw new InvalidCallbackSignatureException(
                     "La signature du callback est invalide."
@@ -77,11 +81,11 @@ public class PaymentCallbackService {
                     && request.operatorTxId().length() > 100)) {
 
             throw new IllegalArgumentException(
-                    "Les données du callback sont invalides."
+                    "Les donnees du callback sont invalides."
             );
         }
 
-        // 3. Normaliser le statut reçu.
+        // 3. Normaliser le statut recu.
         String rawStatus = request.status().trim()
                 .toUpperCase(Locale.ROOT);
 
@@ -91,7 +95,7 @@ public class PaymentCallbackService {
             case "ACCEPTED" -> newStatus = PaymentStatus.CONFIRME;
             case "DECLINED" -> newStatus = PaymentStatus.ECHOUE;
             default -> throw new IllegalArgumentException(
-                    "Statut opérateur non reconnu : " + rawStatus
+                    "Statut operateur non reconnu : " + rawStatus
             );
         }
 
@@ -102,13 +106,13 @@ public class PaymentCallbackService {
                         "Paiement introuvable : " + request.paymentRef()
                 ));
 
-        // 5. Préparer l'historique du callback.
+        // 5. Preparer l'historique du callback.
         PaymentCallback callback = new PaymentCallback();
         callback.setPaymentRef(request.paymentRef());
         callback.setRawStatus(rawStatus);
         callback.setSignatureValid(true);
 
-        // 6. Ne jamais modifier un paiement déjà définitif.
+        // 6. Ne jamais modifier un paiement deja definitif.
         if (payment.getStatus() != PaymentStatus.EN_ATTENTE) {
 
             callback.setIgnoredBecauseFinal(true);
@@ -124,12 +128,34 @@ public class PaymentCallbackService {
         payment.setStatus(newStatus);
         payment.setOperatorTxId(request.operatorTxId());
 
-        // L'entité est gérée par JPA : la modification sera persistée
-        // à la validation de la transaction.
+        // 8. Publier l'evenement apres la validation de la transaction.
+        String eventType = newStatus == PaymentStatus.CONFIRME
+                ? "PAYMENT_CONFIRMED"
+                : "PAYMENT_FAILED";
+
+        String title = newStatus == PaymentStatus.CONFIRME
+                ? "Paiement confirmé"
+                : "Échec du paiement";
+
+        String message = newStatus == PaymentStatus.CONFIRME
+                ? "Votre paiement " + payment.getPaymentRef()
+                    + " a été confirmé."
+                : "Votre paiement " + payment.getPaymentRef()
+                    + " n'a pas été confirmé. Veuillez vérifier votre opération.";
+
+        eventPublisher.publishEvent(
+                new PaymentNotificationEvent(
+                        payment.getStudentUserId(),
+                        eventType,
+                        title,
+                        message,
+                        null
+                )
+        );
     }
 
     /**
-     * Conserve la possibilité d'enregistrer un callback manuellement.
+     * Conserve la possibilite d'enregistrer un callback manuellement.
      */
     public PaymentCallback save(PaymentCallback callback) {
         return callbackRepository.save(callback);

@@ -5,14 +5,15 @@ import cm.univ.paiements.entity.Payment;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,30 +21,37 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findByPaymentRef(String paymentRef);
 
-    /**
-     * Recherche un paiement en verrouillant sa ligne en base.
-     * Ã‰vite les modifications concurrentes lors des callbacks.
-     */
+    Optional<Payment> findByStudentUserIdAndIdempotencyKey(
+            UUID studentUserId,
+            String idempotencyKey
+    );
+
+    Optional<Payment> findByEnrollmentId(UUID enrollmentId);
+
+    Page<Payment> findByStudentUserIdOrderByCreatedAtDesc(
+            UUID studentUserId,
+            Pageable pageable
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Payment p WHERE p.paymentRef = :paymentRef")
     Optional<Payment> findByPaymentRefForUpdate(
             @Param("paymentRef") String paymentRef
     );
 
-    Optional<Payment> findByIdempotencyKey(String idempotencyKey);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Payment p WHERE p.id = :id")
+    Optional<Payment> findByIdForUpdate(
+            @Param("id") Long id
+    );
 
-    List<Payment> findByStudentUserIdOrderByCreatedAtDesc(UUID studentUserId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Payment p WHERE p.enrollmentId = :enrollmentId")
+    Optional<Payment> findByEnrollmentIdForUpdate(
+            @Param("enrollmentId") UUID enrollmentId
+    );
 
-    Optional<Payment> findByEnrollmentId(UUID enrollmentId);
-
-    /**
-     * InsÃ¨re un paiement uniquement si sa clÃ© d'idempotence
-     * n'existe pas dÃ©jÃ .
-     */
-    @Modifying(
-        flushAutomatically = true,
-        clearAutomatically = true
-    )
+    @Modifying
     @Query(value = """
         INSERT INTO schema_payments.payments (
             payment_ref,
@@ -61,7 +69,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             :amount,
             :channel
         )
-        ON CONFLICT (idempotency_key) DO NOTHING
+        ON CONFLICT DO NOTHING
         """, nativeQuery = true)
     int insertIfIdempotencyKeyNotExists(
             @Param("paymentRef") String paymentRef,

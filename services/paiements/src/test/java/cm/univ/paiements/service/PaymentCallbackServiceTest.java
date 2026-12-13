@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +38,9 @@ class PaymentCallbackServiceTest {
 
     @Mock
     private CallbackSignatureService signatureService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private PaymentCallbackService service;
 
@@ -58,7 +62,8 @@ class PaymentCallbackServiceTest {
                 callbackRepository,
                 paymentRepository,
                 signatureService,
-                objectMapper
+                objectMapper,
+                eventPublisher
         );
     }
 
@@ -86,6 +91,14 @@ class PaymentCallbackServiceTest {
         assertEquals("TX-987654", payment.getOperatorTxId());
 
         verify(callbackRepository).save(any(PaymentCallback.class));
+
+        ArgumentCaptor<PaymentNotificationEvent> captor =
+                ArgumentCaptor.forClass(PaymentNotificationEvent.class);
+
+        verify(eventPublisher).publishEvent(captor.capture());
+
+        assertEquals(STUDENT_ID, captor.getValue().studentUserId());
+        assertEquals("PAYMENT_CONFIRMED", captor.getValue().eventType());
     }
 
     @Test
@@ -111,6 +124,14 @@ class PaymentCallbackServiceTest {
         assertEquals(PaymentStatus.ECHOUE, payment.getStatus());
 
         verify(callbackRepository).save(any(PaymentCallback.class));
+
+        ArgumentCaptor<PaymentNotificationEvent> captor =
+                ArgumentCaptor.forClass(PaymentNotificationEvent.class);
+
+        verify(eventPublisher).publishEvent(captor.capture());
+
+        assertEquals(STUDENT_ID, captor.getValue().studentUserId());
+        assertEquals("PAYMENT_FAILED", captor.getValue().eventType());
     }
 
     @Test
@@ -143,6 +164,8 @@ class PaymentCallbackServiceTest {
 
         assertTrue(captor.getValue().isIgnoredBecauseFinal());
         assertTrue(captor.getValue().isSignatureValid());
+
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -163,7 +186,7 @@ class PaymentCallbackServiceTest {
                 () -> service.processCallback(payload, signature)
         );
 
-        verifyNoInteractions(paymentRepository, callbackRepository);
+        verifyNoInteractions(paymentRepository, callbackRepository, eventPublisher);
     }
 
     @Test
@@ -188,6 +211,7 @@ class PaymentCallbackServiceTest {
         );
 
         verify(callbackRepository, never()).save(any());
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -208,7 +232,7 @@ class PaymentCallbackServiceTest {
                 () -> service.processCallback(payload, signature)
         );
 
-        verifyNoInteractions(paymentRepository, callbackRepository);
+        verifyNoInteractions(paymentRepository, callbackRepository, eventPublisher);
     }
 
     @Test
@@ -223,7 +247,7 @@ class PaymentCallbackServiceTest {
                 () -> service.processCallback(payload, signature)
         );
 
-        verifyNoInteractions(paymentRepository, callbackRepository);
+        verifyNoInteractions(paymentRepository, callbackRepository, eventPublisher);
     }
 
     private Payment createPendingPayment() {
