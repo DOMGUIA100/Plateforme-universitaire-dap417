@@ -144,6 +144,11 @@ test.describe('Espace étudiant', () => {
     await request;
   });
 
+  test('amélioration 27 : le titre de l’onglet montre le nombre de non lues', async ({ page, notifications }) => {
+    await notifications.open();
+    await expect(page).toHaveTitle(/^\(\d+\) Notifications · Plateforme universitaire$/);
+  });
+
   test('amélioration 28 : « Tout marquer comme lu » en un clic', async ({ page, notifications }) => {
     await notifications.open();
     const patch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/api/notifications/my/read-all'));
