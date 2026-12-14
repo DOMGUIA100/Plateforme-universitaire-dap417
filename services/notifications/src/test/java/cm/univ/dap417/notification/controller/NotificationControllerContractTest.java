@@ -104,6 +104,11 @@ class NotificationControllerContractTest {
                 .andExpect(jsonPath("$.content[0].read").value(false))
                 .andExpect(jsonPath("$.page.totalElements").value(1));
 
+        when(service.markAllRead(any())).thenReturn(new UnreadCountResponse(2));
+        mvc.perform(patch("/api/notifications/my/read-all").with(bearer("STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2));
+
         when(service.unreadCount(any())).thenReturn(new UnreadCountResponse(3));
         mvc.perform(get("/api/notifications/my/unread-count").with(bearer("STUDENT")))
                 .andExpect(status().isOk())

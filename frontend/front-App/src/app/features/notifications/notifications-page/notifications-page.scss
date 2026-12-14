@@ -93,3 +93,16 @@
     padding: 12px;
   }
 }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  .filter {
+    margin-bottom: 0;
+  }
+}

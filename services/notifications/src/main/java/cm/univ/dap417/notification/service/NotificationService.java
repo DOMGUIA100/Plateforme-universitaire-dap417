@@ -86,6 +86,13 @@ public class NotificationService {
         return NotificationResponse.from(notification);
     }
 
+    /** Amélioration 28 : marque toutes les notifications non lues du destinataire. */
+    @Transactional
+    public UnreadCountResponse markAllRead(AppPrincipal principal) {
+        return new UnreadCountResponse(notifications.markAllRead(principal.userId(), Channel.EMAIL,
+                Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS)));
+    }
+
     private static EventType eventType(String value) {
         try {
             return EventType.valueOf(value.strip());

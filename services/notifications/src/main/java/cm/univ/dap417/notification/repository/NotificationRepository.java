@@ -22,6 +22,11 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     long countByRecipientUserIdAndChannelNotAndReadFalse(UUID userId, Channel excluded);
 
+    /** Amélioration 28 : « Tout marquer comme lu » ; renvoie le nombre de notifications marquées. */
+    @Modifying
+    @Query("update Notification n set n.read = true, n.readAt = :now where n.recipientUserId = :userId and n.read = false and n.channel <> :excluded")
+    int markAllRead(@Param("userId") UUID userId, @Param("excluded") Channel excluded, @Param("now") Instant now);
+
     @Query("select n.id from Notification n where n.deliveryStatus = :status and n.nextAttemptAt <= :now order by n.nextAttemptAt")
     List<UUID> findDueIds(@Param("status") DeliveryStatus status, @Param("now") Instant now, Pageable pageable);
 

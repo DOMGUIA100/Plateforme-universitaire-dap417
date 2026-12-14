@@ -94,6 +94,22 @@ class NotificationDeliveryTest {
     }
 
     @Test
+    void markAllReadOnlyTouchesTheCallersUnreadInAppNotifications() {
+        UUID first = service.accept(request("ENROLLMENT_SUBMITTED", null, "IN_APP"));
+        service.accept(request("DOCUMENT_REVIEWED", null, "IN_APP"));
+        service.markRead(first, student);
+        service.accept(request("DOCUMENT_REVIEWED", "amina@univ.test", "EMAIL"));
+        service.accept(new NotificationRequest(other.userId(), null, "enrollment-service", "ENROLLMENT_SUBMITTED",
+                "Autre", "Autre étudiant.", "IN_APP"));
+
+        assertThat(service.markAllRead(student).count()).isEqualTo(1);
+        assertThat(service.unreadCount(student).count()).isZero();
+        assertThat(service.unreadCount(other).count()).isEqualTo(1);
+        assertThat(service.markAllRead(student).count()).isZero();
+        assertThat(service.mine(false, 0, 20, student).getContent()).allMatch(n -> n.read() && n.readAt() != null);
+    }
+
+    @Test
     void keyEventIsAlsoSentByEmailWithALinkToTheRightPage() {
         UUID id = service.accept(request("ENROLLMENT_VALIDATED", "amina@univ.test", "IN_APP"));
         assertThat(notifications.findById(id).orElseThrow().getDeliveryStatus()).isEqualTo(DeliveryStatus.A_ENVOYER);

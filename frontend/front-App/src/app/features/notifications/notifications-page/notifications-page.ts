@@ -81,6 +81,33 @@ export class NotificationsPage {
     this.pageIndex.set(event.pageIndex);
   }
 
+  protected readonly markingAll = signal(false);
+
+  /** Amélioration 28 : marque toutes les notifications non lues en un clic. */
+  async markAllRead(): Promise<void> {
+    if (this.markingAll() || this.unreadCount() === 0) {
+      return;
+    }
+    this.markingAll.set(true);
+    try {
+      const { count } = await firstValueFrom(
+        this.http.patch<{ count: number }>('/api/notifications/my/read-all', null),
+      );
+      this.notifications.reload();
+      this.unread.refresh();
+      this.snackBar.open(
+        count === 1 ? '1 notification marquée comme lue.' : `${count} notifications marquées comme lues.`,
+        'OK',
+        { duration: 4000 },
+      );
+    } catch (error) {
+      const userError = toUserError(error);
+      this.snackBar.open(`${userError.title} : ${userError.message}`, 'Fermer', { duration: 6000 });
+    } finally {
+      this.markingAll.set(false);
+    }
+  }
+
   /** Marque comme lue ; sans effet si elle l'est déjà ou si l'appel est en cours. */
   async markRead(notification: Notification): Promise<void> {
     if (notification.read || this.pending().has(notification.id)) {

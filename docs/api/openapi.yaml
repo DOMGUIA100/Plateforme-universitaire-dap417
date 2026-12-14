@@ -1515,6 +1515,26 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /api/notifications/my/read-all:
+    patch:
+      tags: [Notifications]
+      operationId: markAllMyNotificationsRead
+      summary: Tout marquer comme lu (amélioration 28) — utilisateur connecté
+      description: Idempotent ; renvoie le nombre de notifications qui viennent d'être marquées (0 si déjà à jour).
+      responses:
+        '200':
+          description: Notifications marquées.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count: { type: integer, minimum: 0 }
+              example: { count: 3 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /api/notifications/{id}/read:
     patch:
       tags: [Notifications]

@@ -66,6 +66,21 @@ describe('NotificationsPage', () => {
     expect(root.textContent).toContain('Vous êtes à jour.');
   });
 
+  it('marque tout comme lu en un clic puis recharge la liste et le compteur', async () => {
+    root.querySelector<HTMLButtonElement>('[data-testid="mark-all-read"]')!.click();
+    const patch = http.expectOne('/api/notifications/my/read-all');
+    expect(patch.request.method).toBe('PATCH');
+    patch.flush({ count: 1 });
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    http.expectOne((r) => r.url === '/api/notifications/my').flush(page([{ ...UNREAD, read: true }]));
+    http.expectOne('/api/notifications/my/unread-count').flush({ count: 0 });
+    await fixture.whenStable();
+
+    expect(root.querySelector('[data-testid="mark-all-read"]')).toBeNull();
+    expect(root.textContent).toContain('Vous êtes à jour.');
+  });
+
   it("signale l'échec sans modifier la liste", async () => {
     const snackBar = TestBed.inject(MatSnackBar);
     const open = vi.spyOn(snackBar, 'open');

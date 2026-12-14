@@ -30,6 +30,12 @@ public class NotificationController {
         return service.unreadCount(principal);
     }
 
+    /** Renvoie le nombre de notifications qui viennent d'être marquées comme lues. */
+    @PatchMapping("/api/notifications/my/read-all")
+    public UnreadCountResponse markAllRead(@AuthenticationPrincipal AppPrincipal principal) {
+        return service.markAllRead(principal);
+    }
+
     @PatchMapping("/api/notifications/{id}/read")
     public NotificationResponse markRead(@PathVariable UUID id, @AuthenticationPrincipal AppPrincipal principal) {
         return service.markRead(id, principal);

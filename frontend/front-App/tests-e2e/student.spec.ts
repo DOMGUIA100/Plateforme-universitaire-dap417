@@ -143,4 +143,12 @@ test.describe('Espace étudiant', () => {
     await notifications.unreadFilter().click();
     await request;
   });
+
+  test('amélioration 28 : « Tout marquer comme lu » en un clic', async ({ page, notifications }) => {
+    await notifications.open();
+    const patch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/api/notifications/my/read-all'));
+    await page.getByTestId('mark-all-read').click();
+    await patch;
+    await expect(page.getByText(/marquées? comme lues?\./)).toBeVisible();
+  });
 });
