@@ -390,6 +390,25 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page.getByTestId('message-text')).toHaveValue('');
   });
 
+  test('amélioration 34 : raccourcis clavier de l’agent', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'raccourcis clavier : ordinateur seulement');
+    await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), status: 'SOUMIS' } });
+    });
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await expect(page.getByTestId('take')).toBeVisible();
+    await page.keyboard.press('?');
+    await expect(page.getByTestId('shortcuts-help')).toContainText('Prendre en charge');
+    const take = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/take'));
+    await page.keyboard.press('p');
+    await take;
+    // Pendant une saisie, les lettres restent dans le champ.
+    await page.keyboard.press('m');
+    await page.keyboard.type('pvrs');
+    await expect(page.getByTestId('message-text')).toHaveValue('pvrs');
+  });
+
   test('amélioration 32 : quitter la fiche avec un message non envoyé demande confirmation', async ({ page }) => {
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     await page.getByLabel("Message à l'étudiant").fill('Brouillon en cours');

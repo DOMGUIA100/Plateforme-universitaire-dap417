@@ -42,6 +42,10 @@ import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
+import {
+  KeyboardShortcuts,
+  Shortcut,
+} from '../../../shared/ui/keyboard-shortcuts/keyboard-shortcuts';
 
 type Decision = 'VALIDER' | 'REJETER';
 
@@ -62,6 +66,7 @@ type Decision = 'VALIDER' | 'REJETER';
     AsyncData,
     EnrollmentHistoryList,
     StatusBadge,
+    KeyboardShortcuts,
   ],
   templateUrl: './enrollment-detail-page.html',
   styleUrls: ['../../../shared/ui/page.scss', './enrollment-detail-page.scss'],
@@ -137,6 +142,20 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
   /** Action en cours (prise en charge, décision ou vérification d'une pièce). */
   protected readonly busy = signal<string | null>(null);
   protected readonly failure = signal<UserError | null>(null);
+
+  /** Amélioration 34 : raccourcis clavier de la fiche (boutons visés par leur data-testid). */
+  protected readonly shortcuts: readonly Shortcut[] = [
+    { key: 'p', label: 'Prendre en charge', target: 'take' },
+    {
+      key: 'v',
+      label: "Valider l'inscription (avec confirmation)",
+      target: 'validate',
+      confirm: "Valider cette inscription ? L'étudiant sera prévenu.",
+    },
+    { key: 'r', label: 'Rejeter la demande (motif demandé)', target: 'reject' },
+    { key: 's', label: 'Ouvrir la demande suivante', target: 'next-enrollment' },
+    { key: 'm', label: "Écrire à l'étudiant", target: 'message-text' },
+  ];
 
   /** Amélioration 19 : message libre à l'étudiant, tracé dans l'historique et notifié. */
   protected readonly message = signal('');
