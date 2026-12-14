@@ -27,6 +27,7 @@ import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { FileDrop } from '../../../shared/ui/upload-confirm/file-drop.directive';
 import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
+import { shrinkImage } from '../../../shared/domain/image-shrink';
 
 /**
  * Pièces justificatives (BF3) : une carte par pièce exigée, avec son état de vérification.
@@ -102,8 +103,12 @@ export class DocumentsPage {
     }
   }
 
-  async upload(type: DocumentType, file: File): Promise<void> {
-    if (this.uploading() !== null || !(await this.confirmUpload.confirm(type, file))) {
+  async upload(type: DocumentType, chosen: File): Promise<void> {
+    if (this.uploading() !== null) {
+      return;
+    }
+    const file = await shrinkImage(chosen);
+    if (!(await this.confirmUpload.confirm(type, file))) {
       return;
     }
     this.setError(type, null);

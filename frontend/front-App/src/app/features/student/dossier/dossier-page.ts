@@ -33,6 +33,7 @@ import { EnrollmentTimeline } from '../../../shared/ui/enrollment-timeline/enrol
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { FileDrop } from '../../../shared/ui/upload-confirm/file-drop.directive';
 import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
+import { shrinkImage } from '../../../shared/domain/image-shrink';
 
 /** Pièce qui empêche une nouvelle soumission (absente ou refusée), ou remplacée depuis et en attente de vérification. */
 export interface DocumentToFix {
@@ -152,8 +153,12 @@ export class DossierPage {
     }
   }
 
-  async replace(type: DocumentType, file: File): Promise<void> {
-    if (this.uploading() !== null || !(await this.confirmUpload.confirm(type, file))) {
+  async replace(type: DocumentType, chosen: File): Promise<void> {
+    if (this.uploading() !== null) {
+      return;
+    }
+    const file = await shrinkImage(chosen);
+    if (!(await this.confirmUpload.confirm(type, file))) {
       return;
     }
     this.uploadErrors.update(({ [type]: _, ...rest }) => rest);

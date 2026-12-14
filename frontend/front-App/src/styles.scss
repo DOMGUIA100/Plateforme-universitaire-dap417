@@ -124,3 +124,13 @@ mat-icon.mat-icon {
     grid-column: 1 / -1;
   }
 }
+
+/* Amélioration 30 : « Photographier » seulement sur les écrans tactiles (téléphone, tablette). */
+.camera-button {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  .camera-button {
+    display: inline-flex !important;
+  }
+}

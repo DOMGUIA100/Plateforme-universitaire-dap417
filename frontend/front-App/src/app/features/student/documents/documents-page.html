@@ -95,6 +95,27 @@
                 <mat-icon>upload_file</mat-icon>
                 {{ document ? 'Remplacer' : 'Déposer' }}
               </button>
+              <input
+                #camera
+                type="file"
+                hidden
+                accept="image/*"
+                [attr.capture]="type === 'PHOTO' ? 'user' : 'environment'"
+                (change)="onFileChosen(type, camera)"
+                [attr.data-testid]="'camera-' + type"
+              />
+              <button
+                matButton="outlined"
+                type="button"
+                class="camera-button"
+                [disabled]="uploading() !== null"
+                (click)="camera.click()"
+                [attr.aria-label]="'Photographier : ' + labels[type]"
+                data-testid="camera-button"
+              >
+                <mat-icon>photo_camera</mat-icon>
+                Photographier
+              </button>
               <span class="drop-hint muted small">ou glissez le fichier ici</span>
               @if (document) {
                 <button

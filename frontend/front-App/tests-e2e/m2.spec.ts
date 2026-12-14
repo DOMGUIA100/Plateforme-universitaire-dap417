@@ -79,6 +79,36 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(progress).toBeHidden();
   });
 
+  test('amélioration 30 : une photo trop lourde est réduite avant l’envoi', async ({ page }, testInfo) => {
+    await page.goto('/etudiant/pieces');
+    // « Photographier » n'apparaît que sur écran tactile.
+    const camera = page.locator('[data-doctype="PHOTO"]').getByTestId('camera-button');
+    if (testInfo.project.name === 'mobile') {
+      await expect(camera).toBeVisible();
+    } else {
+      await expect(camera).toBeHidden();
+    }
+    // Image PNG bruitée de 2 400 × 2 400 px (plusieurs Mo), créée dans le navigateur puis choisie.
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 2400;
+      const context = canvas.getContext('2d')!;
+      const pixels = context.createImageData(2400, 2400);
+      for (let i = 0; i < pixels.data.length; i++) pixels.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+      context.putImageData(pixels, 0, 0);
+      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'));
+      const input = document.querySelector<HTMLInputElement>('[data-testid="file-PHOTO"]')!;
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([blob], 'photo-telephone.png', { type: 'image/png' }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const confirm = page.getByRole('dialog', { name: 'Vérifiez votre fichier' });
+    await expect(confirm).toContainText('photo-telephone.jpg');
+    await expect(confirm.getByTestId('confirm-upload')).toBeEnabled();
+    await confirm.getByTestId('cancel-upload').click();
+  });
+
   test('BF3 : les 4 pièces, leur état, et le dépôt d’un fichier', async ({ page }) => {
     await page.goto('/etudiant/pieces');
     await expect(page.getByTestId('document-card')).toHaveCount(4);
