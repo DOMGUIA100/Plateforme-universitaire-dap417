@@ -67,7 +67,8 @@ public class JwtSecurityConfiguration {
                     ? List.of()
                     : List.of(new SimpleGrantedAuthority("ROLE_" + role));
             Set<String> roles = Set.copyOf(granted.stream().map(SimpleGrantedAuthority::getAuthority).toList());
-            AppPrincipal principal = new AppPrincipal(UUID.fromString(jwt.getSubject()), jwt.getClaimAsString("email"), roles);
+            AppPrincipal principal = new AppPrincipal(UUID.fromString(jwt.getSubject()), jwt.getClaimAsString("email"), roles,
+                    jwt.getClaimAsString("name"));
             return new UsernamePasswordAuthenticationToken(principal, jwt, granted);
         };
     }

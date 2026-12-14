@@ -26,6 +26,7 @@ import {
   EnrollmentHistory,
   Student,
   isFinal,
+  reviewerLabel,
 } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
@@ -46,6 +47,7 @@ import {
   KeyboardShortcuts,
   Shortcut,
 } from '../../../shared/ui/keyboard-shortcuts/keyboard-shortcuts';
+import { SessionService } from '../../../core/auth/session.service';
 
 type Decision = 'VALIDER' | 'REJETER';
 
@@ -73,6 +75,12 @@ type Decision = 'VALIDER' | 'REJETER';
 })
 export class EnrollmentDetailPage implements HasUnsavedChanges {
   private readonly http = inject(HttpClient);
+  private readonly sessionService = inject(SessionService);
+
+  /** Amélioration 24 : qui vérifie la demande (« vous » ou nom court). */
+  protected reviewer(item: Enrollment): string {
+    return reviewerLabel(item, this.sessionService.session()?.userId);
+  }
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly downloader = inject(DocumentDownloader);

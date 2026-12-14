@@ -83,15 +83,19 @@ describe('EnrollmentDetailPage', () => {
 
   it("montre l'étudiant, ses 4 pièces et propose la prise en charge d'une demande SOUMIS", async () => {
     await open(ENROLLMENT);
-    expect(root.querySelector('[data-testid="student-card"]')?.textContent).toContain('Amina MANGA');
+    expect(root.querySelector('[data-testid="student-card"]')?.textContent).toContain(
+      'Amina MANGA',
+    );
     expect(root.querySelectorAll('[data-testid="review-document"]').length).toBe(4);
     expect(root.querySelector('[data-testid="take"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="validate"]')).toBeNull();
   });
 
-  it('signale un dossier révisé par l\'étudiant', async () => {
+  it("signale un dossier révisé par l'étudiant", async () => {
     await open({ ...ENROLLMENT, resubmittedAt: '2026-12-05T09:00:00Z' });
-    expect(root.querySelector('[data-testid="revised-notice"]')?.textContent).toContain('Dossier révisé');
+    expect(root.querySelector('[data-testid="revised-notice"]')?.textContent).toContain(
+      'Dossier révisé',
+    );
   });
 
   it('prend en charge la demande puis affiche les boutons de décision', async () => {
@@ -126,17 +130,27 @@ describe('EnrollmentDetailPage', () => {
       page: { size: 2, number: 0, totalElements: 3, totalPages: 2 },
     });
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="next-enrollment"]')?.getAttribute('href')).toBe('/agent/inscriptions/e2');
-    expect(root.querySelector('[data-testid="queue-next"]')?.textContent).toContain('3 demandes en attente');
+    expect(root.querySelector('[data-testid="next-enrollment"]')?.getAttribute('href')).toBe(
+      '/agent/inscriptions/e2',
+    );
+    expect(root.querySelector('[data-testid="queue-next"]')?.textContent).toContain(
+      '3 demandes en attente',
+    );
   });
 
   it("affiche le refus d'une validation (paiement non confirmé) et relit l'état de la demande", async () => {
     await open({ ...ENROLLMENT, status: 'EN_COURS_VERIFICATION' });
     const decide = fixture.componentInstance.decide('VALIDER');
-    http.expectOne('/api/enrollments/e1/decide').flush(
-      { title: 'PAYMENT_NOT_CONFIRMED', status: 409, detail: "La validation est impossible tant que le paiement n'est pas CONFIRME." },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne('/api/enrollments/e1/decide')
+      .flush(
+        {
+          title: 'PAYMENT_NOT_CONFIRMED',
+          status: 409,
+          detail: "La validation est impossible tant que le paiement n'est pas CONFIRME.",
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
     await decide;
     TestBed.tick();
     http.expectOne('/api/enrollments/e1').flush({ ...ENROLLMENT, status: 'EN_COURS_VERIFICATION' });
@@ -189,8 +203,12 @@ describe('EnrollmentDetailPage', () => {
     ]);
     await fixture.whenStable();
     expect(text.value).toBe('');
-    expect(root.querySelector('[data-testid="history-message"]')?.textContent).toContain('Message du service des inscriptions');
-    expect(root.querySelector('[data-testid="history-entry"]')?.textContent).toContain('bureau B12');
+    expect(root.querySelector('[data-testid="history-message"]')?.textContent).toContain(
+      'Message du service des inscriptions',
+    );
+    expect(root.querySelector('[data-testid="history-entry"]')?.textContent).toContain(
+      'bureau B12',
+    );
   });
 
   it('ne modifie rien si le motif de refus est abandonné', async () => {

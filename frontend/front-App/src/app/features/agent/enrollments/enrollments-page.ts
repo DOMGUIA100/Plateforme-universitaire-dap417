@@ -14,10 +14,12 @@ import {
   ENROLLMENT_TYPE_LABELS,
   Enrollment,
   isFinal,
+  reviewerLabel,
 } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { ResponsiveTable, TableColumn } from '../../../shared/ui/responsive-table/responsive-table';
 import { StatusBadge, statusStyle } from '../../../shared/ui/status-badge/status-badge';
+import { SessionService } from '../../../core/auth/session.service';
 
 /** Statuts « à traiter » mis en avant par les compteurs, avec un libellé orienté action. */
 const QUEUE_COUNTERS: readonly { status: EnrollmentStatus; label: string }[] = [
@@ -56,6 +58,12 @@ const DAY_MS = 24 * 3600 * 1000;
   styleUrls: ['../../../shared/ui/page.scss', './enrollments-page.scss'],
 })
 export class AgentEnrollmentsPage {
+  private readonly sessionService = inject(SessionService);
+  /** « Pris par … » : nom court de l'agent qui vérifie la demande, ou « vous ». */
+  protected reviewer(item: Enrollment): string {
+    return reviewerLabel(item, this.sessionService.session()?.userId);
+  }
+
   protected readonly statuses = ENROLLMENT_STATUSES;
   protected readonly typeLabels = ENROLLMENT_TYPE_LABELS;
   protected readonly statusLabel = (status: EnrollmentStatus) => statusStyle(status).label;
@@ -85,8 +93,12 @@ export class AgentEnrollmentsPage {
     return { url: '/api/enrollments', params };
   });
 
-  protected readonly stats = httpResource<Schemas['EnrollmentStats']>(() => '/api/enrollments/stats');
-  protected readonly counts = computed(() => (this.stats.hasValue() ? this.stats.value().counts : null));
+  protected readonly stats = httpResource<Schemas['EnrollmentStats']>(
+    () => '/api/enrollments/stats',
+  );
+  protected readonly counts = computed(() =>
+    this.stats.hasValue() ? this.stats.value().counts : null,
+  );
 
   protected readonly trackEnrollment = (enrollment: Enrollment) => enrollment.id;
 
@@ -142,6 +154,8 @@ export class AgentEnrollmentsPage {
 
   /** Demande non décidée qui attend depuis plus longtemps que le délai annoncé. */
   protected isOld(item: Enrollment): boolean {
-    return !isFinal(item.status) && item.status !== 'INCOMPLET' && this.ageDays(item) >= OLD_AFTER_DAYS;
+    return (
+      !isFinal(item.status) && item.status !== 'INCOMPLET' && this.ageDays(item) >= OLD_AFTER_DAYS
+    );
   }
 }

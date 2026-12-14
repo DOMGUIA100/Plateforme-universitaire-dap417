@@ -75,10 +75,17 @@ public class EnrollmentService {
         Enrollment enrollment = find(id);
         ensureNotFinal(enrollment);
         if (enrollment.getStatus() != EnrollmentStatus.SOUMIS) {
+            // Amélioration 24 : un autre agent l'a prise entre-temps ; on dit qui.
+            if (enrollment.getStatus() == EnrollmentStatus.EN_COURS_VERIFICATION && enrollment.getReviewerName() != null
+                    && !principal.userId().equals(enrollment.getReviewerId())) {
+                throw ApiException.conflict("INVALID_STATE", "Cette demande est déjà prise en charge par "
+                        + enrollment.getReviewerName() + ".");
+            }
             throw ApiException.conflict("INVALID_STATE", "Seules les demandes SOUMIS peuvent être prises en charge.");
         }
+        enrollment.assignReviewer(principal.userId(), principal.displayName(), Instant.now());
         transition(enrollment, EnrollmentStatus.EN_COURS_VERIFICATION, principal.userId(),
-                "Dossier pris en charge par l'agent des inscriptions.");
+                "Dossier pris en charge par " + principal.displayName() + ".");
         notifyStatus(enrollment, null);
         return EnrollmentResponse.from(enrollment);
     }

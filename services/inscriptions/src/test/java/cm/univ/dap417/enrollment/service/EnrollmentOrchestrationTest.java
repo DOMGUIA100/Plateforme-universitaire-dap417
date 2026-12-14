@@ -301,6 +301,26 @@ class EnrollmentOrchestrationTest {
                 .isInstanceOf(ApiException.class);
     }
 
+    @Test
+    void takingARequestRecordsTheReviewerAndTellsOtherAgentsWhoHasIt() {
+        EnrollmentResponse submitted = service.submit(request(), student);
+        AppPrincipal paul = new AppPrincipal(agentId, "agent@test.local", Set.of("ROLE_INSCRIPTION_AGENT"), "Paul NDONGO");
+        AppPrincipal other = new AppPrincipal(UUID.randomUUID(), "autre@test.local", Set.of("ROLE_INSCRIPTION_AGENT"), "Marie EKO");
+
+        EnrollmentResponse taken = service.takeForReview(submitted.id(), paul);
+
+        assertThat(taken.reviewerId()).isEqualTo(agentId);
+        assertThat(taken.reviewerName()).isEqualTo("Paul NDONGO");
+        assertThat(taken.takenAt()).isNotNull();
+        assertThat(service.list(EnrollmentStatus.EN_COURS_VERIFICATION, null, null, false,
+                org.springframework.data.domain.PageRequest.of(0, 20), other).getContent())
+                .extracting(EnrollmentResponse::reviewerName).containsExactly("Paul NDONGO");
+        assertThatThrownBy(() -> service.takeForReview(submitted.id(), other))
+                .isInstanceOf(ApiException.class).hasMessageContaining("déjà prise en charge par Paul NDONGO");
+        assertThat(service.history(submitted.id(), agent)).extracting(EnrollmentHistoryResponse::comment)
+                .contains("Dossier pris en charge par Paul NDONGO.");
+    }
+
     private EnrollmentSubmitRequest request() {
         return new EnrollmentSubmitRequest(formationId, "2026-2027", EnrollmentType.INSCRIPTION);
     }

@@ -11,12 +11,28 @@
     </header>
     <app-keyboard-shortcuts [shortcuts]="shortcuts" />
 
+    @if (reviewer(item); as who) {
+      <p class="notice reviewer" data-testid="reviewer-notice" role="status">
+        <mat-icon aria-hidden="true">person</mat-icon>
+        <span>
+          @if (who === 'vous') {
+            <strong>Vous traitez cette demande</strong> depuis
+            {{ item.takenAt | date: "d MMMM 'à' HH'h'mm" }}.
+          } @else {
+            <strong>En cours chez {{ who }}</strong> depuis
+            {{ item.takenAt | date: "d MMMM 'à' HH'h'mm" }} : évitez de la traiter en parallèle.
+          }
+        </span>
+      </p>
+    }
+
     @if (item.resubmittedAt) {
       <p class="notice revised" data-testid="revised-notice">
         <mat-icon aria-hidden="true">published_with_changes</mat-icon>
         <span>
-          <strong>Dossier révisé</strong> : l'étudiant a remplacé des pièces et a soumis à nouveau son dossier le
-          {{ item.resubmittedAt | date: 'd MMMM y à HH:mm' }}. Vérifiez en priorité les pièces « En attente ».
+          <strong>Dossier révisé</strong> : l'étudiant a remplacé des pièces et a soumis à nouveau
+          son dossier le {{ item.resubmittedAt | date: 'd MMMM y à HH:mm' }}. Vérifiez en priorité
+          les pièces « En attente ».
         </span>
       </p>
     }
@@ -46,7 +62,9 @@
 
       @if (failure(); as failure) {
         <div class="alert" role="alert" tabindex="-1" #alert data-testid="decision-error">
-          <p><strong>{{ failure.title }}</strong> : {{ failure.message }}</p>
+          <p>
+            <strong>{{ failure.title }}</strong> : {{ failure.message }}
+          </p>
           @if (failure.correlationId) {
             <app-error-reference [id]="failure.correlationId" />
           }
@@ -56,7 +74,13 @@
       @switch (item.status) {
         @case ('SOUMIS') {
           <div class="actions">
-            <button mat-flat-button type="button" (click)="take()" [disabled]="busy() !== null" data-testid="take">
+            <button
+              mat-flat-button
+              type="button"
+              (click)="take()"
+              [disabled]="busy() !== null"
+              data-testid="take"
+            >
               <mat-icon>assignment_ind</mat-icon>
               Prendre en charge
             </button>
@@ -64,14 +88,27 @@
         }
         @case ('EN_COURS_VERIFICATION') {
           <p class="muted small">
-            La validation exige les 4 pièces conformes et un paiement confirmé : le service le vérifie au moment de la décision.
+            La validation exige les 4 pièces conformes et un paiement confirmé : le service le
+            vérifie au moment de la décision.
           </p>
           <div class="actions">
-            <button mat-flat-button type="button" (click)="decide('VALIDER')" [disabled]="busy() !== null" data-testid="validate">
+            <button
+              mat-flat-button
+              type="button"
+              (click)="decide('VALIDER')"
+              [disabled]="busy() !== null"
+              data-testid="validate"
+            >
               <mat-icon>check_circle</mat-icon>
               Valider l'inscription
             </button>
-            <button mat-stroked-button type="button" (click)="decide('REJETER')" [disabled]="busy() !== null" data-testid="reject">
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="decide('REJETER')"
+              [disabled]="busy() !== null"
+              data-testid="reject"
+            >
               <mat-icon>cancel</mat-icon>
               Rejeter
             </button>
@@ -79,14 +116,18 @@
         }
         @case ('INCOMPLET') {
           <p class="notice" data-testid="waiting-student">
-            En attente de l'étudiant : il doit remplacer les pièces refusées, puis soumettre à nouveau son dossier.
-            Pièce refusée par erreur ? Marquez-la « Conforme » : le dossier redevient « Soumis ».
+            En attente de l'étudiant : il doit remplacer les pièces refusées, puis soumettre à
+            nouveau son dossier. Pièce refusée par erreur ? Marquez-la « Conforme » : le dossier
+            redevient « Soumis ».
           </p>
         }
         @default {
           @if (final(item.status)) {
             <p class="muted" data-testid="final-decision">
-              Décision rendue{{ item.decidedAt ? ' le ' + (item.decidedAt | date: 'd MMMM y à HH:mm') : '' }} : elle ne peut plus être modifiée.
+              Décision rendue{{
+                item.decidedAt ? ' le ' + (item.decidedAt | date: 'd MMMM y à HH:mm') : ''
+              }}
+              : elle ne peut plus être modifiée.
             </p>
           } @else {
             <p class="notice">Validation suspendue : la confirmation du paiement est en attente.</p>
@@ -96,13 +137,22 @@
       @if (doneHere() && queue.hasValue()) {
         <div class="next" data-testid="queue-next">
           @if (nextId(); as nextId) {
-            <a mat-flat-button [routerLink]="['/agent/inscriptions', nextId]" data-testid="next-enrollment">
+            <a
+              mat-flat-button
+              [routerLink]="['/agent/inscriptions', nextId]"
+              data-testid="next-enrollment"
+            >
               Dossier suivant
               <mat-icon iconPositionEnd>arrow_forward</mat-icon>
             </a>
-            <span class="muted small">{{ waiting() }} demande{{ waiting() > 1 ? 's' : '' }} en attente de prise en charge</span>
+            <span class="muted small"
+              >{{ waiting() }} demande{{ waiting() > 1 ? 's' : '' }} en attente de prise en
+              charge</span
+            >
           } @else {
-            <p class="muted small" data-testid="queue-empty">Aucune autre demande en attente de prise en charge.</p>
+            <p class="muted small" data-testid="queue-empty">
+              Aucune autre demande en attente de prise en charge.
+            </p>
           }
         </div>
       }
@@ -120,7 +170,9 @@
             <dt>Adresse e-mail</dt>
             <dd>{{ profile.email }}</dd>
             <dt>Date de naissance</dt>
-            <dd>{{ profile.birthDate ? (profile.birthDate | date: 'd MMMM y') : 'Non renseignée' }}</dd>
+            <dd>
+              {{ profile.birthDate ? (profile.birthDate | date: 'd MMMM y') : 'Non renseignée' }}
+            </dd>
             <dt>Téléphone</dt>
             <dd>{{ profile.phone || 'Non renseigné' }}</dd>
           </dl>
@@ -135,7 +187,11 @@
           <span class="muted small">{{ compliant() }} / 4 conformes</span>
         }
       </h2>
-      <app-async-state [resource]="documents" [isEmpty]="neverEmpty" loadingLabel="Chargement des pièces…">
+      <app-async-state
+        [resource]="documents"
+        [isEmpty]="neverEmpty"
+        loadingLabel="Chargement des pièces…"
+      >
         <ng-template [appAsyncData]="documents">
           <ul class="documents">
             @for (type of types; track type) {
@@ -208,16 +264,25 @@
 
     <section class="card" aria-labelledby="titre-historique" data-testid="history-card">
       <h2 id="titre-historique">Historique</h2>
-      <app-async-state [resource]="history" loadingLabel="Chargement de l'historique…" emptyTitle="Aucun changement enregistré">
+      <app-async-state
+        [resource]="history"
+        loadingLabel="Chargement de l'historique…"
+        emptyTitle="Aucun changement enregistré"
+      >
         <ng-template [appAsyncData]="history" let-entries>
           <app-enrollment-history [entries]="entries" />
         </ng-template>
       </app-async-state>
 
-      <form class="student-message" data-testid="message-form" (submit)="$event.preventDefault(); sendMessage()">
+      <form
+        class="student-message"
+        data-testid="message-form"
+        (submit)="$event.preventDefault(); sendMessage()"
+      >
         <label for="message-etudiant">Message à l'étudiant</label>
         <p class="hint" id="message-aide">
-          Pour demander une précision sans changer le statut. Le message est visible dans son historique et lui est notifié.
+          Pour demander une précision sans changer le statut. Le message est visible dans son
+          historique et lui est notifié.
         </p>
         <textarea
           id="message-etudiant"

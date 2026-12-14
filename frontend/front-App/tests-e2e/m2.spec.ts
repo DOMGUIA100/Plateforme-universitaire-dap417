@@ -10,10 +10,21 @@ declare const Buffer: { from(text: string): Uint8Array };
 const problem = (status: number, title: string, detail: string) => ({
   status,
   contentType: 'application/problem+json',
-  body: JSON.stringify({ type: 'about:blank', title, status, detail, path: '/api', correlationId: 'e2e-m2', errors: [] }),
+  body: JSON.stringify({
+    type: 'about:blank',
+    title,
+    status,
+    detail,
+    path: '/api',
+    correlationId: 'e2e-m2',
+    errors: [],
+  }),
 });
 
-const emptyPage = JSON.stringify({ content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } });
+const emptyPage = JSON.stringify({
+  content: [],
+  page: { size: 20, number: 0, totalElements: 0, totalPages: 0 },
+});
 
 test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => {
   test.beforeEach(async ({ signIn }) => {
@@ -31,16 +42,25 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await page.getByTestId('contact-edit').click();
     await page.getByTestId('contact-phone').fill('+237 677 11 22 33');
     await page.getByTestId('contact-address').fill('Bonamoussadi, Douala');
-    const patch = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/api/students/me'));
+    const patch = page.waitForRequest(
+      (r) => r.method() === 'PATCH' && r.url().endsWith('/api/students/me'),
+    );
     await page.getByTestId('contact-save').click();
-    expect((await patch).postDataJSON()).toEqual({ phone: '+237 677 11 22 33', address: 'Bonamoussadi, Douala' });
+    expect((await patch).postDataJSON()).toEqual({
+      phone: '+237 677 11 22 33',
+      address: 'Bonamoussadi, Douala',
+    });
     await expect(page.getByText('Coordonnées mises à jour.')).toBeVisible();
   });
 
-  test('BF2 : sans profil, le formulaire le crée et affiche le matricule attribué', async ({ page }) => {
+  test('BF2 : sans profil, le formulaire le crée et affiche le matricule attribué', async ({
+    page,
+  }) => {
     let created = false;
     await page.route('**/api/students/me', (route) =>
-      created ? route.fallback() : route.fulfill(problem(404, 'NOT_FOUND', 'Profil étudiant introuvable.')),
+      created
+        ? route.fallback()
+        : route.fulfill(problem(404, 'NOT_FOUND', 'Profil étudiant introuvable.')),
     );
     await page.goto('/etudiant/profil');
     await expect(page.getByTestId('profile-form-card')).toBeVisible();
@@ -51,10 +71,16 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByText('Numéro invalide')).toBeVisible();
 
     await page.getByLabel('Téléphone').fill('+237 6 90 00 00 00');
-    const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/students/profile'));
+    const post = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/students/profile'),
+    );
     created = true;
     await page.getByTestId('profile-submit').click();
-    expect((await post).postDataJSON()).toMatchObject({ firstName: 'Amina', lastName: 'MANGA', phone: '+237 6 90 00 00 00' });
+    expect((await post).postDataJSON()).toMatchObject({
+      firstName: 'Amina',
+      lastName: 'MANGA',
+      phone: '+237 6 90 00 00 00',
+    });
     await expect(page.getByTestId('matricule')).toHaveText('ETU-2026-AB12C345');
   });
 
@@ -79,7 +105,9 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(progress).toBeHidden();
   });
 
-  test('amélioration 30 : une photo trop lourde est réduite avant l’envoi', async ({ page }, testInfo) => {
+  test('amélioration 30 : une photo trop lourde est réduite avant l’envoi', async ({
+    page,
+  }, testInfo) => {
     await page.goto('/etudiant/pieces');
     // « Photographier » n'apparaît que sur écran tactile.
     const camera = page.locator('[data-doctype="PHOTO"]').getByTestId('camera-button');
@@ -94,9 +122,12 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
       canvas.width = canvas.height = 2400;
       const context = canvas.getContext('2d')!;
       const pixels = context.createImageData(2400, 2400);
-      for (let i = 0; i < pixels.data.length; i++) pixels.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+      for (let i = 0; i < pixels.data.length; i++)
+        pixels.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
       context.putImageData(pixels, 0, 0);
-      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'));
+      const blob = await new Promise<Blob>((resolve) =>
+        canvas.toBlob((b) => resolve(b!), 'image/png'),
+      );
       const input = document.querySelector<HTMLInputElement>('[data-testid="file-PHOTO"]')!;
       const transfer = new DataTransfer();
       transfer.items.add(new File([blob], 'photo-telephone.png', { type: 'image/png' }));
@@ -116,10 +147,16 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.locator('[data-doctype="BACCALAUREAT"]')).toContainText('À déposer');
 
     // Refus avant l'envoi : format non accepté.
-    await page.getByTestId('file-BACCALAUREAT').setInputFiles({ name: 'bac.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
-    await expect(page.locator('[data-doctype="BACCALAUREAT"] [data-testid="document-error"]')).toContainText('PDF, JPEG et PNG');
+    await page
+      .getByTestId('file-BACCALAUREAT')
+      .setInputFiles({ name: 'bac.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
+    await expect(
+      page.locator('[data-doctype="BACCALAUREAT"] [data-testid="document-error"]'),
+    ).toContainText('PDF, JPEG et PNG');
 
-    const upload = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/students/me/documents'));
+    const upload = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/students/me/documents'),
+    );
     await page.getByTestId('file-BACCALAUREAT').setInputFiles({
       name: 'bac.pdf',
       mimeType: 'application/pdf',
@@ -134,7 +171,9 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByText('Pièce déposée : Diplôme du baccalauréat')).toBeVisible();
   });
 
-  test('vérification avant l’envoi : aperçu de l’image, et « Choisir un autre fichier » n’envoie rien', async ({ page }) => {
+  test('vérification avant l’envoi : aperçu de l’image, et « Choisir un autre fichier » n’envoie rien', async ({
+    page,
+  }) => {
     await page.goto('/etudiant/pieces');
     let posted = false;
     page.on('request', (r) => {
@@ -143,7 +182,10 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await page.getByTestId('file-PHOTO').setInputFiles({
       name: 'photo.png',
       mimeType: 'image/png',
-      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+      buffer: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64',
+      ),
     });
     const confirm = page.getByRole('dialog', { name: 'Vérifiez votre fichier' });
     await expect(confirm.getByTestId('upload-preview')).toBeVisible();
@@ -168,9 +210,13 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByTestId('formation-option')).toHaveCount(0);
   });
 
-  test('BF5 : choisir une formation et envoyer la demande ouvre le suivi du dossier', async ({ page }) => {
+  test('BF5 : choisir une formation et envoyer la demande ouvre le suivi du dossier', async ({
+    page,
+  }) => {
     await page.route('**/api/enrollments/my**', (route) =>
-      route.request().url().includes('size=1') ? route.fulfill({ contentType: 'application/json', body: emptyPage }) : route.fallback(),
+      route.request().url().includes('size=1')
+        ? route.fulfill({ contentType: 'application/json', body: emptyPage })
+        : route.fallback(),
     );
     await page.goto('/etudiant/inscription');
     await page.getByTestId('enrollment-submit').click();
@@ -181,8 +227,12 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     const recap = page.getByTestId('enrollment-recap');
     await expect(recap).toContainText('Licence 3 Mathématiques');
     await expect(recap).toContainText('Réinscription');
-    await expect(recap.getByTestId('recap-missing').or(recap.getByTestId('recap-ready'))).toBeVisible();
-    const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/enrollments'));
+    await expect(
+      recap.getByTestId('recap-missing').or(recap.getByTestId('recap-ready')),
+    ).toBeVisible();
+    const post = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/enrollments'),
+    );
     await page.getByTestId('enrollment-submit').click();
     expect((await post).postDataJSON()).toEqual({
       formationId: '22222222-2222-4222-8222-222222222222',
@@ -193,18 +243,28 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
   });
 
   test('BF5 : le refus du service est affiché sans quitter le formulaire', async ({ page }) => {
-    await page.route('**/api/enrollments/my**', (route) => route.fulfill({ contentType: 'application/json', body: emptyPage }));
+    await page.route('**/api/enrollments/my**', (route) =>
+      route.fulfill({ contentType: 'application/json', body: emptyPage }),
+    );
     await page.route(
       (url) => url.pathname === '/api/enrollments',
       (route) =>
         route.request().method() === 'POST'
-          ? route.fulfill(problem(409, 'ACTIVE_ENROLLMENT_EXISTS', 'Une demande active existe déjà pour cette année.'))
+          ? route.fulfill(
+              problem(
+                409,
+                'ACTIVE_ENROLLMENT_EXISTS',
+                'Une demande active existe déjà pour cette année.',
+              ),
+            )
           : route.fallback(),
     );
     await page.goto('/etudiant/inscription');
     await page.getByRole('radio', { name: /Master 1 Informatique/ }).check();
     await page.getByTestId('enrollment-submit').click();
-    await expect(page.getByTestId('enrollment-error')).toContainText('Une demande active existe déjà');
+    await expect(page.getByTestId('enrollment-error')).toContainText(
+      'Une demande active existe déjà',
+    );
     await expect(page).toHaveURL(/\/etudiant\/inscription$/);
   });
 
@@ -213,10 +273,14 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByTestId('dossier-current')).toContainText('Master 1 Informatique');
     await expect(page.getByTestId('timeline-summary')).toBeVisible();
     await expect(page.getByTestId('history-entry')).toHaveCount(2);
-    await expect(page.getByTestId('history-entry').first()).toContainText("Prise en charge par l'agent");
+    await expect(page.getByTestId('history-entry').first()).toContainText(
+      "Prise en charge par l'agent",
+    );
   });
 
-  test('dossier INCOMPLET : motif du refus, remplacement depuis le dossier, puis nouvelle soumission', async ({ page }) => {
+  test('dossier INCOMPLET : motif du refus, remplacement depuis le dossier, puis nouvelle soumission', async ({
+    page,
+  }) => {
     await page.route('**/api/enrollments/my**', async (route) => {
       const response = await route.fetch();
       const body = await response.json();
@@ -234,7 +298,11 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
         return route.fallback();
       }
       const response = await route.fetch();
-      const original = (await response.json()) as { docType: string; complianceStatus: string; rejectionReason?: string | null }[];
+      const original = (await response.json()) as {
+        docType: string;
+        complianceStatus: string;
+        rejectionReason?: string | null;
+      }[];
       const pending = ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO'].map((docType, index) => ({
         ...original[0],
         id: `00000000-0000-4000-8000-00000000000${index}`,
@@ -248,14 +316,16 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
 
     await page.goto('/etudiant/dossier');
     await expect(page.getByTestId('dossier-incomplete')).toBeVisible();
-    await expect(page.locator('[data-testid="fix-item"][data-doctype="CNI"] [data-testid="fix-reason"]')).toContainText(
-      'Photo illisible',
-    );
+    await expect(
+      page.locator('[data-testid="fix-item"][data-doctype="CNI"] [data-testid="fix-reason"]'),
+    ).toContainText('Photo illisible');
     await expect(page.getByTestId('upload-tips')).toBeVisible();
     await expect(page.getByTestId('resubmit')).toBeDisabled();
 
     for (const type of ['CNI', 'BACCALAUREAT']) {
-      const sent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/students/me/documents'));
+      const sent = page.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/api/students/me/documents'),
+      );
       await page.getByTestId(`fix-file-${type}`).setInputFiles({
         name: `${type.toLowerCase()}.pdf`,
         mimeType: 'application/pdf',
@@ -273,10 +343,16 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByText('Dossier soumis à nouveau')).toBeVisible();
   });
 
-  test('N6 : Inscriptions arrêté, le dossier affiche l’erreur et « Réessayer »', async ({ page }) => {
-    const restore = await breakApi(page, '/api/enrollments', (route) => route.fulfill(unavailable('des inscriptions')));
+  test('N6 : Inscriptions arrêté, le dossier affiche l’erreur et « Réessayer »', async ({
+    page,
+  }) => {
+    const restore = await breakApi(page, '/api/enrollments', (route) =>
+      route.fulfill(unavailable('des inscriptions')),
+    );
     await page.goto('/etudiant/dossier');
-    await expect(page.getByTestId('state-error')).toContainText('Le service des inscriptions est momentanément indisponible');
+    await expect(page.getByTestId('state-error')).toContainText(
+      'Le service des inscriptions est momentanément indisponible',
+    );
     await restore();
     await page.getByTestId('retry').click();
     await expect(page.getByTestId('dossier-current')).toContainText('Master 1 Informatique');
@@ -290,7 +366,9 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
 
   test('file : compteurs à traiter, recherche et ordre de traitement', async ({ page }) => {
     await expect(page.getByTestId('queue-counter').first()).toContainText('à prendre en charge');
-    const search = page.waitForRequest((r) => r.url().includes('/api/enrollments?') && r.url().includes('q=AB12'));
+    const search = page.waitForRequest(
+      (r) => r.url().includes('/api/enrollments?') && r.url().includes('q=AB12'),
+    );
     await page.getByTestId('queue-search').fill('AB12');
     await search;
     const counter = page.getByTestId('queue-counter').first();
@@ -301,11 +379,15 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page.getByTestId('table-row').first()).toBeVisible();
   });
 
-  test('BF7 : la file des demandes, le filtre par statut et l’ouverture d’un dossier', async ({ page }) => {
+  test('BF7 : la file des demandes, le filtre par statut et l’ouverture d’un dossier', async ({
+    page,
+  }) => {
     await expect(page).toHaveURL(/\/agent\/inscriptions$/);
     await expect(page.getByTestId('table-row')).toContainText(['ETU-2026-AB12C345']);
 
-    const filtered = page.waitForRequest((r) => r.url().includes('/api/enrollments?') && r.url().includes('status=INCOMPLET'));
+    const filtered = page.waitForRequest(
+      (r) => r.url().includes('/api/enrollments?') && r.url().includes('status=INCOMPLET'),
+    );
     await page.getByTestId('status-filter').click();
     await page.getByRole('option', { name: 'Incomplet' }).click();
     await filtered;
@@ -317,13 +399,17 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page.getByTestId('review-document')).toHaveCount(4);
   });
 
-  test('prise en charge (PATCH take) et vérification d’une pièce (PATCH review)', async ({ page }) => {
+  test('prise en charge (PATCH take) et vérification d’une pièce (PATCH review)', async ({
+    page,
+  }) => {
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     const take = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/take'));
     await page.getByTestId('take').click();
     await take;
 
-    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    const review = page.waitForRequest(
+      (r) => r.method() === 'PATCH' && r.url().endsWith('/review'),
+    );
     await page.locator('[data-doctype="PHOTO"]').getByTestId('accept-document').click();
     expect((await review).postDataJSON()).toEqual({ status: 'CONFORME' });
   });
@@ -335,12 +421,19 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await dialog.getByTestId('reason-confirm').click();
     await expect(dialog).toContainText('Le motif est obligatoire.');
     await dialog.getByTestId('reason-input').fill('Photo floue');
-    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    const review = page.waitForRequest(
+      (r) => r.method() === 'PATCH' && r.url().endsWith('/review'),
+    );
     await dialog.getByTestId('reason-confirm').click();
-    expect((await review).postDataJSON()).toEqual({ status: 'NON_CONFORME', reason: 'Photo floue' });
+    expect((await review).postDataJSON()).toEqual({
+      status: 'NON_CONFORME',
+      reason: 'Photo floue',
+    });
   });
 
-  test('pièce non conforme : un motif type explique à l’étudiant quoi corriger', async ({ page }) => {
+  test('pièce non conforme : un motif type explique à l’étudiant quoi corriger', async ({
+    page,
+  }) => {
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     await page.locator('[data-doctype="PHOTO"]').getByTestId('refuse-document').click();
     const dialog = page.getByRole('dialog');
@@ -348,11 +441,15 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(dialog.getByTestId('reason-input')).toHaveValue(/fond clair et uni/);
     await dialog.getByTestId('reason-input').press('End');
     await dialog.getByTestId('reason-input').pressSequentially(' Votre photo a un fond sombre.');
-    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    const review = page.waitForRequest(
+      (r) => r.method() === 'PATCH' && r.url().endsWith('/review'),
+    );
     await dialog.getByTestId('reason-confirm').click();
     const body = (await review).postDataJSON();
     expect(body.status).toBe('NON_CONFORME');
-    expect(body.reason).toMatch(/^Photo non conforme : fond clair et uni.*Votre photo a un fond sombre\.$/);
+    expect(body.reason).toMatch(
+      /^Photo non conforme : fond clair et uni.*Votre photo a un fond sombre\.$/,
+    );
   });
 
   test('décision rendue : la page propose le dossier suivant de la file', async ({ page }) => {
@@ -360,21 +457,35 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
       const response = await route.fetch();
       await route.fulfill({ response, json: { ...(await response.json()), status: 'VALIDE' } });
     });
-    const queue = page.waitForRequest((r) => r.url().includes('/api/enrollments?') && r.url().includes('status=SOUMIS'));
+    const queue = page.waitForRequest(
+      (r) => r.url().includes('/api/enrollments?') && r.url().includes('status=SOUMIS'),
+    );
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     await queue;
     await expect(page.getByTestId('queue-next')).toBeVisible();
   });
 
-  test('aperçu d’une pièce sans la télécharger, puis décision depuis l’aperçu', async ({ page }) => {
+  test('aperçu d’une pièce sans la télécharger, puis décision depuis l’aperçu', async ({
+    page,
+  }) => {
     await page.route('**/api/students/documents/*/download', (route) =>
-      route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }),
+      route.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+          'base64',
+        ),
+      }),
     );
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     await page.locator('[data-doctype="PHOTO"]').getByTestId('preview-document').click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.locator('[data-testid="preview-image"], [data-testid="preview-pdf"]')).toBeVisible();
-    const review = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/review'));
+    await expect(
+      dialog.locator('[data-testid="preview-image"], [data-testid="preview-pdf"]'),
+    ).toBeVisible();
+    const review = page.waitForRequest(
+      (r) => r.method() === 'PATCH' && r.url().endsWith('/review'),
+    );
     await dialog.getByTestId('preview-accept').click();
     expect((await review).postDataJSON()).toEqual({ status: 'CONFORME' });
   });
@@ -385,7 +496,9 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await page.getByLabel("Message à l'étudiant").fill('Passez au bureau B12 avec votre diplôme.');
     const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/messages'));
     await page.getByTestId('message-send').click();
-    expect((await sent).postDataJSON()).toEqual({ message: 'Passez au bureau B12 avec votre diplôme.' });
+    expect((await sent).postDataJSON()).toEqual({
+      message: 'Passez au bureau B12 avec votre diplôme.',
+    });
     await expect(page.getByText("Message envoyé à l'étudiant.")).toBeVisible();
     await expect(page.getByTestId('message-text')).toHaveValue('');
   });
@@ -409,7 +522,9 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page.getByTestId('message-text')).toHaveValue('pvrs');
   });
 
-  test('amélioration 32 : quitter la fiche avec un message non envoyé demande confirmation', async ({ page }) => {
+  test('amélioration 32 : quitter la fiche avec un message non envoyé demande confirmation', async ({
+    page,
+  }) => {
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     await page.getByLabel("Message à l'étudiant").fill('Brouillon en cours');
     const messages: string[] = [];
@@ -426,13 +541,53 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page).toHaveURL(/\/agent\/inscriptions$/);
   });
 
-  test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
+  test('amélioration 24 : la file et la fiche disent quel agent traite la demande', async ({
+    page,
+  }) => {
+    const reviewer = {
+      status: 'EN_COURS_VERIFICATION',
+      reviewerId: '11111111-2222-4333-8444-555555555555',
+      reviewerName: 'Paul NDONGO',
+      takenAt: '2026-12-15T10:12:00Z',
+    };
+    await page.route('**/api/enrollments?*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.content = body.content.map((item: object, index: number) =>
+        index === 0 ? { ...item, ...reviewer } : item,
+      );
+      await route.fulfill({ response, json: body });
+    });
     await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
       const response = await route.fetch();
-      await route.fulfill({ response, json: { ...(await response.json()), status: 'EN_COURS_VERIFICATION' } });
+      await route.fulfill({ response, json: { ...(await response.json()), ...reviewer } });
+    });
+    await page.goto('/agent/inscriptions');
+    await expect(page.getByTestId('reviewer-tag').first()).toContainText('Pris par Paul N.');
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await expect(page.getByTestId('reviewer-notice')).toContainText(
+      'En cours chez Paul N. depuis 15 décembre à',
+    );
+  });
+
+  test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({
+    page,
+  }) => {
+    await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), status: 'EN_COURS_VERIFICATION' },
+      });
     });
     await page.route('**/decide', (route) =>
-      route.fulfill(problem(409, 'PAYMENT_NOT_CONFIRMED', "La validation est impossible tant que le paiement associé n'est pas CONFIRME.")),
+      route.fulfill(
+        problem(
+          409,
+          'PAYMENT_NOT_CONFIRMED',
+          "La validation est impossible tant que le paiement associé n'est pas CONFIRME.",
+        ),
+      ),
     );
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
     await page.getByTestId('validate').click();

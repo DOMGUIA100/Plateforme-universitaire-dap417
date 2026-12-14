@@ -22,6 +22,9 @@ public record EnrollmentResponse(
         UUID decidedBy,
         Instant decidedAt,
         Instant resubmittedAt,
+        UUID reviewerId,
+        String reviewerName,
+        Instant takenAt,
         Instant createdAt,
         Instant updatedAt,
         List<EnrollmentHistoryResponse> history) {
@@ -35,6 +38,7 @@ public record EnrollmentResponse(
                 enrollment.getFormation().getId(), enrollment.getFormation().getCode(), enrollment.getFormation().getTitle(),
                 enrollment.getAcademicYear(), enrollment.getType(), enrollment.getStatus(), enrollment.getPaymentRef(),
                 enrollment.getRejectionReason(), enrollment.getDecidedBy(), enrollment.getDecidedAt(), enrollment.getResubmittedAt(),
+                enrollment.getReviewerId(), enrollment.getReviewerName(), enrollment.getTakenAt(),
                 enrollment.getCreatedAt(), enrollment.getUpdatedAt(), history == null ? List.of() : List.copyOf(history));
     }
 }

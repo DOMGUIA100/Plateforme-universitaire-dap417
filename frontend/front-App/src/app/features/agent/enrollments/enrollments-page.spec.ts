@@ -41,9 +41,26 @@ describe('AgentEnrollmentsPage', () => {
     expect(first.request.params.has('status')).toBe(false);
     expect(first.request.params.get('sort')).toBe('oldest');
     http.expectOne('/api/enrollments/stats').flush({
-      counts: { SOUMIS: 12, INCOMPLET: 3, EN_COURS_VERIFICATION: 2, A_VERIFIER: 0, VALIDE: 40, REJETE: 5 },
+      counts: {
+        SOUMIS: 12,
+        INCOMPLET: 3,
+        EN_COURS_VERIFICATION: 2,
+        A_VERIFIER: 0,
+        VALIDE: 40,
+        REJETE: 5,
+      },
     });
-    first.flush(page([ENROLLMENT, { ...ENROLLMENT, id: 'e2', matricule: 'ETU-2026-ZZ99Y888', resubmittedAt: '2026-12-05T09:00:00Z' }]));
+    first.flush(
+      page([
+        ENROLLMENT,
+        {
+          ...ENROLLMENT,
+          id: 'e2',
+          matricule: 'ETU-2026-ZZ99Y888',
+          resubmittedAt: '2026-12-05T09:00:00Z',
+        },
+      ]),
+    );
     await fixture.whenStable();
   });
 
@@ -52,10 +69,12 @@ describe('AgentEnrollmentsPage', () => {
   it('liste les demandes avec un lien vers chaque dossier', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.textContent).toContain('ETU-2026-AB12C345');
-    expect(root.querySelector('[data-testid="open-enrollment"]')?.getAttribute('href')).toBe('/agent/inscriptions/e1');
+    expect(root.querySelector('[data-testid="open-enrollment"]')?.getAttribute('href')).toBe(
+      '/agent/inscriptions/e1',
+    );
   });
 
-  it('distingue un nouveau dossier d\'un dossier révisé par l\'étudiant', () => {
+  it("distingue un nouveau dossier d'un dossier révisé par l'étudiant", () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('[data-testid="new-tag"]')?.textContent).toContain('Nouveau');
     expect(root.querySelector('[data-testid="revised-tag"]')?.textContent).toContain('Révisé le 5');

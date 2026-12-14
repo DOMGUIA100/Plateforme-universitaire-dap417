@@ -3,7 +3,12 @@
 </header>
 
 @if (counts()) {
-  <div class="counters" role="group" aria-label="Demandes à traiter par statut" data-testid="queue-counters">
+  <div
+    class="counters"
+    role="group"
+    aria-label="Demandes à traiter par statut"
+    data-testid="queue-counters"
+  >
     @for (counter of counters; track counter.status) {
       <button
         mat-stroked-button
@@ -83,7 +88,11 @@
       </ng-template>
       <ng-template appColumn="Dossier" [appColumnOf]="page.content" let-item>
         @if (item.resubmittedAt) {
-          <span class="tag revised" data-testid="revised-tag" [attr.title]="'Soumis à nouveau le ' + (item.resubmittedAt | date: 'd MMMM y à HH:mm')">
+          <span
+            class="tag revised"
+            data-testid="revised-tag"
+            [attr.title]="'Soumis à nouveau le ' + (item.resubmittedAt | date: 'd MMMM y à HH:mm')"
+          >
             <mat-icon aria-hidden="true">published_with_changes</mat-icon>
             Révisé le {{ item.resubmittedAt | date: 'd MMM' }}
           </span>
@@ -91,6 +100,16 @@
           <span class="tag new" data-testid="new-tag">
             <mat-icon aria-hidden="true">fiber_new</mat-icon>
             Nouveau
+          </span>
+        }
+        @if (reviewer(item); as who) {
+          <span
+            class="tag reviewer"
+            data-testid="reviewer-tag"
+            [attr.title]="'Pris en charge le ' + (item.takenAt | date: 'd MMMM y à HH:mm')"
+          >
+            <mat-icon aria-hidden="true">person</mat-icon>
+            Pris par {{ who }}
           </span>
         }
       </ng-template>

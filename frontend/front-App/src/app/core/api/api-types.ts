@@ -1119,6 +1119,15 @@ export interface components {
              * @description Dernière nouvelle soumission par l'étudiant après un dossier `INCOMPLET` (dossier révisé) ; `null` pour une première soumission.
              */
             resubmittedAt?: string | null;
+            /**
+             * Format: uuid
+             * @description Agent qui a pris la demande en charge (amélioration 24).
+             */
+            reviewerId?: string | null;
+            /** @description Nom de cet agent (claim « name » du jeton), affiché dans la file et sur la fiche. */
+            reviewerName?: string | null;
+            /** Format: date-time */
+            takenAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

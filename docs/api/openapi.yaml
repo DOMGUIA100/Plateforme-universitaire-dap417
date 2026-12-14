@@ -2072,6 +2072,14 @@ components:
           type: [string, 'null']
           format: date-time
           description: Dernière nouvelle soumission par l'étudiant après un dossier `INCOMPLET` (dossier révisé) ; `null` pour une première soumission.
+        reviewerId:
+          type: [string, 'null']
+          format: uuid
+          description: Agent qui a pris la demande en charge (amélioration 24).
+        reviewerName:
+          type: [string, 'null']
+          description: Nom de cet agent (claim « name » du jeton), affiché dans la file et sur la fiche.
+        takenAt: { type: [string, 'null'], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     EnrollmentPage:
