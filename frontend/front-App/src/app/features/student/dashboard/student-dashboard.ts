@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -44,10 +44,17 @@ import { progressSteps } from './progress';
 export class StudentDashboard {
   private readonly session = inject(SessionService);
 
-  protected readonly firstName = computed(
-    () => this.session.displayName().split(' ')[0] ?? '',
-  );
+  protected readonly firstName = computed(() => this.session.displayName().split(' ')[0] ?? '');
   protected readonly unreadCount = inject(UnreadCountService).count;
+
+  /** Amélioration 35 : carte « Bienvenue » au premier passage, jusqu'à ce que l'étudiant la ferme. */
+  private readonly welcomeKey = `dap417.welcome-dismissed.${this.session.session()?.userId ?? 'anonyme'}`;
+  protected readonly showWelcome = signal(!readFlag(this.welcomeKey));
+
+  protected dismissWelcome(): void {
+    writeFlag(this.welcomeKey);
+    this.showWelcome.set(false);
+  }
 
   /** Demande la plus récente (le service trie par date décroissante). */
   protected readonly enrollments = httpResource<Page<Enrollment>>(() => ({
@@ -76,7 +83,11 @@ export class StudentDashboard {
     const profileError = this.profile.error();
     const noProfile = profileError instanceof HttpErrorResponse && profileError.status === 404;
     const hasProfile = this.profile.hasValue() ? true : noProfile ? false : null;
-    const documents = this.documents.hasValue() ? this.documents.value() : noProfile || this.documents.error() ? [] : null;
+    const documents = this.documents.hasValue()
+      ? this.documents.value()
+      : noProfile || this.documents.error()
+        ? []
+        : null;
     const enrollment = this.enrollments.hasValue()
       ? (this.enrollments.value()?.content[0] ?? null)
       : this.enrollments.error()
@@ -104,4 +115,21 @@ export class StudentDashboard {
 
   protected readonly style = eventStyle;
   protected readonly ago = (iso: string) => relativeTime(iso);
+}
+
+/** Préférence locale : le stockage peut être indisponible (navigation privée), on n'en dépend jamais. */
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string): void {
+  try {
+    localStorage.setItem(key, '1');
+  } catch {
+    // Sans stockage, la carte réapparaîtra à la prochaine visite : sans gravité.
+  }
 }

@@ -8,6 +8,27 @@
   }
 </header>
 
+@if (showWelcome()) {
+  <section class="card welcome" aria-labelledby="titre-bienvenue" data-testid="welcome-card">
+    <h2 id="titre-bienvenue">
+      <mat-icon aria-hidden="true">waving_hand</mat-icon>
+      Bienvenue sur la plateforme d'inscription
+    </h2>
+    <p>Votre inscription se fait entièrement en ligne, en quatre temps :</p>
+    <ol>
+      <li><strong>Créez votre profil</strong> : vous recevez votre matricule.</li>
+      <li><strong>Déposez vos 4 pièces</strong> : CNI, baccalauréat, relevé de notes et photo (PDF, JPEG ou PNG, 5 Mo au plus).</li>
+      <li><strong>Envoyez votre demande</strong> pour la formation choisie.</li>
+      <li><strong>Suivez votre dossier</strong> : chaque décision vous est notifiée ici et par e-mail.</li>
+    </ol>
+    <p class="muted">« Vos étapes », ci-dessous, vous indique toujours ce qu'il reste à faire.</p>
+    <div class="welcome-actions">
+      <button mat-flat-button type="button" (click)="dismissWelcome()" data-testid="welcome-dismiss">J'ai compris</button>
+      <a mat-button routerLink="/etudiant/aide">Lire l'aide</a>
+    </div>
+  </section>
+}
+
 @if (steps(); as list) {
   <section class="card progress" aria-labelledby="titre-etapes" data-testid="card-progress">
     <h2 id="titre-etapes">

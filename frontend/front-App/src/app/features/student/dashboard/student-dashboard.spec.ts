@@ -33,6 +33,7 @@ describe('StudentDashboard', () => {
 
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [StudentDashboard],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -49,12 +50,16 @@ describe('StudentDashboard', () => {
 
   const card = (name: string) => root.querySelector(`[data-testid="card-${name}"]`)!;
 
-  it("garde les autres cartes utilisables quand le service des paiements est arrêté (N6)", async () => {
+  it('garde les autres cartes utilisables quand le service des paiements est arrêté (N6)', async () => {
     http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([ENROLLMENT]));
     http
       .expectOne((r) => r.url === '/api/payments/my')
       .flush(
-        { title: 'SERVICE_UNAVAILABLE', status: 503, detail: 'Service des paiements indisponible.' },
+        {
+          title: 'SERVICE_UNAVAILABLE',
+          status: 503,
+          detail: 'Service des paiements indisponible.',
+        },
         { status: 503, statusText: 'Service Unavailable' },
       );
     http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
@@ -67,6 +72,30 @@ describe('StudentDashboard', () => {
     expect(root.querySelector('[data-testid="next-action"]')?.textContent).toContain(
       'Suivre mon dossier',
     );
+  });
+
+  it('accueille l’étudiant au premier passage, puis plus jamais une fois la carte fermée', async () => {
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([]));
+    http.expectOne((r) => r.url === '/api/payments/my').flush(page([]));
+    http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="welcome-card"]')?.textContent).toContain(
+      'quatre temps',
+    );
+
+    root.querySelector<HTMLButtonElement>('[data-testid="welcome-dismiss"]')!.click();
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="welcome-card"]')).toBeNull();
+
+    const again = TestBed.createComponent(StudentDashboard);
+    TestBed.tick();
+    http
+      .match(() => true)
+      .forEach((request) =>
+        request.flush(request.request.url.endsWith('/documents') ? [] : page([])),
+      );
+    await again.whenStable();
+    expect(again.nativeElement.querySelector('[data-testid="welcome-card"]')).toBeNull();
   });
 
   it("propose de faire une demande quand l'étudiant n'en a aucune", async () => {

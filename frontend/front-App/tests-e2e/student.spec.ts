@@ -15,6 +15,16 @@ test.describe('Espace étudiant', () => {
     await expect(dashboard.nextAction()).toBeVisible();
   });
 
+  test('amélioration 35 : carte de bienvenue au premier passage, fermée pour de bon', async ({ page }) => {
+    const welcome = page.getByTestId('welcome-card');
+    await expect(welcome).toContainText('quatre temps');
+    await page.getByTestId('welcome-dismiss').click();
+    await expect(welcome).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Bonjour');
+    await expect(welcome).toBeHidden();
+  });
+
   test('« Vos étapes » guide l’étudiant vers ce qu’il doit faire maintenant', async ({ page, dashboard }) => {
     const progress = page.getByTestId('card-progress');
     // Les données du mock peuvent montrer un parcours terminé : la liste disparaît alors.
