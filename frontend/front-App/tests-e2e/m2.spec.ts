@@ -58,6 +58,27 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page.getByTestId('matricule')).toHaveText('ETU-2026-AB12C345');
   });
 
+  test('amélioration 29 : avancement de l’envoi et annulation', async ({ page }) => {
+    // Réponse retardée : l'envoi reste en cours le temps de l'annuler.
+    await page.route('**/api/students/me/documents', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+      await route.fulfill({ status: 201, json: {} }).catch(() => undefined);
+    });
+    await page.goto('/etudiant/pieces');
+    await page.getByTestId('file-BACCALAUREAT').setInputFiles({
+      name: 'bac.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 ' + 'x'.repeat(200_000)),
+    });
+    await page.getByTestId('confirm-upload').click();
+    const progress = page.locator('[data-doctype="BACCALAUREAT"]').getByTestId('upload-progress');
+    await expect(progress).toContainText(/Envoi : \d+ %/);
+    await progress.getByTestId('cancel-upload-progress').click();
+    await expect(page.getByText('Envoi annulé.')).toBeVisible();
+    await expect(progress).toBeHidden();
+  });
+
   test('BF3 : les 4 pièces, leur état, et le dépôt d’un fichier', async ({ page }) => {
     await page.goto('/etudiant/pieces');
     await expect(page.getByTestId('document-card')).toHaveCount(4);

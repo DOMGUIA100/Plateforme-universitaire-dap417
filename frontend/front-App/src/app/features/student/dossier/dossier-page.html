@@ -65,7 +65,15 @@
                     <p class="alert" role="alert" data-testid="fix-error">{{ message }}</p>
                   }
                   @if (uploading() === item.type) {
-                    <mat-progress-bar mode="indeterminate" aria-label="Envoi en cours" />
+                    <div class="upload-progress" data-testid="upload-progress">
+                      <mat-progress-bar
+                        [mode]="uploadProgress() === null ? 'indeterminate' : 'determinate'"
+                        [value]="uploadProgress() ?? 0"
+                        aria-label="Envoi en cours"
+                      />
+                      <span aria-live="polite">Envoi : {{ uploadProgress() ?? 0 }} %</span>
+                      <button mat-button type="button" (click)="cancelUpload()" data-testid="cancel-upload-progress">Annuler</button>
+                    </div>
                   }
                   <input
                     #picker

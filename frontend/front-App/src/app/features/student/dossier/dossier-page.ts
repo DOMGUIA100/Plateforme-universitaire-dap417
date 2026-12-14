@@ -14,6 +14,7 @@ import { UserError, toUserError } from '../../../core/errors/user-error';
 import {
   ACCEPT_ATTRIBUTE,
   DOCUMENT_LABELS,
+  UPLOAD_CANCELLED,
   DOCUMENT_TYPES,
   DocumentType,
   DocumentUploader,
@@ -47,7 +48,8 @@ export interface DocumentToFix {
  */
 @Component({
   selector: 'app-dossier-page',
-  imports: [FileDrop, 
+  imports: [
+    FileDrop,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -94,7 +96,9 @@ export class DossierPage {
 
   /** Pièces de l'étudiant, chargées seulement pour un dossier INCOMPLET. */
   protected readonly documents = httpResource<StudentDocument[]>(() =>
-    this.latest()?.status === 'INCOMPLET' && this.userId ? `/api/students/${this.userId}/documents` : undefined,
+    this.latest()?.status === 'INCOMPLET' && this.userId
+      ? `/api/students/${this.userId}/documents`
+      : undefined,
   );
 
   protected readonly toFix = computed<DocumentToFix[]>(() => {
@@ -111,7 +115,10 @@ export class DossierPage {
         items.push({ type, state: 'missing', reason: null });
       } else if (document.complianceStatus === 'NON_CONFORME') {
         items.push({ type, state: 'refused', reason: document.rejectionReason ?? null });
-      } else if (document.complianceStatus === 'EN_ATTENTE' && Date.parse(document.uploadedAt) > incompleteSince) {
+      } else if (
+        document.complianceStatus === 'EN_ATTENTE' &&
+        Date.parse(document.uploadedAt) > incompleteSince
+      ) {
         items.push({ type, state: 'pending', reason: null });
       }
     }
@@ -122,11 +129,18 @@ export class DossierPage {
   protected readonly ready = computed(
     () => this.documents.hasValue() && this.toFix().every((item) => item.state === 'pending'),
   );
-  protected readonly blocking = computed(() => this.toFix().filter((item) => item.state !== 'pending').length);
+  protected readonly blocking = computed(
+    () => this.toFix().filter((item) => item.state !== 'pending').length,
+  );
 
   private readonly confirmUpload = inject(UploadConfirm);
   protected readonly resubmitting = signal(false);
   protected readonly uploading = signal<DocumentType | null>(null);
+  protected readonly uploadProgress = this.uploader.progress;
+
+  protected cancelUpload(): void {
+    this.uploader.cancel();
+  }
   protected readonly uploadErrors = signal<Partial<Record<DocumentType, string>>>({});
   protected readonly failure = signal<UserError | null>(null);
 
@@ -146,11 +160,17 @@ export class DossierPage {
     this.uploading.set(type);
     try {
       const problem = await this.uploader.upload(type, file);
+      if (problem === UPLOAD_CANCELLED) {
+        this.snackBar.open('Envoi annulé.', 'OK', { duration: 4000 });
+        return;
+      }
       if (problem) {
         this.uploadErrors.update((current) => ({ ...current, [type]: problem }));
         return;
       }
-      this.snackBar.open(`Nouveau fichier envoyé : ${DOCUMENT_LABELS[type]}.`, 'OK', { duration: 5000 });
+      this.snackBar.open(`Nouveau fichier envoyé : ${DOCUMENT_LABELS[type]}.`, 'OK', {
+        duration: 5000,
+      });
       this.documents.reload();
     } finally {
       this.uploading.set(null);
@@ -164,10 +184,16 @@ export class DossierPage {
     this.failure.set(null);
     this.resubmitting.set(true);
     try {
-      await firstValueFrom(this.http.post<Enrollment>(`/api/enrollments/${enrollment.id}/resubmit`, null));
-      this.snackBar.open("Dossier soumis à nouveau : il sera repris par l'agent des inscriptions.", 'OK', {
-        duration: 6000,
-      });
+      await firstValueFrom(
+        this.http.post<Enrollment>(`/api/enrollments/${enrollment.id}/resubmit`, null),
+      );
+      this.snackBar.open(
+        "Dossier soumis à nouveau : il sera repris par l'agent des inscriptions.",
+        'OK',
+        {
+          duration: 6000,
+        },
+      );
       this.enrollments.reload();
       // Même demande, donc même adresse : l'historique ne se recharge pas de lui-même.
       this.history.reload();

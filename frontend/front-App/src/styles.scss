@@ -110,3 +110,17 @@ mat-icon.mat-icon {
     margin-left: 0 !important;
   }
 }
+
+/* Amélioration 29 : avancement de l'envoi d'une pièce. */
+.upload-progress {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 8px 0;
+  font: var(--mat-sys-body-small);
+
+  mat-progress-bar {
+    grid-column: 1 / -1;
+  }
+}

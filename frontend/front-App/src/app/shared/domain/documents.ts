@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { HttpClient, HttpEventType } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { Subscription, firstValueFrom } from 'rxjs';
 
 import type { Schemas } from '../../core/api/api-models';
 import { toUserError } from '../../core/errors/user-error';
@@ -10,7 +10,12 @@ export type StudentDocument = Schemas['Document'];
 export type DocumentType = Schemas['DocumentType'];
 
 /** Les 4 pièces exigées (RG2), dans l'ordre d'affichage. */
-export const DOCUMENT_TYPES: readonly DocumentType[] = ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO'];
+export const DOCUMENT_TYPES: readonly DocumentType[] = [
+  'CNI',
+  'BACCALAUREAT',
+  'RELEVE_NOTES',
+  'PHOTO',
+];
 
 export const DOCUMENT_LABELS: Record<DocumentType, string> = {
   CNI: "Carte nationale d'identité",
@@ -21,7 +26,11 @@ export const DOCUMENT_LABELS: Record<DocumentType, string> = {
 
 /** Mêmes limites que le service Étudiants : PDF, JPEG ou PNG, 5 Mo au plus. */
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
-export const ACCEPTED_MIME_TYPES: readonly string[] = ['application/pdf', 'image/jpeg', 'image/png'];
+export const ACCEPTED_MIME_TYPES: readonly string[] = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+];
 export const ACCEPT_ATTRIBUTE = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 
 /** Vérifie un fichier avant l'envoi. Renvoie le message à afficher, ou `null` s'il est acceptable. */
@@ -46,33 +55,75 @@ export const UPLOAD_TIPS: readonly string[] = [
   'Format PDF, JPEG ou PNG, 5 Mo au plus.',
 ];
 
+/** Résultat d'un envoi interrompu par l'étudiant : ni erreur, ni pièce déposée. */
+export const UPLOAD_CANCELLED = 'UPLOAD_CANCELLED';
+
 /**
  * Dépôt d'une pièce (multipart `docType` + `file`), partagé par « Mes pièces » et « Mon dossier ».
- * Le fichier est d'abord vérifié dans le navigateur (type, taille). Renvoie le message à afficher, ou `null` si la pièce est déposée.
+ * Le fichier est d'abord vérifié dans le navigateur (type, taille). Renvoie le message à afficher,
+ * `null` si la pièce est déposée, ou {@link UPLOAD_CANCELLED}.
+ * Amélioration 29 : avancement réel (`progress`, en %) et annulation (`cancel`).
  */
 @Injectable({ providedIn: 'root' })
 export class DocumentUploader {
   private readonly http = inject(HttpClient);
+  /** Pourcentage envoyé pendant un dépôt, `null` sinon. */
+  readonly progress = signal<number | null>(null);
+  private current: { subscription: Subscription; finish: (result: string | null) => void } | null =
+    null;
 
-  async upload(type: DocumentType, file: File): Promise<string | null> {
+  upload(type: DocumentType, file: File): Promise<string | null> {
     const problem = checkDocumentFile(file);
     if (problem) {
-      return problem;
+      return Promise.resolve(problem);
     }
     const body = new FormData();
     body.append('docType', type);
     body.append('file', file, file.name);
-    try {
-      await firstValueFrom(this.http.post<StudentDocument>('/api/students/me/documents', body));
-      return null;
-    } catch (error) {
-      return toUserError(error).message;
+    this.progress.set(0);
+    return new Promise<string | null>((resolve) => {
+      const finish = (result: string | null) => {
+        this.current = null;
+        this.progress.set(null);
+        resolve(result);
+      };
+      const subscription = this.http
+        .post<StudentDocument>('/api/students/me/documents', body, {
+          reportProgress: true,
+          observe: 'events',
+        })
+        .subscribe({
+          next: (event) => {
+            if (event.type === HttpEventType.UploadProgress) {
+              const total = event.total ?? file.size;
+              // 99 % au plus tant que le service n'a pas répondu : l'enregistrement prend encore un instant.
+              this.progress.set(
+                Math.min(99, Math.round((100 * event.loaded) / Math.max(total, 1))),
+              );
+            } else if (event.type === HttpEventType.Response) {
+              finish(null);
+            }
+          },
+          error: (error: unknown) => finish(toUserError(error).message),
+        });
+      this.current = { subscription, finish };
+    });
+  }
+
+  /** Interrompt l'envoi en cours : la pièce précédente, s'il y en a une, reste en place. */
+  cancel(): void {
+    const current = this.current;
+    if (current) {
+      current.subscription.unsubscribe();
+      current.finish(UPLOAD_CANCELLED);
     }
   }
 }
 
 /** Pièce la plus récente de chaque type : c'est elle qui compte pour la complétude du dossier. */
-export function latestByType(documents: readonly StudentDocument[]): Map<DocumentType, StudentDocument> {
+export function latestByType(
+  documents: readonly StudentDocument[],
+): Map<DocumentType, StudentDocument> {
   const latest = new Map<DocumentType, StudentDocument>();
   for (const document of documents) {
     const current = latest.get(document.docType);
@@ -85,7 +136,8 @@ export function latestByType(documents: readonly StudentDocument[]): Map<Documen
 
 /** Nombre de pièces conformes parmi les 4 exigées. */
 export function compliantCount(documents: readonly StudentDocument[]): number {
-  return [...latestByType(documents).values()].filter((d) => d.complianceStatus === 'CONFORME').length;
+  return [...latestByType(documents).values()].filter((d) => d.complianceStatus === 'CONFORME')
+    .length;
 }
 
 /** Taille lisible : « 240 Ko », « 1,5 Mo ». */

@@ -12,6 +12,7 @@ import { toUserError } from '../../../core/errors/user-error';
 import {
   ACCEPT_ATTRIBUTE,
   DOCUMENT_LABELS,
+  UPLOAD_CANCELLED,
   DOCUMENT_TYPES,
   DocumentDownloader,
   DocumentUploader,
@@ -34,7 +35,8 @@ import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm'
  */
 @Component({
   selector: 'app-documents-page',
-  imports: [FileDrop, 
+  imports: [
+    FileDrop,
     DatePipe,
     RouterLink,
     MatButtonModule,
@@ -72,7 +74,9 @@ export class DocumentsPage {
   });
 
   protected readonly latest = computed(() =>
-    this.documents.hasValue() ? latestByType(this.documents.value()) : new Map<DocumentType, StudentDocument>(),
+    this.documents.hasValue()
+      ? latestByType(this.documents.value())
+      : new Map<DocumentType, StudentDocument>(),
   );
   protected readonly compliant = computed(() =>
     this.documents.hasValue() ? compliantCount(this.documents.value()) : 0,
@@ -80,6 +84,11 @@ export class DocumentsPage {
 
   /** Pièce en cours d'envoi, et message d'erreur par pièce. */
   protected readonly uploading = signal<DocumentType | null>(null);
+  protected readonly uploadProgress = this.uploader.progress;
+
+  protected cancelUpload(): void {
+    this.uploader.cancel();
+  }
   protected readonly errors = signal<Partial<Record<DocumentType, string>>>({});
 
   /** La page s'affiche même sans aucune pièce : les 4 cartes invitent au dépôt. */
@@ -101,11 +110,19 @@ export class DocumentsPage {
     this.uploading.set(type);
     try {
       const problem = await this.uploader.upload(type, file);
+      if (problem === UPLOAD_CANCELLED) {
+        this.snackBar.open('Envoi annulé.', 'OK', { duration: 4000 });
+        return;
+      }
       this.setError(type, problem);
       if (!problem) {
-        this.snackBar.open(`Pièce déposée : ${DOCUMENT_LABELS[type]}. Elle sera vérifiée par le service des inscriptions.`, 'OK', {
-          duration: 5000,
-        });
+        this.snackBar.open(
+          `Pièce déposée : ${DOCUMENT_LABELS[type]}. Elle sera vérifiée par le service des inscriptions.`,
+          'OK',
+          {
+            duration: 5000,
+          },
+        );
         this.documents.reload();
       }
     } finally {
