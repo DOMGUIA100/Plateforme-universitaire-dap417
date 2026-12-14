@@ -37,7 +37,7 @@ Le POST multipart utilise `docType` (CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO) et 
 | POST | `/api/enrollments/{id}/resubmit` | propriétaire | 200, INCOMPLET → SOUMIS |
 | POST | `/api/enrollments/internal/document-reviewed` | service interne + X-Internal-Service-Token | 204 ; pièce refusée → demande active INCOMPLET, pièce acceptée sans manque → SOUMIS |
 
-La réponse `Enrollment` porte `resubmittedAt` : date de la dernière soumission à nouveau après INCOMPLET. L'agent voit ainsi « Révisé » ou « Nouveau » dans la file. Elle porte aussi ,  (claim  du jeton, à défaut l'e-mail) et , fixés par  : la file affiche « Pris par Paul N. » et la fiche « En cours chez Paul N. depuis … ». Un second agent qui tente  reçoit 409 « déjà prise en charge par … ». Le service Étudiants appelle la route interne après chaque contrôle de pièce (best effort, après commit).
+La réponse `Enrollment` porte `resubmittedAt` : date de la dernière soumission à nouveau après INCOMPLET. L'agent voit ainsi « Révisé » ou « Nouveau » dans la file. Elle porte aussi `reviewerId`, `reviewerName` (claim `name` du jeton, à défaut l'e-mail) et `takenAt`, fixés par `take` : la file affiche « Pris par Paul N. » et la fiche « En cours chez Paul N. depuis … ». Un second agent qui tente `take` reçoit 409 « déjà prise en charge par … ». Le service Étudiants appelle la route interne après chaque contrôle de pièce (best effort, après commit).
 
 Soumission :
 
