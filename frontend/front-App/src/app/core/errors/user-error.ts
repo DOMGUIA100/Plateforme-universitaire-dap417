@@ -16,6 +16,17 @@ export interface UserError {
   correlationId: string | null;
   /** Erreurs par champ, pour les formulaires (422). */
   fieldErrors: Problem['errors'];
+  /** 429 : secondes à attendre avant un nouvel essai (en-tête Retry-After), sinon null. */
+  retryAfter: number | null;
+}
+
+/** Retry-After en secondes (la Gateway n'envoie pas de date) ; plafonné à une heure. */
+export function parseRetryAfter(value: string | null | undefined): number | null {
+  if (!value || !/^\d+$/.test(value.trim())) {
+    return null;
+  }
+  const seconds = Number(value.trim());
+  return seconds > 0 ? Math.min(seconds, 3600) : null;
 }
 
 export const UNAVAILABLE_MESSAGE =
@@ -95,10 +106,10 @@ const SERVER_ERROR = {
 export function toUserError(error: unknown): UserError {
   if (error instanceof TimeoutError) {
     // Délai côté navigateur (intercepteur) : même message que le 504 de la Gateway.
-    return { ...DEFAULTS[504], status: null, code: null, correlationId: null, fieldErrors: [] };
+    return { ...DEFAULTS[504], status: null, code: null, correlationId: null, fieldErrors: [], retryAfter: null };
   }
   if (!(error instanceof HttpErrorResponse)) {
-    return { ...SERVER_ERROR, status: null, code: null, correlationId: null, fieldErrors: [] };
+    return { ...SERVER_ERROR, status: null, code: null, correlationId: null, fieldErrors: [], retryAfter: null };
   }
 
   const status = error.status;
@@ -115,5 +126,6 @@ export function toUserError(error: unknown): UserError {
     code: problem?.title ?? null,
     correlationId: problem?.correlationId ?? error.headers?.get('X-Correlation-Id') ?? null,
     fieldErrors: Array.isArray(problem?.errors) ? problem.errors : [],
+    retryAfter: status === 429 ? parseRetryAfter(error.headers?.get('Retry-After')) : null,
   };
 }

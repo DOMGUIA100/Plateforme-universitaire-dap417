@@ -23,6 +23,7 @@ import {
   sameAs,
 } from '../form-errors';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
+import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
 
 type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword';
 
@@ -66,6 +67,8 @@ export class RegisterPage {
   protected readonly submitting = signal(false);
   protected readonly passwordVisible = signal(false);
   protected readonly failure = signal<UserError | null>(null);
+  protected readonly cooldown = new Cooldown();
+  protected readonly waitLabel = waitLabel;
   /** 409 : l'adresse a déjà un compte ; on propose de se connecter. */
   protected readonly emailTaken = signal(false);
 
@@ -99,7 +102,7 @@ export class RegisterPage {
   }
 
   submit(): void {
-    if (this.submitting()) {
+    if (this.submitting() || this.cooldown.remaining() > 0) {
       return;
     }
     this.failure.set(null);
@@ -145,6 +148,7 @@ export class RegisterPage {
         return;
       }
     }
+    this.cooldown.start(failure.retryAfter);
     this.failure.set(failure);
     setTimeout(() => this.alertBox()?.nativeElement.focus());
   }

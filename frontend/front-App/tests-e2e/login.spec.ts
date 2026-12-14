@@ -88,6 +88,22 @@ test.describe('Connexion (formulaire)', () => {
     await expect(login.error()).toContainText('Patientez quelques secondes');
   });
 
+  test('amélioration 25 : après un 429, le bouton décompte le délai Retry-After', async ({ page, login }) => {
+    await page.route('**/api/auth/login', (route) =>
+      route.fulfill({
+        ...problem(429, 'TOO_MANY_REQUESTS', 'Trop de demandes en peu de temps.'),
+        headers: { 'Retry-After': '3', 'Access-Control-Expose-Headers': 'Retry-After' },
+      }),
+    );
+    await login.open();
+    await login.signInWith('amina.manga@univ.test', 'Motdepasse2026!');
+    const submit = page.getByTestId('login-submit');
+    await expect(submit).toBeDisabled();
+    await expect(submit).toContainText(/Réessayez dans [1-3] s/);
+    await expect(submit).toBeEnabled({ timeout: 6000 });
+    await expect(submit).toContainText('Se connecter');
+  });
+
   test('afficher le mot de passe', async ({ page, login }) => {
     await login.open();
     await login.password().fill('Secret2026!');

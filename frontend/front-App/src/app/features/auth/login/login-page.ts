@@ -22,6 +22,7 @@ import {
   focusFirstInvalid,
 } from '../form-errors';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
+import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
 
 /**
  * Connexion (cahier §11.1, BF1) : validation des champs, erreurs du serveur affichées.
@@ -62,6 +63,8 @@ export class LoginPage {
   protected readonly submitting = signal(false);
   protected readonly passwordVisible = signal(false);
   protected readonly failure = signal<UserError | null>(null);
+  protected readonly cooldown = new Cooldown();
+  protected readonly waitLabel = waitLabel;
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN)]],
@@ -80,8 +83,8 @@ export class LoginPage {
   }
 
   submit(): void {
-    if (this.submitting()) {
-      return; // double clic : une seule requête
+    if (this.submitting() || this.cooldown.remaining() > 0) {
+      return; // double clic, ou délai imposé après trop de tentatives : une seule requête
     }
     this.failure.set(null);
     if (this.form.invalid) {
@@ -117,6 +120,7 @@ export class LoginPage {
       // Identifiants refusés : on vide le mot de passe, l'adresse reste pour corriger une faute de frappe.
       this.form.controls.password.reset();
     }
+    this.cooldown.start(failure.retryAfter);
     this.failure.set(failure);
     // Le message est annoncé (role="alert") et reçoit le focus pour les utilisateurs du clavier.
     setTimeout(() => this.alertBox()?.nativeElement.focus());

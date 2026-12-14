@@ -101,10 +101,14 @@
           mat-flat-button
           class="submit"
           type="submit"
-          [disabled]="submitting()"
+          [disabled]="submitting() || cooldown.remaining() > 0"
           data-testid="register-submit"
         >
-          {{ submitting() ? 'Création…' : 'Créer mon compte' }}
+          @if (cooldown.remaining() > 0) {
+            {{ waitLabel(cooldown.remaining()) }}
+          } @else {
+            {{ submitting() ? 'Création…' : 'Créer mon compte' }}
+          }
         </button>
       </form>
 

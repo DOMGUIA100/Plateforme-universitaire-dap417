@@ -12,6 +12,7 @@ import { UserError, toUserError } from '../../../core/errors/user-error';
 import { APP_NAME } from '../../../core/layout/page-title.strategy';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { EMAIL_PATTERN, errorMessage, focusFirstInvalid } from '../form-errors';
+import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
 
 /** « Mot de passe oublié » : envoie un lien de réinitialisation, sans révéler si l'adresse a un compte. */
 @Component({
@@ -54,8 +55,12 @@ import { EMAIL_PATTERN, errorMessage, focusFirstInvalid } from '../form-errors';
                   <mat-error>{{ message() }}</mat-error>
                 }
               </mat-form-field>
-              <button mat-flat-button class="submit" type="submit" [disabled]="submitting()" data-testid="forgot-submit">
-                {{ submitting() ? 'Envoi…' : 'Recevoir le lien' }}
+              <button mat-flat-button class="submit" type="submit" [disabled]="submitting() || cooldown.remaining() > 0" data-testid="forgot-submit">
+                @if (cooldown.remaining() > 0) {
+                  {{ waitLabel(cooldown.remaining()) }}
+                } @else {
+                  {{ submitting() ? 'Envoi…' : 'Recevoir le lien' }}
+                }
               </button>
             </form>
             <p class="switch"><a routerLink="/connexion">Retour à la connexion</a></p>
@@ -74,6 +79,8 @@ export class ForgotPasswordPage {
   protected readonly devMode = isDevMode();
   protected readonly submitting = signal(false);
   protected readonly failure = signal<UserError | null>(null);
+  protected readonly cooldown = new Cooldown();
+  protected readonly waitLabel = waitLabel;
   protected readonly sentTo = signal<string | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -85,7 +92,7 @@ export class ForgotPasswordPage {
   }
 
   submit(): void {
-    if (this.submitting()) {
+    if (this.submitting() || this.cooldown.remaining() > 0) {
       return;
     }
     this.failure.set(null);
@@ -101,7 +108,11 @@ export class ForgotPasswordPage {
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => this.sentTo.set(email),
-        error: (error: unknown) => this.failure.set(toUserError(error)),
+        error: (error: unknown) => {
+          const failure = toUserError(error);
+          this.cooldown.start(failure.retryAfter);
+          this.failure.set(failure);
+        },
       });
   }
 }

@@ -73,10 +73,14 @@
           mat-flat-button
           class="submit"
           type="submit"
-          [disabled]="submitting()"
+          [disabled]="submitting() || cooldown.remaining() > 0"
           data-testid="login-submit"
         >
-          {{ submitting() ? 'Connexion…' : 'Se connecter' }}
+          @if (cooldown.remaining() > 0) {
+            {{ waitLabel(cooldown.remaining()) }}
+          } @else {
+            {{ submitting() ? 'Connexion…' : 'Se connecter' }}
+          }
         </button>
       </form>
 
