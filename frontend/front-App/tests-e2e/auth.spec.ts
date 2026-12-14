@@ -130,3 +130,12 @@ test.describe('Accès et session', () => {
     await expect(page).toHaveURL(/\/connexion$/);
   });
 });
+
+test('amélioration 26 : une coupure réseau est signalée, puis le retour de la connexion', async ({ page, context }) => {
+  await page.goto('/connexion');
+  await context.setOffline(true);
+  await expect(page.getByTestId('offline-banner')).toContainText('Vous êtes hors connexion');
+  await context.setOffline(false);
+  await expect(page.getByTestId('online-banner')).toContainText('Connexion rétablie');
+  await expect(page.getByTestId('online-banner')).toBeHidden({ timeout: 8000 });
+});
