@@ -154,6 +154,28 @@ class EnrollmentControllerContractTest {
     }
 
     @Test
+    void studentReplyReturns201AndIsRefusedWithoutAgentMessage() throws Exception {
+        when(service.reply(any(UUID.class), any(), any())).thenReturn(new cm.univ.dap417.enrollment.dto.EnrollmentHistoryResponse(
+                UUID.randomUUID(), UUID.fromString(ENROLLMENT_ID), "SOUMIS", "SOUMIS", UUID.fromString(STUDENT_ID),
+                "Je passe demain.", "corr-1", java.time.Instant.parse("2026-12-12T10:00:00Z"), "REPLY"));
+        mvc.perform(post("/api/enrollments/{id}/replies", ENROLLMENT_ID)
+                        .with(bearer(STUDENT_ID, "STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Je passe demain.\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("REPLY"));
+
+        when(service.reply(any(UUID.class), any(), any())).thenThrow(ApiException.conflict("NO_MESSAGE_TO_REPLY",
+                "Vous pourrez répondre dès que le service des inscriptions vous aura écrit."));
+        mvc.perform(post("/api/enrollments/{id}/replies", ENROLLMENT_ID)
+                        .with(bearer(STUDENT_ID, "STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Bonjour\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("NO_MESSAGE_TO_REPLY"));
+    }
+
+    @Test
     void studentCannotAccessAnotherEnrollmentsHistory() throws Exception {
         when(service.getById(any(UUID.class), any()))
                 .thenThrow(ApiException.forbidden("Cette inscription ne vous appartient pas."));

@@ -95,6 +95,13 @@ public class EnrollmentController {
         return service.sendMessage(id, request, principal);
     }
 
+    @PostMapping("/api/enrollments/{id}/replies")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EnrollmentHistoryResponse reply(@PathVariable UUID id, @Valid @RequestBody StudentMessageRequest request,
+                                           @AuthenticationPrincipal AppPrincipal principal) {
+        return service.reply(id, request, principal);
+    }
+
     @PostMapping("/api/enrollments/{id}/resubmit")
     public EnrollmentResponse resubmit(@PathVariable UUID id, @AuthenticationPrincipal AppPrincipal principal) {
         return service.resubmit(id, principal);

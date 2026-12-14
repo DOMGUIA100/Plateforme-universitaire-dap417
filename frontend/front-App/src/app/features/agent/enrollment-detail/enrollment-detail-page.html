@@ -11,6 +11,17 @@
     </header>
     <app-keyboard-shortcuts [shortcuts]="shortcuts" />
 
+    @if (item.studentRepliedAt) {
+      <p class="notice reviewer" data-testid="reply-notice" role="status">
+        <mat-icon aria-hidden="true">mark_chat_unread</mat-icon>
+        <span>
+          <strong>L'étudiant a répondu</strong> le
+          {{ item.studentRepliedAt | date: "d MMMM 'à' HH'h'mm" }} : sa réponse est dans
+          l'historique ci-dessous.
+        </span>
+      </p>
+    }
+
     @if (reviewer(item); as who) {
       <p class="notice reviewer" data-testid="reviewer-notice" role="status">
         <mat-icon aria-hidden="true">person</mat-icon>

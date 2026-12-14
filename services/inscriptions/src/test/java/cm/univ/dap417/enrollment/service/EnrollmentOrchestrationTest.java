@@ -302,6 +302,32 @@ class EnrollmentOrchestrationTest {
     }
 
     @Test
+    void studentRepliesToTheAgentAndTheQueueShowsItUntilTheAgentActs() {
+        EnrollmentResponse submitted = service.submit(request(), student);
+        assertThatThrownBy(() -> service.reply(submitted.id(), new StudentMessageRequest("Bonjour"), student))
+                .isInstanceOf(ApiException.class).hasMessageContaining("dès que le service");
+
+        service.sendMessage(submitted.id(), new StudentMessageRequest("Passez au bureau B12."), agent);
+        EnrollmentHistoryResponse reply = service.reply(submitted.id(),
+                new StudentMessageRequest("  Je passe demain matin.  "), student);
+
+        assertThat(reply.kind()).isEqualTo("REPLY");
+        assertThat(reply.comment()).isEqualTo("Je passe demain matin.");
+        assertThat(reply.actorUserId()).isEqualTo(studentId);
+        assertThat(service.getById(submitted.id(), agent).studentRepliedAt()).isNotNull();
+        assertThat(service.history(submitted.id(), student)).extracting(EnrollmentHistoryResponse::kind)
+                .containsExactly("TRANSITION", "MESSAGE", "REPLY");
+        assertThatThrownBy(() -> service.reply(submitted.id(), new StudentMessageRequest("Bonjour"), agent))
+                .isInstanceOf(ApiException.class);
+        AppPrincipal intruder = new AppPrincipal(UUID.randomUUID(), "x@test.local", Set.of("ROLE_STUDENT"));
+        assertThatThrownBy(() -> service.reply(submitted.id(), new StudentMessageRequest("Bonjour"), intruder))
+                .isInstanceOf(ApiException.class).hasMessageContaining("ne vous appartient pas");
+
+        // L'agent prend la demande : la réponse n'est plus signalée comme à lire.
+        assertThat(service.takeForReview(submitted.id(), agent).studentRepliedAt()).isNull();
+    }
+
+    @Test
     void takingARequestRecordsTheReviewerAndTellsOtherAgentsWhoHasIt() {
         EnrollmentResponse submitted = service.submit(request(), student);
         AppPrincipal paul = new AppPrincipal(agentId, "agent@test.local", Set.of("ROLE_INSCRIPTION_AGENT"), "Paul NDONGO");

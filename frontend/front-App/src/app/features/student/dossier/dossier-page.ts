@@ -26,6 +26,7 @@ import {
   ENROLLMENT_TYPE_LABELS,
   Enrollment,
   EnrollmentHistory,
+  isFinal,
 } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
@@ -207,6 +208,47 @@ export class DossierPage {
       setTimeout(() => this.alertBox()?.nativeElement.focus());
     } finally {
       this.resubmitting.set(false);
+    }
+  }
+
+  /** Amélioration 20 : l'étudiant répond à un message de l'agent, tant que la demande n'est pas décidée. */
+  protected readonly reply = signal('');
+  protected readonly replyMax = 1000;
+  protected readonly replying = signal(false);
+  protected readonly replyError = signal<string | null>(null);
+
+  protected readonly canReply = computed(() => {
+    const latest = this.latest();
+    return (
+      !!latest &&
+      !isFinal(latest.status) &&
+      this.history.hasValue() &&
+      this.history.value().some((entry) => entry.kind === 'MESSAGE')
+    );
+  });
+
+  async sendReply(): Promise<void> {
+    const enrollment = this.latest();
+    const text = this.reply().trim();
+    if (!enrollment || !text || this.replying()) {
+      return;
+    }
+    this.replying.set(true);
+    this.replyError.set(null);
+    try {
+      await firstValueFrom(
+        this.http.post<EnrollmentHistory>(`/api/enrollments/${enrollment.id}/replies`, {
+          message: text,
+        }),
+      );
+      this.reply.set('');
+      this.snackBar.open('Réponse envoyée au service des inscriptions.', 'OK', { duration: 4000 });
+      this.history.reload();
+    } catch (error) {
+      const failure = toUserError(error);
+      this.replyError.set(failure.message);
+    } finally {
+      this.replying.set(false);
     }
   }
 }

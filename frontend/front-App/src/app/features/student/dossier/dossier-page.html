@@ -25,9 +25,11 @@
             <p>
               @if (blocking() > 0) {
                 Le service des inscriptions a besoin d'un nouveau fichier pour
-                {{ blocking() === 1 ? 'une pièce' : blocking() + ' pièces' }}. Suivez les deux étapes ci-dessous.
+                {{ blocking() === 1 ? 'une pièce' : blocking() + ' pièces' }}. Suivez les deux
+                étapes ci-dessous.
               } @else {
-                Toutes les pièces demandées ont été envoyées : il ne reste qu'à soumettre à nouveau votre dossier.
+                Toutes les pièces demandées ont été envoyées : il ne reste qu'à soumettre à nouveau
+                votre dossier.
               }
             </p>
 
@@ -46,11 +48,23 @@
                 >
                   <div class="fix-head">
                     <mat-icon aria-hidden="true">
-                      {{ item.state === 'refused' ? 'error' : item.state === 'missing' ? 'upload_file' : 'hourglass_top' }}
+                      {{
+                        item.state === 'refused'
+                          ? 'error'
+                          : item.state === 'missing'
+                            ? 'upload_file'
+                            : 'hourglass_top'
+                      }}
                     </mat-icon>
                     <strong>{{ labels[item.type] }}</strong>
                     <span class="fix-state">
-                      {{ item.state === 'refused' ? 'Refusée' : item.state === 'missing' ? 'À déposer' : 'Nouveau fichier reçu' }}
+                      {{
+                        item.state === 'refused'
+                          ? 'Refusée'
+                          : item.state === 'missing'
+                            ? 'À déposer'
+                            : 'Nouveau fichier reçu'
+                      }}
                     </span>
                   </div>
                   @if (item.state === 'refused') {
@@ -59,7 +73,9 @@
                     </p>
                   }
                   @if (item.state === 'pending') {
-                    <p class="small muted">En attente de vérification par l'agent. Vous pouvez encore le remplacer.</p>
+                    <p class="small muted">
+                      En attente de vérification par l'agent. Vous pouvez encore le remplacer.
+                    </p>
                   }
                   @if (uploadErrors()[item.type]; as message) {
                     <p class="alert" role="alert" data-testid="fix-error">{{ message }}</p>
@@ -72,7 +88,14 @@
                         aria-label="Envoi en cours"
                       />
                       <span aria-live="polite">Envoi : {{ uploadProgress() ?? 0 }} %</span>
-                      <button mat-button type="button" (click)="cancelUpload()" data-testid="cancel-upload-progress">Annuler</button>
+                      <button
+                        mat-button
+                        type="button"
+                        (click)="cancelUpload()"
+                        data-testid="cancel-upload-progress"
+                      >
+                        Annuler
+                      </button>
                     </div>
                   }
                   <input
@@ -88,10 +111,18 @@
                     type="button"
                     [disabled]="uploading() !== null"
                     (click)="picker.click()"
-                    [attr.aria-label]="(item.state === 'pending' ? 'Remplacer encore' : 'Envoyer un nouveau fichier') + ' : ' + labels[item.type]"
+                    [attr.aria-label]="
+                      (item.state === 'pending'
+                        ? 'Remplacer encore'
+                        : 'Envoyer un nouveau fichier') +
+                      ' : ' +
+                      labels[item.type]
+                    "
                   >
                     <mat-icon>upload_file</mat-icon>
-                    {{ item.state === 'pending' ? 'Remplacer encore' : 'Envoyer un nouveau fichier' }}
+                    {{
+                      item.state === 'pending' ? 'Remplacer encore' : 'Envoyer un nouveau fichier'
+                    }}
                   </button>
                 </li>
               }
@@ -107,7 +138,9 @@
 
             <h4><span class="step">2</span> Soumettez à nouveau votre dossier</h4>
             @if (!ready() && documents.hasValue()) {
-              <p class="small" data-testid="resubmit-hint">Remplacez d'abord les pièces signalées ci-dessus.</p>
+              <p class="small" data-testid="resubmit-hint">
+                Remplacez d'abord les pièces signalées ci-dessus.
+              </p>
             }
             <div class="actions">
               <button
@@ -126,11 +159,15 @@
         }
         @if (failure(); as failure) {
           <div class="alert" role="alert" tabindex="-1" #alert data-testid="dossier-error">
-            <p><strong>{{ failure.title }}</strong> : {{ failure.message }}</p>
+            <p>
+              <strong>{{ failure.title }}</strong> : {{ failure.message }}
+            </p>
           </div>
         }
         @if (enrollment.status === 'REJETE' && enrollment.rejectionReason) {
-          <p class="alert" data-testid="rejection-reason"><strong>Motif du rejet :</strong> {{ enrollment.rejectionReason }}</p>
+          <p class="alert" data-testid="rejection-reason">
+            <strong>Motif du rejet :</strong> {{ enrollment.rejectionReason }}
+          </p>
         }
 
         <dl class="details">
@@ -168,9 +205,46 @@
           emptyTitle="Aucun changement enregistré"
         >
           <ng-template [appAsyncData]="history" let-entries>
-            <app-enrollment-history [entries]="entries" />
+            <app-enrollment-history [entries]="entries" audience="student" />
           </ng-template>
         </app-async-state>
+
+        @if (canReply()) {
+          <form
+            class="reply"
+            data-testid="reply-form"
+            (submit)="$event.preventDefault(); sendReply()"
+          >
+            <label for="reponse-agent">Répondre au service des inscriptions</label>
+            <p class="hint" id="reponse-aide">
+              Votre réponse est ajoutée à l'historique et signalée à l'agent qui suit votre dossier.
+            </p>
+            <textarea
+              id="reponse-agent"
+              data-testid="reply-text"
+              rows="3"
+              [attr.maxlength]="replyMax"
+              aria-describedby="reponse-aide"
+              [value]="reply()"
+              (input)="reply.set($any($event.target).value)"
+            ></textarea>
+            @if (replyError(); as error) {
+              <p class="error" role="alert" data-testid="reply-error">{{ error }}</p>
+            }
+            <div class="reply-actions">
+              <span class="hint">{{ reply().length }} / {{ replyMax }}</span>
+              <button
+                mat-flat-button
+                type="submit"
+                data-testid="reply-send"
+                [disabled]="!reply().trim() || replying()"
+              >
+                <mat-icon aria-hidden="true">reply</mat-icon>
+                Envoyer ma réponse
+              </button>
+            </div>
+          </form>
+        }
       </section>
 
       @if (previous().length) {
@@ -181,7 +255,9 @@
               <li>
                 <span>
                   <strong>{{ item.formationTitle }}</strong>
-                  <span class="muted small">{{ item.academicYear }} · {{ item.createdAt | date: 'd MMM y' }}</span>
+                  <span class="muted small"
+                    >{{ item.academicYear }} · {{ item.createdAt | date: 'd MMM y' }}</span
+                  >
                 </span>
                 <app-status-badge [status]="item.status" />
               </li>

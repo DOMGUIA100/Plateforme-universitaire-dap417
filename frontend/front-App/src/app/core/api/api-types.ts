@@ -489,6 +489,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enrollments/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Répondre au service des inscriptions — STUDENT (propriétaire)
+         * @description Amélioration 20 : l'étudiant répond depuis « Mon dossier » à un message de l'agent. Le statut ne
+         *     change pas ; la réponse est tracée dans l'historique (`kind` = `REPLY`, RG5) et signalée dans la
+         *     file de l'agent (`studentRepliedAt`) jusqu'à ce qu'il écrive ou change le statut.
+         *     409 `NO_MESSAGE_TO_REPLY` tant que l'agent n'a pas écrit, 409 `FINAL_STATE` sur une demande décidée.
+         */
+        post: operations["replyToEnrollmentMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/enrollments/{id}/resubmit": {
         parameters: {
             query?: never;
@@ -1128,6 +1151,11 @@ export interface components {
             reviewerName?: string | null;
             /** Format: date-time */
             takenAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Réponse de l'étudiant pas encore traitée (amélioration 20) ; remis à `null` dès que l'agent écrit ou change le statut.
+             */
+            studentRepliedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1151,11 +1179,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /**
-             * @description `MESSAGE` : message libre de l'agent, statut inchangé (`fromStatus` = `toStatus`).
+             * @description `MESSAGE` : message libre de l'agent ; `REPLY` : réponse de l'étudiant (amélioration 20). Statut inchangé (`fromStatus` = `toStatus`).
              * @default TRANSITION
              * @enum {string}
              */
-            kind: "TRANSITION" | "MESSAGE";
+            kind: "TRANSITION" | "MESSAGE" | "REPLY";
         };
         StudentMessageRequest: {
             message: string;
@@ -2972,6 +3000,75 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    replyToEnrollmentMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID de la demande d'inscription. */
+                id: components["parameters"]["EnrollmentIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "message": "Je passe au bureau B12 demain matin avec l'original."
+                 *     }
+                 */
+                "application/json": components["schemas"]["StudentMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Réponse tracée. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "4b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d7e",
+                     *       "enrollmentId": "7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f",
+                     *       "fromStatus": "EN_COURS_VERIFICATION",
+                     *       "toStatus": "EN_COURS_VERIFICATION",
+                     *       "actorUserId": "5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f",
+                     *       "comment": "Je passe au bureau B12 demain matin avec l'original.",
+                     *       "correlationId": "9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e",
+                     *       "createdAt": "2026-12-05T14:00:00Z",
+                     *       "kind": "REPLY"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EnrollmentHistory"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Aucun message de l'agent auquel répondre, ou demande déjà décidée. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "NO_MESSAGE_TO_REPLY",
+                     *       "status": 409,
+                     *       "detail": "Vous pourrez répondre dès que le service des inscriptions vous aura écrit.",
+                     *       "path": "/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f/replies",
+                     *       "correlationId": "9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e",
+                     *       "errors": []
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["Unprocessable"];
         };
     };

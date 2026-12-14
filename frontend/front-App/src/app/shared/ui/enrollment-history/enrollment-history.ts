@@ -15,22 +15,35 @@ import { StatusBadge } from '../status-badge/status-badge';
   template: `
     <ol class="history" aria-label="Historique de la demande">
       @for (entry of ordered(); track entry.id) {
-        <li data-testid="history-entry" [class.message]="entry.kind === 'MESSAGE'">
-          <time [attr.datetime]="entry.createdAt">{{ entry.createdAt | date: 'd MMM y, HH:mm' }}</time>
+        <li
+          data-testid="history-entry"
+          [class.message]="entry.kind === 'MESSAGE'"
+          [class.reply]="entry.kind === 'REPLY'"
+        >
+          <time [attr.datetime]="entry.createdAt">{{
+            entry.createdAt | date: 'd MMM y, HH:mm'
+          }}</time>
           @if (entry.kind === 'MESSAGE') {
             <span class="change" data-testid="history-message">
               <mat-icon aria-hidden="true">chat</mat-icon>
               <strong>Message du service des inscriptions</strong>
             </span>
+          } @else if (entry.kind === 'REPLY') {
+            <span class="change" data-testid="history-reply">
+              <mat-icon aria-hidden="true">reply</mat-icon>
+              <strong>{{
+                audience() === 'student' ? 'Votre réponse' : "Réponse de l'étudiant"
+              }}</strong>
+            </span>
           } @else {
-          <span class="change">
-            @if (entry.fromStatus) {
-              <app-status-badge [status]="entry.fromStatus" />
-              <span class="arrow" aria-hidden="true">→</span>
-              <span class="visually-hidden">devient</span>
-            }
-            <app-status-badge [status]="entry.toStatus" />
-          </span>
+            <span class="change">
+              @if (entry.fromStatus) {
+                <app-status-badge [status]="entry.fromStatus" />
+                <span class="arrow" aria-hidden="true">→</span>
+                <span class="visually-hidden">devient</span>
+              }
+              <app-status-badge [status]="entry.toStatus" />
+            </span>
           }
           @if (entry.comment) {
             <p class="comment">{{ entry.comment }}</p>
@@ -65,6 +78,12 @@ import { StatusBadge } from '../status-badge/status-badge';
       align-items: center;
       gap: 6px;
     }
+    li.reply .comment {
+      padding: 8px 12px;
+      border-left: 3px solid var(--mat-sys-tertiary);
+      background: var(--mat-sys-surface-container-low);
+      white-space: pre-line;
+    }
     li.message .comment {
       padding: 8px 12px;
       border-left: 3px solid var(--mat-sys-primary);
@@ -88,6 +107,8 @@ import { StatusBadge } from '../status-badge/status-badge';
 })
 export class EnrollmentHistoryList {
   readonly entries = input.required<readonly EnrollmentHistory[]>();
+  /** Qui lit l'historique : l'étudiant voit « Votre réponse », l'agent « Réponse de l'étudiant ». */
+  readonly audience = input<'student' | 'agent'>('agent');
 
   protected readonly ordered = computed(() =>
     [...this.entries()].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),

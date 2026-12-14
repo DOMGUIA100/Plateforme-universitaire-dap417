@@ -34,6 +34,7 @@ Le POST multipart utilise `docType` (CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO) et 
 | PATCH | `/api/enrollments/{id}/take` | INSCRIPTION_AGENT / ADMIN | 200, SOUMIS → EN_COURS_VERIFICATION |
 | PATCH | `/api/enrollments/{id}/decide` | INSCRIPTION_AGENT / ADMIN | 200, validation ou rejet |
 | POST | `/api/enrollments/{id}/messages` | INSCRIPTION_AGENT / ADMIN | 201, message libre à l'étudiant : tracé dans l'historique (`kind` = `MESSAGE`, statut inchangé) et notifié (`ENROLLMENT_MESSAGE`) |
+| POST | `/api/enrollments/{id}/replies` | STUDENT (propriétaire) | 201, réponse de l'étudiant au message de l'agent (`kind` = `REPLY`) ; 409 `NO_MESSAGE_TO_REPLY` si l'agent n'a pas écrit, 409 `FINAL_STATE` si décidée. La file signale la réponse (`studentRepliedAt`) jusqu'à ce que l'agent écrive ou change le statut |
 | POST | `/api/enrollments/{id}/resubmit` | propriétaire | 200, INCOMPLET → SOUMIS |
 | POST | `/api/enrollments/internal/document-reviewed` | service interne + X-Internal-Service-Token | 204 ; pièce refusée → demande active INCOMPLET, pièce acceptée sans manque → SOUMIS |
 

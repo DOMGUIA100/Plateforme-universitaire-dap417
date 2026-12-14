@@ -18,6 +18,7 @@ public class Enrollment {
     @Column(name="reviewer_id") private UUID reviewerId;
     @Column(name="reviewer_name",length=200) private String reviewerName;
     @Column(name="taken_at") private Instant takenAt;
+    @Column(name="student_replied_at") private Instant studentRepliedAt;
     @Column(name="created_at",nullable=false) private Instant createdAt;
     @Column(name="updated_at",nullable=false) private Instant updatedAt;
     @PrePersist void create(){Instant now=Instant.now();createdAt=now;updatedAt=now;}
@@ -35,6 +36,8 @@ public class Enrollment {
     public UUID getReviewerId(){return reviewerId;} public String getReviewerName(){return reviewerName;} public Instant getTakenAt(){return takenAt;}
     /** Amélioration 24 : agent qui a pris la demande en charge. */
     public void assignReviewer(UUID id,String name,Instant at){reviewerId=id;reviewerName=name;takenAt=at;}
+    /** Amélioration 20 : réponse de l'étudiant pas encore traitée par l'agent (null sinon). */
+    public Instant getStudentRepliedAt(){return studentRepliedAt;} public void setStudentRepliedAt(Instant v){studentRepliedAt=v;}
     public Instant getResubmittedAt(){return resubmittedAt;} public void setResubmittedAt(Instant v){resubmittedAt=v;}
     public Instant getCreatedAt(){return createdAt;} public Instant getUpdatedAt(){return updatedAt;}
 }

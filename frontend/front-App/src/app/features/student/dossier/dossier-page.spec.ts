@@ -82,16 +82,25 @@ describe('DossierPage', () => {
   afterEach(() => http.verify());
 
   it("montre la demande, l'étape actuelle et l'historique", async () => {
-    await open([ENROLLMENT, { ...ENROLLMENT, id: 'e0', status: 'REJETE', academicYear: '2025-2026' }]);
-    expect(root.querySelector('[data-testid="dossier-current"]')?.textContent).toContain('Master 1 Informatique');
+    await open([
+      ENROLLMENT,
+      { ...ENROLLMENT, id: 'e0', status: 'REJETE', academicYear: '2025-2026' },
+    ]);
+    expect(root.querySelector('[data-testid="dossier-current"]')?.textContent).toContain(
+      'Master 1 Informatique',
+    );
     expect(root.querySelector('[data-testid="timeline-summary"]')).not.toBeNull();
-    expect(root.querySelector('[data-testid="history-entry"]')?.textContent).toContain('Pièces manquantes : CNI');
+    expect(root.querySelector('[data-testid="history-entry"]')?.textContent).toContain(
+      'Pièces manquantes : CNI',
+    );
     expect(root.textContent).toContain('Demandes précédentes');
   });
 
   it('sans demande, invite à en faire une', async () => {
     await open([]);
-    expect(root.querySelector('[data-testid="state-empty"]')?.textContent).toContain("Aucune demande d'inscription");
+    expect(root.querySelector('[data-testid="state-empty"]')?.textContent).toContain(
+      "Aucune demande d'inscription",
+    );
   });
 
   it('un dossier INCOMPLET peut être soumis à nouveau ; demande et historique sont rechargés', async () => {
@@ -102,20 +111,26 @@ describe('DossierPage', () => {
     post.flush({ ...ENROLLMENT, status: 'SOUMIS' });
     await resubmit;
     TestBed.tick();
-    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([{ ...ENROLLMENT, status: 'SOUMIS' }]));
+    http
+      .expectOne((r) => r.url === '/api/enrollments/my')
+      .flush(page([{ ...ENROLLMENT, status: 'SOUMIS' }]));
     http.expectOne('/api/enrollments/e1/history').flush(HISTORY);
   });
 
   it('affiche le refus de la nouvelle soumission (pièces encore manquantes)', async () => {
     await open([ENROLLMENT]);
     const resubmit = fixture.componentInstance.resubmit(ENROLLMENT);
-    http.expectOne('/api/enrollments/e1/resubmit').flush(
-      { title: 'ENROLLMENT_INCOMPLETE', status: 422, detail: 'Pièces toujours manquantes : CNI' },
-      { status: 422, statusText: 'Unprocessable Entity' },
-    );
+    http
+      .expectOne('/api/enrollments/e1/resubmit')
+      .flush(
+        { title: 'ENROLLMENT_INCOMPLETE', status: 422, detail: 'Pièces toujours manquantes : CNI' },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
     await resubmit;
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="dossier-error"]')?.textContent).toContain('Pièces toujours manquantes : CNI');
+    expect(root.querySelector('[data-testid="dossier-error"]')?.textContent).toContain(
+      'Pièces toujours manquantes : CNI',
+    );
   });
 });
 
@@ -126,7 +141,11 @@ describe('DossierPage — pièces à corriger', () => {
   let http: HttpTestingController;
   let root: HTMLElement;
 
-  const doc = (docType: StudentDocument['docType'], complianceStatus: StudentDocument['complianceStatus'], extra: Partial<StudentDocument> = {}): StudentDocument => ({
+  const doc = (
+    docType: StudentDocument['docType'],
+    complianceStatus: StudentDocument['complianceStatus'],
+    extra: Partial<StudentDocument> = {},
+  ): StudentDocument => ({
     id: `d-${docType}`,
     docType,
     originalFilename: `${docType.toLowerCase()}.pdf`,
@@ -138,7 +157,9 @@ describe('DossierPage — pièces à corriger', () => {
   });
   const REFUSED = [
     doc('CNI', 'CONFORME'),
-    doc('BACCALAUREAT', 'NON_CONFORME', { rejectionReason: 'Document illisible : scannez-le en entier.' }),
+    doc('BACCALAUREAT', 'NON_CONFORME', {
+      rejectionReason: 'Document illisible : scannez-le en entier.',
+    }),
     doc('RELEVE_NOTES', 'CONFORME'),
   ];
 
@@ -175,8 +196,12 @@ describe('DossierPage — pièces à corriger', () => {
     await open(REFUSED);
     const items = [...root.querySelectorAll<HTMLElement>('[data-testid="fix-item"]')];
     expect(items.map((item) => item.dataset['doctype'])).toEqual(['BACCALAUREAT', 'PHOTO']);
-    expect(root.querySelector('[data-testid="fix-reason"]')?.textContent).toContain('Document illisible : scannez-le en entier.');
-    expect(root.querySelector('[data-testid="dossier-incomplete"]')?.textContent).toContain('2 pièces');
+    expect(root.querySelector('[data-testid="fix-reason"]')?.textContent).toContain(
+      'Document illisible : scannez-le en entier.',
+    );
+    expect(root.querySelector('[data-testid="dossier-incomplete"]')?.textContent).toContain(
+      '2 pièces',
+    );
     expect(root.querySelector('[data-testid="upload-tips"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="resubmit-hint"]')).not.toBeNull();
     expect(root.querySelector<HTMLButtonElement>('[data-testid="resubmit"]')?.disabled).toBe(true);
@@ -193,27 +218,133 @@ describe('DossierPage — pièces à corriger', () => {
     upload.flush(doc('BACCALAUREAT', 'EN_ATTENTE', { id: 'd-new' }));
     await sending;
     TestBed.tick();
-    http.expectOne(documentsUrl).flush([
-      doc('CNI', 'CONFORME'),
-      doc('BACCALAUREAT', 'EN_ATTENTE', { id: 'd-new', uploadedAt: '2026-12-04T08:00:00Z' }),
-      doc('RELEVE_NOTES', 'CONFORME'),
-      doc('PHOTO', 'EN_ATTENTE'),
-    ]);
+    http
+      .expectOne(documentsUrl)
+      .flush([
+        doc('CNI', 'CONFORME'),
+        doc('BACCALAUREAT', 'EN_ATTENTE', { id: 'd-new', uploadedAt: '2026-12-04T08:00:00Z' }),
+        doc('RELEVE_NOTES', 'CONFORME'),
+        doc('PHOTO', 'EN_ATTENTE'),
+      ]);
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="fix-reason"]')).toBeNull();
     // Seule la pièce remplacée est rappelée ; la photo, déposée avant, attend simplement sa vérification.
-    expect([...root.querySelectorAll<HTMLElement>('[data-testid="fix-item"]')].map((item) => item.dataset['doctype'])).toEqual([
-      'BACCALAUREAT',
-    ]);
-    expect(root.querySelector('[data-testid="dossier-incomplete"]')?.textContent).toContain('il ne reste qu');
+    expect(
+      [...root.querySelectorAll<HTMLElement>('[data-testid="fix-item"]')].map(
+        (item) => item.dataset['doctype'],
+      ),
+    ).toEqual(['BACCALAUREAT']);
+    expect(root.querySelector('[data-testid="dossier-incomplete"]')?.textContent).toContain(
+      'il ne reste qu',
+    );
     expect(root.querySelector<HTMLButtonElement>('[data-testid="resubmit"]')?.disabled).toBe(false);
   });
 
   it('refuse un fichier vide sans rien envoyer', async () => {
     await open(REFUSED);
-    await fixture.componentInstance.replace('BACCALAUREAT', new File([], 'vide.pdf', { type: 'application/pdf' }));
+    await fixture.componentInstance.replace(
+      'BACCALAUREAT',
+      new File([], 'vide.pdf', { type: 'application/pdf' }),
+    );
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="fix-error"]')?.textContent).toContain('Le fichier est vide.');
+    expect(root.querySelector('[data-testid="fix-error"]')?.textContent).toContain(
+      'Le fichier est vide.',
+    );
     http.expectNone('/api/students/me/documents');
+  });
+});
+
+describe('DossierPage — réponse au service des inscriptions (amélioration 20)', () => {
+  let fixture: ComponentFixture<DossierPage>;
+  let http: HttpTestingController;
+  let root: HTMLElement;
+
+  const MESSAGE: EnrollmentHistory = {
+    id: 'h2',
+    enrollmentId: 'e1',
+    fromStatus: 'SOUMIS',
+    toStatus: 'SOUMIS',
+    comment: 'Passez au bureau B12.',
+    correlationId: 'c2',
+    createdAt: '2026-12-04T08:00:00Z',
+    kind: 'MESSAGE',
+  };
+
+  async function open(status: Enrollment['status'], history: EnrollmentHistory[]) {
+    TestBed.configureTestingModule({
+      imports: [DossierPage],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(DossierPage);
+    root = fixture.nativeElement;
+    TestBed.tick();
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([{ ...ENROLLMENT, status }]));
+    await settle();
+    http.expectOne('/api/enrollments/e1/history').flush(history);
+    await fixture.whenStable();
+  }
+
+  afterEach(() => http.verify());
+
+  it("sans message de l'agent, aucun formulaire de réponse", async () => {
+    await open('SOUMIS', HISTORY);
+    expect(root.querySelector('[data-testid="reply-form"]')).toBeNull();
+  });
+
+  it('demande décidée : plus de réponse possible', async () => {
+    await open('VALIDE', [...HISTORY, MESSAGE]);
+    expect(root.querySelector('[data-testid="reply-form"]')).toBeNull();
+  });
+
+  it("répond au message de l'agent ; l'historique est rechargé", async () => {
+    await open('SOUMIS', [...HISTORY, MESSAGE]);
+    expect(root.querySelector('[data-testid="history-message"]')).not.toBeNull();
+    const textarea = root.querySelector<HTMLTextAreaElement>('[data-testid="reply-text"]')!;
+    textarea.value = '  Je passe demain.  ';
+    textarea.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const sending = fixture.componentInstance.sendReply();
+    const post = http.expectOne('/api/enrollments/e1/replies');
+    expect(post.request.body).toEqual({ message: 'Je passe demain.' });
+    post.flush({ ...MESSAGE, id: 'h3', kind: 'REPLY', comment: 'Je passe demain.' });
+    await sending;
+    TestBed.tick();
+    http
+      .expectOne('/api/enrollments/e1/history')
+      .flush([
+        ...HISTORY,
+        MESSAGE,
+        { ...MESSAGE, id: 'h3', kind: 'REPLY', comment: 'Je passe demain.' },
+      ]);
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="history-reply"]')?.textContent).toContain(
+      'Votre réponse',
+    );
+    expect(textarea.value).toBe('');
+  });
+
+  it('affiche le refus du service sous le formulaire', async () => {
+    await open('SOUMIS', [...HISTORY, MESSAGE]);
+    const textarea = root.querySelector<HTMLTextAreaElement>('[data-testid="reply-text"]')!;
+    textarea.value = 'Bonjour';
+    textarea.dispatchEvent(new Event('input'));
+    const sending = fixture.componentInstance.sendReply();
+    http
+      .expectOne('/api/enrollments/e1/replies')
+      .flush(
+        {
+          title: 'FINAL_STATE',
+          status: 409,
+          detail: 'Une demande déjà VALIDE ou REJETE ne peut plus être modifiée.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await sending;
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="reply-error"]')?.textContent).toContain(
+      'ne peut plus être modifiée',
+    );
   });
 });

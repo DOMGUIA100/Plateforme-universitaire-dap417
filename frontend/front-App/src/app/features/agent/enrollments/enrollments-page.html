@@ -102,6 +102,16 @@
             Nouveau
           </span>
         }
+        @if (item.studentRepliedAt) {
+          <span
+            class="tag reply"
+            data-testid="reply-tag"
+            [attr.title]="'Réponse reçue le ' + (item.studentRepliedAt | date: 'd MMMM y à HH:mm')"
+          >
+            <mat-icon aria-hidden="true">mark_chat_unread</mat-icon>
+            Réponse de l'étudiant
+          </span>
+        }
         @if (reviewer(item); as who) {
           <span
             class="tag reviewer"

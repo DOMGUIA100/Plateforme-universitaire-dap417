@@ -278,6 +278,46 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     );
   });
 
+  test('amélioration 20 : l’étudiant répond au message de l’agent depuis son dossier', async ({
+    page,
+  }) => {
+    let replied = false;
+    await page.route('**/api/enrollments/*/history', async (route) => {
+      const response = await route.fetch();
+      const entries = await response.json();
+      const message = {
+        ...entries[0],
+        id: 'aaaaaaaa-0000-4000-8000-000000000001',
+        kind: 'MESSAGE',
+        comment: 'Passez au bureau B12 avec l’original.',
+        createdAt: '2026-12-05T10:30:00Z',
+      };
+      const reply = {
+        ...message,
+        id: 'aaaaaaaa-0000-4000-8000-000000000002',
+        kind: 'REPLY',
+        comment: 'Je passe demain.',
+        createdAt: '2026-12-05T11:00:00Z',
+      };
+      await route.fulfill({
+        response,
+        json: replied ? [...entries, message, reply] : [...entries, message],
+      });
+    });
+    await page.route('**/replies', async (route) => {
+      expect(route.request().postDataJSON()).toEqual({ message: 'Je passe demain.' });
+      replied = true;
+      await route.continue();
+    });
+    await page.goto('/etudiant/dossier');
+    await expect(page.getByTestId('history-message')).toBeVisible();
+    await page.getByTestId('reply-text').fill('Je passe demain.');
+    await page.getByTestId('reply-send').click();
+    await expect(page.getByText('Réponse envoyée au service des inscriptions.')).toBeVisible();
+    await expect(page.getByTestId('history-reply')).toContainText('Votre réponse');
+    await expect(page.getByTestId('reply-text')).toHaveValue('');
+  });
+
   test('dossier INCOMPLET : motif du refus, remplacement depuis le dossier, puis nouvelle soumission', async ({
     page,
   }) => {
@@ -539,6 +579,30 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('link', { name: 'Toutes les demandes' }).click();
     await expect(page).toHaveURL(/\/agent\/inscriptions$/);
+  });
+
+  test('amélioration 20 : la file et la fiche signalent la réponse de l’étudiant', async ({
+    page,
+  }) => {
+    const replied = { studentRepliedAt: '2026-12-15T11:00:00Z' };
+    await page.route('**/api/enrollments?*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.content = body.content.map((item: object, index: number) =>
+        index === 0 ? { ...item, ...replied } : item,
+      );
+      await route.fulfill({ response, json: body });
+    });
+    await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), ...replied } });
+    });
+    await page.goto('/agent/inscriptions');
+    await expect(page.getByTestId('reply-tag').first()).toContainText("Réponse de l'étudiant");
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await expect(page.getByTestId('reply-notice')).toContainText(
+      "L'étudiant a répondu le 15 décembre",
+    );
   });
 
   test('amélioration 24 : la file et la fiche disent quel agent traite la demande', async ({

@@ -336,9 +336,42 @@ public class EnrollmentService {
         String text = request.message().strip();
         EnrollmentHistory saved = history.save(EnrollmentHistory.message(enrollment.getId(),
                 enrollment.getStatus().name(), principal.userId(), text, MDC.get("correlationId")));
+        clearStudentReply(enrollment);
         events.publishEvent(new EnrollmentNotificationRequested(enrollment.getStudentUserId(), studentEmail(enrollment),
                 "ENROLLMENT_MESSAGE", "Message du service des inscriptions", text, MDC.get("correlationId")));
         return EnrollmentHistoryResponse.from(saved);
+    }
+
+    /**
+     * Amélioration 20 : l'étudiant répond au service des inscriptions depuis « Mon dossier ».
+     * Possible seulement après un message de l'agent et tant que la demande n'est pas décidée.
+     * La réponse est tracée (kind = REPLY) et signalée dans la file de l'agent (studentRepliedAt).
+     */
+    @Transactional
+    public EnrollmentHistoryResponse reply(UUID id, StudentMessageRequest request, AppPrincipal principal) {
+        requireStudent(principal);
+        Enrollment enrollment = find(id);
+        if (!enrollment.getStudentUserId().equals(principal.userId())) {
+            throw ApiException.forbidden("Cette inscription ne vous appartient pas.");
+        }
+        ensureNotFinal(enrollment);
+        if (!history.existsByEnrollmentIdAndKind(enrollment.getId(), EnrollmentHistory.KIND_MESSAGE)) {
+            throw ApiException.conflict("NO_MESSAGE_TO_REPLY",
+                    "Vous pourrez répondre dès que le service des inscriptions vous aura écrit.");
+        }
+        EnrollmentHistory saved = history.save(EnrollmentHistory.reply(enrollment.getId(),
+                enrollment.getStatus().name(), principal.userId(), request.message().strip(), MDC.get("correlationId")));
+        enrollment.setStudentRepliedAt(Instant.now());
+        enrollments.save(enrollment);
+        return EnrollmentHistoryResponse.from(saved);
+    }
+
+    /** L'agent a répondu ou agi : la réponse de l'étudiant n'est plus « à lire ». */
+    private void clearStudentReply(Enrollment enrollment) {
+        if (enrollment.getStudentRepliedAt() != null) {
+            enrollment.setStudentRepliedAt(null);
+            enrollments.save(enrollment);
+        }
     }
 
     /** Adresse de l'étudiant pour l'e-mail ; Étudiants injoignable : notification dans l'application seulement. */
@@ -361,6 +394,9 @@ public class EnrollmentService {
             throw ApiException.conflict("INVALID_TRANSITION", "Transition interdite : " + previous + " vers " + next + ".");
         }
         enrollment.setStatus(next);
+        if (actor != null && !actor.equals(enrollment.getStudentUserId())) {
+            enrollment.setStudentRepliedAt(null);
+        }
         enrollments.save(enrollment);
         addHistory(enrollment, previous, next, actor, comment);
     }
