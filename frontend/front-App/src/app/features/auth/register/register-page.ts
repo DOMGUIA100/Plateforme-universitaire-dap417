@@ -24,6 +24,7 @@ import {
 } from '../form-errors';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
+import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
 
 type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword';
 
@@ -51,6 +52,7 @@ const LABELS: Record<Field, string> = {
     MatInputModule,
     MatButtonModule,
     MatIconModule,
+    PasswordStrength,
   ],
   templateUrl: './register-page.html',
   styleUrl: '../auth-layout.scss',

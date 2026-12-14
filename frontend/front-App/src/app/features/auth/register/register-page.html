@@ -81,6 +81,7 @@
             <mat-error>{{ message('password') }}</mat-error>
           }
         </mat-form-field>
+        <app-password-strength [value]="form.controls.password.value" />
 
         <mat-form-field appearance="outline">
           <mat-label>Confirmer le mot de passe</mat-label>

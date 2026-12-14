@@ -134,6 +134,16 @@ test.describe('Création de compte', () => {
     await expect(page.getByText('Votre compte est créé. Bienvenue !')).toBeVisible();
   });
 
+  test('amélioration 31 : règles du mot de passe cochées pendant la saisie', async ({ page }) => {
+    await page.goto('/inscription');
+    const verdict = page.getByTestId('password-verdict');
+    await page.getByTestId('register-password').fill('abcdefgh');
+    await expect(verdict).toContainText('faible');
+    await page.getByTestId('register-password').fill('Kribi-Plage-2026');
+    await expect(verdict).toContainText('robuste');
+    await expect(page.locator('[data-testid="password-rule"].ok')).toHaveCount(4);
+  });
+
   test('règles vérifiées avant envoi : mot de passe court, confirmation différente', async ({ page, register }) => {
     const calls = countCalls(page, '/api/auth/register');
     await register.open();

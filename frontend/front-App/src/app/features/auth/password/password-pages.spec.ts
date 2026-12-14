@@ -35,7 +35,9 @@ describe('Mot de passe', () => {
     expect(request.request.body).toEqual({ email: 'amina@univ.test' });
     request.flush(null, { status: 202, statusText: 'Accepted' });
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="forgot-sent"]')?.textContent).toContain('Si un compte existe pour');
+    expect(root.querySelector('[data-testid="forgot-sent"]')?.textContent).toContain(
+      'Si un compte existe pour',
+    );
   });
 
   it('nouveau mot de passe : exige la confirmation, envoie le jeton puis ouvre la connexion', async () => {
@@ -66,12 +68,21 @@ describe('Mot de passe', () => {
     fill(root, 'reset-password', 'Nouveau2026!');
     fill(root, 'reset-confirm', 'Nouveau2026!');
     fixture.componentInstance.submit();
-    http.expectOne('/api/auth/password/reset').flush(
-      { title: 'INVALID_RESET_TOKEN', status: 422, detail: "Ce lien n'est plus valable.", errors: [] },
-      { status: 422, statusText: 'Unprocessable Entity' },
-    );
+    http
+      .expectOne('/api/auth/password/reset')
+      .flush(
+        {
+          title: 'INVALID_RESET_TOKEN',
+          status: 422,
+          detail: "Ce lien n'est plus valable.",
+          errors: [],
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="reset-error"] a')?.getAttribute('href')).toBe('/mot-de-passe-oublie');
+    expect(root.querySelector('[data-testid="reset-error"] a')?.getAttribute('href')).toBe(
+      '/mot-de-passe-oublie',
+    );
   });
 
   it('changement : place l’erreur « mot de passe actuel incorrect » sous son champ', async () => {
@@ -83,7 +94,10 @@ describe('Mot de passe', () => {
     fill(root, 'password-confirm', 'Nouveau2026!');
     fixture.componentInstance.submit();
     const request = http.expectOne('/api/auth/password');
-    expect(request.request.body).toEqual({ currentPassword: 'mauvais', newPassword: 'Nouveau2026!' });
+    expect(request.request.body).toEqual({
+      currentPassword: 'mauvais',
+      newPassword: 'Nouveau2026!',
+    });
     request.flush(
       {
         title: 'VALIDATION_ERROR',
@@ -94,6 +108,8 @@ describe('Mot de passe', () => {
       { status: 422, statusText: 'Unprocessable Entity' },
     );
     await fixture.whenStable();
-    expect(root.querySelector('mat-error')?.textContent).toContain('Le mot de passe actuel est incorrect.');
+    expect(root.querySelector('mat-error')?.textContent).toContain(
+      'Le mot de passe actuel est incorrect.',
+    );
   });
 });

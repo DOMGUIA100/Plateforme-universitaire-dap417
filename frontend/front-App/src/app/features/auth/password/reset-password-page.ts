@@ -11,12 +11,28 @@ import { finalize } from 'rxjs';
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import { APP_NAME } from '../../../core/layout/page-title.strategy';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
-import { applyServerFieldErrors, errorMessage, focusFirstInvalid, maxUtf8Bytes, sameAs } from '../form-errors';
+import {
+  applyServerFieldErrors,
+  errorMessage,
+  focusFirstInvalid,
+  maxUtf8Bytes,
+  sameAs,
+} from '../form-errors';
+import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
 
 /** Nouveau mot de passe choisi depuis le lien reçu par e-mail (`?token=…`). */
 @Component({
   selector: 'app-reset-password-page',
-  imports: [ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule, ErrorReference],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    ErrorReference,
+    PasswordStrength,
+  ],
   template: `
     <main class="page" id="contenu">
       <mat-card class="card" appearance="outlined">
@@ -26,7 +42,8 @@ import { applyServerFieldErrors, errorMessage, focusFirstInvalid, maxUtf8Bytes, 
 
           @if (!token()) {
             <p class="alert" role="alert" data-testid="reset-no-token">
-              Ce lien est incomplet. Ouvrez le lien reçu par e-mail tel quel, ou demandez-en un nouveau.
+              Ce lien est incomplet. Ouvrez le lien reçu par e-mail tel quel, ou demandez-en un
+              nouveau.
             </p>
             <p class="switch"><a routerLink="/mot-de-passe-oublie">Demander un nouveau lien</a></p>
           } @else {
@@ -40,23 +57,49 @@ import { applyServerFieldErrors, errorMessage, focusFirstInvalid, maxUtf8Bytes, 
                 }
               </div>
             }
-            <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Nouveau mot de passe">
+            <form
+              [formGroup]="form"
+              (ngSubmit)="submit()"
+              novalidate
+              aria-label="Nouveau mot de passe"
+            >
               <mat-form-field appearance="outline">
                 <mat-label>Nouveau mot de passe</mat-label>
-                <input matInput formControlName="newPassword" type="password" autocomplete="new-password" required data-testid="reset-password" />
+                <input
+                  matInput
+                  formControlName="newPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  data-testid="reset-password"
+                />
                 <mat-hint>8 caractères au moins.</mat-hint>
                 @if (form.controls.newPassword.invalid) {
                   <mat-error>{{ message('newPassword') }}</mat-error>
                 }
               </mat-form-field>
+              <app-password-strength [value]="form.controls.newPassword.value" />
               <mat-form-field appearance="outline">
                 <mat-label>Confirmer le mot de passe</mat-label>
-                <input matInput formControlName="confirmPassword" type="password" autocomplete="new-password" required data-testid="reset-confirm" />
+                <input
+                  matInput
+                  formControlName="confirmPassword"
+                  type="password"
+                  autocomplete="new-password"
+                  required
+                  data-testid="reset-confirm"
+                />
                 @if (form.controls.confirmPassword.invalid) {
                   <mat-error>{{ message('confirmPassword') }}</mat-error>
                 }
               </mat-form-field>
-              <button mat-flat-button class="submit" type="submit" [disabled]="submitting()" data-testid="reset-submit">
+              <button
+                mat-flat-button
+                class="submit"
+                type="submit"
+                [disabled]="submitting()"
+                data-testid="reset-submit"
+              >
                 {{ submitting() ? 'Enregistrement…' : 'Enregistrer mon nouveau mot de passe' }}
               </button>
             </form>
@@ -80,7 +123,10 @@ export class ResetPasswordPage {
   protected readonly failure = signal<UserError | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), maxUtf8Bytes(72)]],
+    newPassword: [
+      '',
+      [Validators.required, Validators.minLength(8), Validators.maxLength(72), maxUtf8Bytes(72)],
+    ],
     confirmPassword: ['', [Validators.required, sameAs('newPassword')]],
   });
 
@@ -106,13 +152,20 @@ export class ResetPasswordPage {
     }
     this.submitting.set(true);
     this.http
-      .post('/api/auth/password/reset', { token: this.token(), newPassword: this.form.getRawValue().newPassword })
+      .post('/api/auth/password/reset', {
+        token: this.token(),
+        newPassword: this.form.getRawValue().newPassword,
+      })
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
         next: () => void this.router.navigate(['/connexion'], { queryParams: { reinitialise: 1 } }),
         error: (error: unknown) => {
           const failure = toUserError(error);
-          if (failure.status === 422 && failure.fieldErrors.length && !applyServerFieldErrors(this.form, failure.fieldErrors).length) {
+          if (
+            failure.status === 422 &&
+            failure.fieldErrors.length &&
+            !applyServerFieldErrors(this.form, failure.fieldErrors).length
+          ) {
             focusFirstInvalid(this.host.nativeElement);
             return;
           }

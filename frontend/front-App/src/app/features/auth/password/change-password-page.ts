@@ -9,14 +9,28 @@ import { finalize } from 'rxjs';
 
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
-import { applyServerFieldErrors, errorMessage, focusFirstInvalid, maxUtf8Bytes, sameAs } from '../form-errors';
+import {
+  applyServerFieldErrors,
+  errorMessage,
+  focusFirstInvalid,
+  maxUtf8Bytes,
+  sameAs,
+} from '../form-errors';
+import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
 
 type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
 /** Changement du mot de passe par l'utilisateur connecté (tous les rôles) : l'ancien est exigé. */
 @Component({
   selector: 'app-change-password-page',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, ErrorReference],
+  imports: [
+    ReactiveFormsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    ErrorReference,
+    PasswordStrength,
+  ],
   template: `
     <header class="page-header">
       <h1>Changer mon mot de passe</h1>
@@ -31,31 +45,64 @@ type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
           }
         </div>
       }
-      <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Changer mon mot de passe">
+      <form
+        class="form"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+        novalidate
+        aria-label="Changer mon mot de passe"
+      >
         <mat-form-field appearance="outline">
           <mat-label>Mot de passe actuel</mat-label>
-          <input matInput formControlName="currentPassword" type="password" autocomplete="current-password" required data-testid="password-current" />
+          <input
+            matInput
+            formControlName="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            required
+            data-testid="password-current"
+          />
           @if (form.controls.currentPassword.invalid) {
             <mat-error>{{ message('currentPassword') }}</mat-error>
           }
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Nouveau mot de passe</mat-label>
-          <input matInput formControlName="newPassword" type="password" autocomplete="new-password" required data-testid="password-new" />
+          <input
+            matInput
+            formControlName="newPassword"
+            type="password"
+            autocomplete="new-password"
+            required
+            data-testid="password-new"
+          />
           <mat-hint>8 caractères au moins.</mat-hint>
           @if (form.controls.newPassword.invalid) {
             <mat-error>{{ message('newPassword') }}</mat-error>
           }
         </mat-form-field>
+        <app-password-strength [value]="form.controls.newPassword.value" />
         <mat-form-field appearance="outline">
           <mat-label>Confirmer le nouveau mot de passe</mat-label>
-          <input matInput formControlName="confirmPassword" type="password" autocomplete="new-password" required data-testid="password-confirm" />
+          <input
+            matInput
+            formControlName="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            required
+            data-testid="password-confirm"
+          />
           @if (form.controls.confirmPassword.invalid) {
             <mat-error>{{ message('confirmPassword') }}</mat-error>
           }
         </mat-form-field>
         <div class="actions">
-          <button mat-flat-button type="submit" [disabled]="submitting()" data-testid="password-submit">
+          <button
+            mat-flat-button
+            type="submit"
+            [disabled]="submitting()"
+            data-testid="password-submit"
+          >
             {{ submitting() ? 'Enregistrement…' : 'Changer mon mot de passe' }}
           </button>
         </div>
@@ -82,7 +129,10 @@ export class ChangePasswordPage {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     currentPassword: ['', Validators.required],
-    newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72), maxUtf8Bytes(72)]],
+    newPassword: [
+      '',
+      [Validators.required, Validators.minLength(8), Validators.maxLength(72), maxUtf8Bytes(72)],
+    ],
     confirmPassword: ['', [Validators.required, sameAs('newPassword')]],
   });
 
@@ -93,7 +143,10 @@ export class ChangePasswordPage {
   }
 
   protected message(field: Field): string {
-    return errorMessage(this.form.controls[field], field === 'currentPassword' ? 'Le mot de passe actuel' : 'Le mot de passe');
+    return errorMessage(
+      this.form.controls[field],
+      field === 'currentPassword' ? 'Le mot de passe actuel' : 'Le mot de passe',
+    );
   }
 
   submit(): void {
@@ -114,11 +167,19 @@ export class ChangePasswordPage {
       .subscribe({
         next: () => {
           this.form.reset();
-          this.snackBar.open('Mot de passe changé. Utilisez-le à votre prochaine connexion.', 'OK', { duration: 6000 });
+          this.snackBar.open(
+            'Mot de passe changé. Utilisez-le à votre prochaine connexion.',
+            'OK',
+            { duration: 6000 },
+          );
         },
         error: (error: unknown) => {
           const failure = toUserError(error);
-          if (failure.status === 422 && failure.fieldErrors.length && !applyServerFieldErrors(this.form, failure.fieldErrors).length) {
+          if (
+            failure.status === 422 &&
+            failure.fieldErrors.length &&
+            !applyServerFieldErrors(this.form, failure.fieldErrors).length
+          ) {
             focusFirstInvalid(this.host.nativeElement);
             return;
           }
