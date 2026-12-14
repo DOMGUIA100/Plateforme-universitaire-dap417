@@ -98,3 +98,19 @@ test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
     await audit(page, testInfo);
   });
 });
+
+// Amélioration 36 : mêmes exigences de contraste en thème sombre (système réglé en sombre).
+test.describe('Accessibilité en thème sombre', () => {
+  const DARK = ['connexion', 'création de compte', 'tableau de bord', 'notifications', 'mes pièces', 'mon dossier', "examen d'une demande"];
+  for (const screen of SCREENS.filter((s) => DARK.includes(s.name))) {
+    test(`écran ${screen.name} (sombre)`, async ({ page, signIn }, testInfo) => {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      if (screen.role) {
+        await signIn(screen.role);
+      }
+      await page.goto(screen.path);
+      await expect(page.locator('body')).toContainText(screen.ready);
+      await audit(page, testInfo);
+    });
+  }
+});

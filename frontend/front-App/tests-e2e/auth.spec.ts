@@ -139,3 +139,23 @@ test('amélioration 26 : une coupure réseau est signalée, puis le retour de la
   await expect(page.getByTestId('online-banner')).toContainText('Connexion rétablie');
   await expect(page.getByTestId('online-banner')).toBeHidden({ timeout: 8000 });
 });
+
+test('amélioration 36 : thème sombre et texte agrandi depuis le menu, mémorisés', async ({ page, signIn }) => {
+  await signIn('STUDENT');
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const fontSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const light = await background();
+  const normal = await fontSize();
+
+  await page.getByTestId('user-menu').click();
+  await page.getByTestId('theme-dark').click();
+  await page.getByTestId('large-text').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveClass(/theme-dark/);
+  expect(await background()).not.toBe(light);
+  expect(await fontSize()).toBeGreaterThan(normal);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/theme-dark/);
+  await expect(page.locator('html')).toHaveClass(/large-text/);
+});

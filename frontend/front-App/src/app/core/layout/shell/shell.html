@@ -53,6 +53,31 @@
       <strong>{{ displayName() }}</strong>
       <span>{{ roleLabel() }}</span>
     </div>
+    <div class="menu-section" aria-hidden="true">Apparence</div>
+    @for (choice of themeChoices; track choice.value) {
+      <button
+        mat-menu-item
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="display.theme() === choice.value"
+        (click)="$event.stopPropagation(); display.setTheme(choice.value)"
+        [attr.data-testid]="'theme-' + choice.value"
+      >
+        <mat-icon>{{ display.theme() === choice.value ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+        <span>{{ choice.label }}</span>
+      </button>
+    }
+    <button
+      mat-menu-item
+      type="button"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="display.largeText()"
+      (click)="$event.stopPropagation(); display.toggleLargeText()"
+      data-testid="large-text"
+    >
+      <mat-icon>{{ display.largeText() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+      <span>Texte plus grand</span>
+    </button>
     <a mat-menu-item routerLink="/compte/mot-de-passe" data-testid="change-password">
       <mat-icon>key</mat-icon>
       <span>Changer mon mot de passe</span>

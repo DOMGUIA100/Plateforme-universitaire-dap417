@@ -104,3 +104,12 @@
     color: var(--mat-sys-on-error-container);
   }
 }
+
+// Amélioration 36 : titre de la section « Apparence » du menu utilisateur.
+.menu-section {
+  padding: 8px 16px 0;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

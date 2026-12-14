@@ -26,6 +26,7 @@ import { UnreadCountService } from '../../notifications/unread-count.service';
 import { APP_NAME } from '../page-title.strategy';
 import { AttentionBadgesService } from '../attention-badges.service';
 import { navigationFor } from '../navigation';
+import { DisplayPreferencesService, ThemeChoice } from '../display-preferences';
 
 /** Sous 768 px : menu compact (tiroir) ; au-delà : menu latéral fixe (cahier §11.2). */
 export const HANDSET_QUERY = '(max-width: 767.98px)';
@@ -52,6 +53,12 @@ export const UNREAD_POLL_MS = 60_000;
   styleUrl: './shell.scss',
 })
 export class Shell {
+  protected readonly display = inject(DisplayPreferencesService);
+  protected readonly themeChoices: readonly { value: ThemeChoice; label: string }[] = [
+    { value: 'auto', label: 'Thème du système' },
+    { value: 'light', label: 'Thème clair' },
+    { value: 'dark', label: 'Thème sombre' },
+  ];
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly unread = inject(UnreadCountService);

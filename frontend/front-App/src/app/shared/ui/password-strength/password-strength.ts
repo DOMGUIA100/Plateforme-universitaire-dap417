@@ -112,10 +112,10 @@ const LEVEL: Record<Strength, number> = { vide: 0, faible: 1, moyen: 2, robuste:
         background: var(--mat-sys-error);
       }
       span.on[data-level='moyen'] {
-        background: #b26a00;
+        background: var(--app-warning);
       }
       span.on[data-level='robuste'] {
-        background: #1b7f3b;
+        background: var(--app-success);
       }
     }
     .verdict {
@@ -137,7 +137,7 @@ const LEVEL: Record<Strength, number> = { vide: 0, faible: 1, moyen: 2, robuste:
         color: var(--mat-sys-on-surface);
       }
       li.ok mat-icon {
-        color: #1b7f3b;
+        color: var(--app-success);
       }
       mat-icon {
         font-size: 18px;

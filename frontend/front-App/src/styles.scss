@@ -4,14 +4,15 @@
 
 // Thème Material 3 : bleu « institutionnel », contrastes AA vérifiés par Material
 // pour les paires couleur / « on-couleur » (exigence N9).
+// Amélioration 36 : clair ou sombre selon le système (Material : light-dark()), ou forcé par l'utilisateur.
 html {
-  color-scheme: light;
+  color-scheme: light dark;
   @include mat.theme(
     (
       color: (
         primary: mat.$azure-palette,
         tertiary: mat.$orange-palette,
-        theme-type: light,
+        theme-type: color-scheme,
       ),
       typography: (
         plain-family: 'Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif',
@@ -22,10 +23,30 @@ html {
   );
 
   // Tons absents de Material 3, pour les statuts (badges). Contraste texte / fond ≥ 7:1.
-  --app-success-container: #d4f3dc;
-  --app-on-success-container: #0b4f22;
-  --app-warning-container: #ffefc7;
-  --app-on-warning-container: #5f4100;
+  --app-success-container: light-dark(#d4f3dc, #0f3d1f);
+  --app-on-success-container: light-dark(#0b4f22, #b8efc8);
+  --app-warning-container: light-dark(#ffefc7, #4a3400);
+  --app-on-warning-container: light-dark(#5f4100, #ffdf9e);
+  --app-success: light-dark(#1b6c3a, #8fd9a8);
+  --app-warning: light-dark(#8a5a00, #f3c46b);
+}
+
+html.theme-light {
+  color-scheme: light;
+}
+html.theme-dark {
+  color-scheme: dark;
+}
+// Texte agrandi : les tailles de Material sont en rem, tout suit.
+html.large-text {
+  font-size: 112.5%;
+}
+// Impression (attestation) : toujours sur fond blanc.
+@media print {
+  html,
+  html.theme-dark {
+    color-scheme: light;
+  }
 }
 
 html,
