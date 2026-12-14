@@ -41,6 +41,7 @@ import {
 import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog/reason-dialog';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
 
 type Decision = 'VALIDER' | 'REJETER';
 
@@ -65,7 +66,7 @@ type Decision = 'VALIDER' | 'REJETER';
   templateUrl: './enrollment-detail-page.html',
   styleUrls: ['../../../shared/ui/page.scss', './enrollment-detail-page.scss'],
 })
-export class EnrollmentDetailPage {
+export class EnrollmentDetailPage implements HasUnsavedChanges {
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -141,6 +142,13 @@ export class EnrollmentDetailPage {
   protected readonly message = signal('');
   protected readonly messageMax = 1000;
 
+  /** Amélioration 32 : message à l'étudiant commencé mais pas envoyé. */
+  private readonly unloadWarning = warnBeforeUnload(() => this.hasUnsavedChanges());
+
+  hasUnsavedChanges(): boolean {
+    return this.message().trim().length > 0;
+  }
+
   async sendMessage(): Promise<void> {
     const text = this.message().trim();
     if (!text) {
@@ -148,7 +156,9 @@ export class EnrollmentDetailPage {
     }
     await this.run('message', async () => {
       await firstValueFrom(
-        this.http.post<EnrollmentHistory>(`/api/enrollments/${this.id()}/messages`, { message: text }),
+        this.http.post<EnrollmentHistory>(`/api/enrollments/${this.id()}/messages`, {
+          message: text,
+        }),
       );
       this.message.set('');
       this.snackBar.open("Message envoyé à l'étudiant.", 'OK', { duration: 4000 });

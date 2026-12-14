@@ -23,6 +23,7 @@ import { Student } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { applyServerFieldErrors, focusFirstInvalid } from '../../auth/form-errors';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
 
 type ProfileRequest = Schemas['ProfileRequest'];
 type Field = 'firstName' | 'lastName' | 'birthDate' | 'phone' | 'address';
@@ -79,7 +80,7 @@ const MESSAGES: Record<Field, { label: string; invalid: string }> = {
   templateUrl: './profile-page.html',
   styleUrls: ['../../../shared/ui/page.scss', './profile-page.scss'],
 })
-export class ProfilePage {
+export class ProfilePage implements HasUnsavedChanges {
   private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -140,7 +141,10 @@ export class ProfilePage {
     const value = this.contactForm.getRawValue();
     this.saving.set(true);
     this.http
-      .patch<Student>('/api/students/me', { phone: value.phone.trim(), address: value.address.trim() })
+      .patch<Student>('/api/students/me', {
+        phone: value.phone.trim(),
+        address: value.address.trim(),
+      })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (student) => {
@@ -177,6 +181,15 @@ export class ProfilePage {
     return MESSAGES[field].invalid;
   }
 
+  /** Amélioration 32 : profil commencé ou coordonnées en cours de modification. */
+  private readonly unloadWarning = warnBeforeUnload(() => this.hasUnsavedChanges());
+
+  hasUnsavedChanges(): boolean {
+    return (
+      (!this.profile.hasValue() && this.form.dirty) || (this.editing() && this.contactForm.dirty)
+    );
+  }
+
   submit(): void {
     if (this.submitting()) {
       return;
@@ -205,6 +218,7 @@ export class ProfilePage {
           this.snackBar.open(`Profil créé. Votre matricule : ${student.matricule}.`, 'OK', {
             duration: 6000,
           });
+          this.form.markAsPristine();
           this.profile.set(student);
         },
         error: (error: unknown) => this.showError(error),

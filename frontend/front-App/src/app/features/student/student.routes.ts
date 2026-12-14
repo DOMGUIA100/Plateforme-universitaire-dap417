@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { placeholderRoute } from '../../shared/ui/page-placeholder/placeholder-route';
+import { unsavedChangesGuard } from '../../core/forms/unsaved-changes';
 
 /** Espace étudiant (rôle STUDENT, contrôlé par app.routes.ts). */
 export const STUDENT_ROUTES: Routes = [
@@ -14,6 +15,7 @@ export const STUDENT_ROUTES: Routes = [
     path: 'profil',
     title: 'Mon profil',
     loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage),
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'pieces',
@@ -62,6 +64,8 @@ export const STUDENT_ROUTES: Routes = [
     path: 'notifications',
     title: 'Notifications',
     loadComponent: () =>
-      import('../notifications/notifications-page/notifications-page').then((m) => m.NotificationsPage),
+      import('../notifications/notifications-page/notifications-page').then(
+        (m) => m.NotificationsPage,
+      ),
   },
 ];

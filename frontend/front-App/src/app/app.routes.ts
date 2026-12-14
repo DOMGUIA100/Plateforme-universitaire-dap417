@@ -6,6 +6,7 @@ import { guestGuard } from './core/auth/guest.guard';
 import { SessionService } from './core/auth/session.service';
 import { homePathFor } from './core/layout/navigation';
 import { StatusPage } from './shared/ui/status-page/status-page';
+import { unsavedChangesGuard } from './core/forms/unsaved-changes';
 
 export const routes: Routes = [
   {
@@ -18,7 +19,8 @@ export const routes: Routes = [
     path: 'inscription',
     title: 'Créer un compte',
     canMatch: [guestGuard],
-    loadComponent: () => import('./features/auth/register/register-page').then((m) => m.RegisterPage),
+    loadComponent: () =>
+      import('./features/auth/register/register-page').then((m) => m.RegisterPage),
   },
   {
     path: 'mot-de-passe-oublie',
@@ -60,7 +62,8 @@ export const routes: Routes = [
       {
         path: 'etudiant',
         canMatch: [roleGuard('STUDENT')],
-        loadChildren: () => import('./features/student/student.routes').then((m) => m.STUDENT_ROUTES),
+        loadChildren: () =>
+          import('./features/student/student.routes').then((m) => m.STUDENT_ROUTES),
       },
       {
         path: 'agent',
@@ -71,6 +74,7 @@ export const routes: Routes = [
         title: 'Changer mon mot de passe',
         loadComponent: () =>
           import('./features/auth/password/change-password-page').then((m) => m.ChangePasswordPage),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         // Catalogue des composants partagés : développement uniquement.

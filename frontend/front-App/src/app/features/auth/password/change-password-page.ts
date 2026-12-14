@@ -17,6 +17,7 @@ import {
   sameAs,
 } from '../form-errors';
 import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
+import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
 
 type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
@@ -119,7 +120,7 @@ type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
     }
   `,
 })
-export class ChangePasswordPage {
+export class ChangePasswordPage implements HasUnsavedChanges {
   private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -147,6 +148,12 @@ export class ChangePasswordPage {
       this.form.controls[field],
       field === 'currentPassword' ? 'Le mot de passe actuel' : 'Le mot de passe',
     );
+  }
+
+  private readonly unloadWarning = warnBeforeUnload(() => this.hasUnsavedChanges());
+
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
   }
 
   submit(): void {

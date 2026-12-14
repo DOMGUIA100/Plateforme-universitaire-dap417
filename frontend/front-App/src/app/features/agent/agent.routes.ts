@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { roleGuard } from '../../core/auth/auth.guards';
 import { placeholderRoute } from '../../shared/ui/page-placeholder/placeholder-route';
+import { unsavedChangesGuard } from '../../core/forms/unsaved-changes';
 
 /** Espaces des agents : chaque écran a ses propres rôles (mêmes règles que le contrat d'API). */
 export const AGENT_ROUTES: Routes = [
@@ -21,6 +22,7 @@ export const AGENT_ROUTES: Routes = [
         title: "Examen d'une demande",
         loadComponent: () =>
           import('./enrollment-detail/enrollment-detail-page').then((m) => m.EnrollmentDetailPage),
+        canDeactivate: [unsavedChangesGuard],
       },
     ],
   },
@@ -28,7 +30,8 @@ export const AGENT_ROUTES: Routes = [
     path: 'paiements',
     title: 'Paiements',
     owner: 'M3',
-    message: 'Le suivi des paiements arrive bientôt. En attendant, enregistrez les paiements à la caisse comme d’habitude.',
+    message:
+      'Le suivi des paiements arrive bientôt. En attendant, enregistrez les paiements à la caisse comme d’habitude.',
     canMatch: [roleGuard('FINANCE_AGENT', 'ADMIN')],
     apis: ['GET /api/payments', 'PATCH /api/payments/{id}/offline-confirmation'],
   }),
@@ -36,7 +39,8 @@ export const AGENT_ROUTES: Routes = [
     path: 'alertes',
     title: 'Alertes financières',
     owner: 'M3',
-    message: 'Les alertes (remboursements après rejet, paiements en double) seront listées ici prochainement.',
+    message:
+      'Les alertes (remboursements après rejet, paiements en double) seront listées ici prochainement.',
     canMatch: [roleGuard('FINANCE_AGENT', 'ADMIN')],
     apis: ['GET /api/payments/alerts'],
   }),

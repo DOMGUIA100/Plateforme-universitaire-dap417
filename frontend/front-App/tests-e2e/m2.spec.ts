@@ -339,6 +339,23 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     await expect(page.getByTestId('message-text')).toHaveValue('');
   });
 
+  test('amélioration 32 : quitter la fiche avec un message non envoyé demande confirmation', async ({ page }) => {
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await page.getByLabel("Message à l'étudiant").fill('Brouillon en cours');
+    const messages: string[] = [];
+    page.once('dialog', (dialog) => {
+      messages.push(dialog.message());
+      void dialog.dismiss();
+    });
+    // Navigation interne vers la liste : lien « Toutes les demandes » de la fiche.
+    await page.getByRole('link', { name: 'Toutes les demandes' }).click();
+    await expect(page).toHaveURL(/\/agent\/inscriptions\/7d1c6f9e/);
+    expect(messages[0]).toContain('modifications ne sont pas enregistrées');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('link', { name: 'Toutes les demandes' }).click();
+    await expect(page).toHaveURL(/\/agent\/inscriptions$/);
+  });
+
   test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({ page }) => {
     await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
       const response = await route.fetch();
