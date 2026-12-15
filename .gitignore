@@ -17,3 +17,13 @@ target/
 .env.prod
 infra/prod/secrets/
 infra/prod/deployments.log
+
+# Ajouts de la branche membre-3 (IDE, compilation, journaux, variables d'environnement)
+.idea/
+.vscode/
+*.iml
+*.class
+*.log
+.env.*
+!.env.example
+!.env.*.example
