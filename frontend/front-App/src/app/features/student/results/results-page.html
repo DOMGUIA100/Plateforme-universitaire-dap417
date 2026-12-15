@@ -60,13 +60,13 @@
         </h2>
         <div class="summary" data-testid="semester-summary">
           <span>
-            Moyenne :
+            <app-term key="MOYENNE">Moyenne</app-term> :
             <strong data-testid="semester-average">
               {{ group.average === null ? '—' : formatGrade(group.average) + ' / 20' }}
             </strong>
           </span>
           <span>
-            Crédits acquis :
+            <app-term key="CREDITS">Crédits</app-term> acquis :
             <strong data-testid="semester-credits"
               >{{ group.creditsEarned }} / {{ group.creditsTotal }}</strong
             >
@@ -84,7 +84,7 @@
           </caption>
           <thead>
             <tr>
-              <th scope="col">UE</th>
+              <th scope="col"><app-term key="UE">UE</app-term></th>
               <th scope="col">Intitulé</th>
               <th scope="col" class="num">Crédits</th>
               <th scope="col" class="num">Note / 20</th>
@@ -113,7 +113,7 @@
     <p class="small muted">
       Moyenne pondérée par les crédits, donnée à titre indicatif : seul le relevé officiel de la
       scolarité fait foi. Une question sur une note ?
-      <a routerLink="/etudiant/aide">Consultez l'aide</a>.
+      <a routerLink="/etudiant/aide">Consultez l'aide et son lexique</a>.
     </p>
   </ng-template>
 </app-async-state>

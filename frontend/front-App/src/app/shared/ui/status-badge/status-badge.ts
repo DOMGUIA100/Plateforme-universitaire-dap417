@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 
 export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -41,6 +42,50 @@ const DOMAIN_OVERRIDES: Record<string, Record<string, Partial<StatusStyle>>> = {
   result: { VALIDE: { label: 'Publié', icon: 'publish' } },
 };
 
+/**
+ * Point 15 : ce que veut dire chaque statut, en une phrase, affiché au survol ou au focus du badge.
+ * Les valeurs qui changent de sens selon le domaine (EN_ATTENTE, VALIDE) sont précisées par domaine.
+ */
+const EXPLANATIONS: Record<string, string> = {
+  SOUMIS:
+    "La demande est envoyée : elle attend d'être prise en charge par un agent des inscriptions.",
+  EN_COURS_VERIFICATION: 'Un agent examine les pièces et le paiement avant de décider.',
+  INCOMPLET:
+    "Une pièce manque ou a été refusée : l'étudiant doit la remplacer puis renvoyer son dossier.",
+  A_VERIFIER:
+    "La validation est suspendue le temps qu'un agent vérifie un point (paiement contesté, par exemple).",
+  VALIDE: "L'inscription est acceptée : l'attestation d'inscription est disponible.",
+  REJETE:
+    "La demande est refusée ; le motif est indiqué dans l'historique. Une nouvelle demande reste possible.",
+  CONFIRME: "Le paiement est reçu et confirmé : rien d'autre à faire.",
+  ECHOUE: "Le paiement n'a pas abouti et aucun montant n'a été encaissé : il peut être relancé.",
+  ANNULE: "Le paiement a été annulé : aucun montant n'a été encaissé.",
+  CONFORME: 'La pièce a été vérifiée et acceptée par un agent.',
+  NON_CONFORME:
+    'La pièce a été refusée ; le motif est indiqué. Il faut en déposer une nouvelle version.',
+  BROUILLON:
+    "Note enregistrée mais pas encore publiée : l'étudiant ne la voit pas et elle reste modifiable.",
+  UP: 'Le service répond normalement.',
+  DOWN: 'Le service ne répond pas : les pages qui en dépendent affichent une erreur.',
+  UNKNOWN: "L'état du service n'a pas pu être vérifié.",
+};
+
+const DOMAIN_EXPLANATIONS: Record<string, Record<string, string>> = {
+  payment: {
+    EN_ATTENTE:
+      "Paiement commencé, pas encore confirmé (par l'opérateur mobile ou, en espèces, par la caisse).",
+  },
+  document: { EN_ATTENTE: 'Pièce déposée, en attente de vérification par un agent.' },
+  result: { VALIDE: "Note publiée : l'étudiant la voit et elle ne peut plus être modifiée." },
+};
+
+/** Explication d'un statut, ou `null` si aucune n'est connue. */
+export function statusExplanation(status: string, domain?: string): string | null {
+  return (
+    (domain ? DOMAIN_EXPLANATIONS[domain]?.[status] : undefined) ?? EXPLANATIONS[status] ?? null
+  );
+}
+
 export function statusStyle(status: string, domain?: string): StatusStyle {
   const base = STATUS_STYLES[status] ?? {
     label: humanize(status),
@@ -63,9 +108,12 @@ function humanize(value: string): string {
     <mat-icon aria-hidden="true">{{ style().icon }}</mat-icon>
     <span>{{ style().label }}</span>
   `,
+  hostDirectives: [MatTooltip],
   host: {
     '[class]': '"badge tone-" + style().tone',
     '[attr.data-status]': 'status()',
+    // Focusable seulement s'il y a une explication : le clavier y accède comme la souris.
+    '[attr.tabindex]': 'explanation() ? 0 : null',
   },
   styles: `
     :host {
@@ -82,6 +130,10 @@ function humanize(value: string): string {
       width: 18px;
       height: 18px;
       font-size: 18px;
+    }
+    :host([tabindex]:focus-visible) {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
     }
     :host(.tone-success) {
       background: var(--app-success-container);
@@ -112,4 +164,14 @@ export class StatusBadge {
   readonly domain = input<string>();
 
   protected readonly style = computed(() => statusStyle(this.status(), this.domain()));
+  protected readonly explanation = computed(() => statusExplanation(this.status(), this.domain()));
+
+  constructor() {
+    const tooltip = inject(MatTooltip);
+    tooltip.showDelay = 300;
+    effect(() => {
+      tooltip.message = this.explanation() ?? '';
+      tooltip.disabled = !this.explanation();
+    });
+  }
 }

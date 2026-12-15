@@ -224,7 +224,7 @@
                   }
                 </span>
                 @if (document) {
-                  <app-status-badge [status]="document.complianceStatus" />
+                  <app-status-badge [status]="document.complianceStatus" domain="document" />
                   <span class="actions">
                     <button
                       mat-icon-button

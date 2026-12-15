@@ -1,14 +1,18 @@
 <header class="page-header">
   <h1>Aide</h1>
 </header>
-<p class="intro">Tout ce qu'il faut savoir pour que votre inscription se passe bien du premier coup.</p>
+<p class="intro">
+  Tout ce qu'il faut savoir pour que votre inscription se passe bien du premier coup.
+</p>
 
 <section class="card" aria-labelledby="titre-etapes" data-testid="help-steps">
   <h2 id="titre-etapes">Les étapes de votre inscription</h2>
   <ol class="steps">
     @for (step of steps; track step.title) {
       <li>
-        <a [routerLink]="step.link"><strong>{{ step.title }}</strong></a>
+        <a [routerLink]="step.link"
+          ><strong>{{ step.title }}</strong></a
+        >
         <span class="muted"> — {{ step.text }}</span>
       </li>
     }
@@ -43,6 +47,18 @@
   </dl>
 </section>
 
+<section class="card" aria-labelledby="titre-lexique" data-testid="help-glossary">
+  <h2 id="titre-lexique">Lexique : les mots de l'université</h2>
+  <dl class="statuses">
+    @for (entry of glossary; track entry.term) {
+      <dt>
+        <strong>{{ entry.term }}</strong>
+      </dt>
+      <dd>{{ entry.text }}</dd>
+    }
+  </dl>
+</section>
+
 <section class="card" aria-labelledby="titre-faq" data-testid="help-faq">
   <h2 id="titre-faq">Questions fréquentes</h2>
   @for (entry of faq; track entry.question) {
@@ -56,8 +72,8 @@
 <section class="card" aria-labelledby="titre-contact" data-testid="help-contact">
   <h2 id="titre-contact">Besoin d'aide ?</h2>
   <p>
-    {{ contact.service }}, {{ contact.hours }}.
-    Écrivez à <a [href]="'mailto:' + contact.email">{{ contact.email }}</a> en indiquant votre <strong>matricule</strong>
-    et, si une erreur s'est affichée, sa <strong>référence</strong>.
+    {{ contact.service }}, {{ contact.hours }}. Écrivez à
+    <a [href]="'mailto:' + contact.email">{{ contact.email }}</a> en indiquant votre
+    <strong>matricule</strong> et, si une erreur s'est affichée, sa <strong>référence</strong>.
   </p>
 </section>

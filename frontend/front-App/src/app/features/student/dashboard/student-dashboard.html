@@ -190,7 +190,7 @@
                   {{ payment.paymentRef }} · {{ payment.createdAt | date: 'd MMM y' }}
                 </span>
               </span>
-              <app-status-badge [status]="payment.status" />
+              <app-status-badge [status]="payment.status" domain="payment" />
             </li>
           }
         </ul>

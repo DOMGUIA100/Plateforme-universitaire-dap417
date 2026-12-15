@@ -14,6 +14,7 @@ import {
   formatGrade,
   groupBySemester,
 } from '../../../shared/domain/results';
+import { Term } from '../../../shared/ui/term/term';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 
 /**
@@ -31,6 +32,7 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
     MatSelectModule,
     AsyncState,
     AsyncData,
+    Term,
   ],
   templateUrl: './results-page.html',
   styleUrls: ['../../../shared/ui/page.scss', './results-page.scss'],

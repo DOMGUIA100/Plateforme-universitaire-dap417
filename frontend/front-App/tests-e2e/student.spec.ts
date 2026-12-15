@@ -95,6 +95,28 @@ test.describe('Espace étudiant', () => {
     await expect(semester.getByTestId('result-row')).toHaveCount(2);
   });
 
+  test('point 15 : statuts et mots du métier expliqués au clavier, lexique dans l’aide', async ({
+    page,
+  }) => {
+    await page.goto('/etudiant/resultats');
+    // Arrivée au clavier (Maj+Tab puis Tab) : c'est ainsi que l'infobulle s'ouvre sans souris.
+    const reachByKeyboard = async (target: ReturnType<typeof page.locator>) => {
+      await target.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(target).toBeFocused();
+    };
+    const tooltip = page.locator('.mat-mdc-tooltip');
+    await reachByKeyboard(page.locator('[data-term="CREDITS"]').first());
+    await expect(tooltip).toContainText('au moins 10/20');
+    await page.goto('/etudiant/paiements');
+    await reachByKeyboard(page.locator('app-status-badge[data-status="CONFIRME"]').first());
+    await expect(tooltip).toContainText('reçu et confirmé');
+    await page.goto('/etudiant/aide');
+    await expect(page.getByTestId('help-glossary')).toContainText('UE (unité d’enseignement)');
+    await expect(page.getByTestId('help-glossary')).toContainText('Matricule');
+  });
+
   test('attestation d’inscription : imprimable une fois l’inscription validée', async ({
     page,
   }) => {

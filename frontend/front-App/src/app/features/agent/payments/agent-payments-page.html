@@ -71,7 +71,7 @@
         </span>
       </ng-template>
       <ng-template appColumn="Statut" [appColumnOf]="page.content" let-item>
-        <app-status-badge [status]="item.status" />
+        <app-status-badge [status]="item.status" domain="payment" />
         @if (item.confirmedBy) {
           <span class="small muted">confirmé à la caisse</span>
         }

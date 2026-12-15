@@ -200,7 +200,7 @@
         {{ channels[item.channel].label }}
       </ng-template>
       <ng-template appColumn="Statut" [appColumnOf]="payments.value().content" let-item>
-        <app-status-badge [status]="item.status" />
+        <app-status-badge [status]="item.status" domain="payment" />
       </ng-template>
       <ng-template appColumn="Date" [appColumnOf]="payments.value().content" let-item>
         {{ item.createdAt | date: 'd MMM y à HH:mm' }}

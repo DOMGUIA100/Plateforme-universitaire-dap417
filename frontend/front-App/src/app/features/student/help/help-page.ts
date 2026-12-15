@@ -3,9 +3,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
-import { DOCUMENT_LABELS, DOCUMENT_TYPES, DocumentType, UPLOAD_TIPS } from '../../../shared/domain/documents';
+import {
+  DOCUMENT_LABELS,
+  DOCUMENT_TYPES,
+  DocumentType,
+  UPLOAD_TIPS,
+} from '../../../shared/domain/documents';
+import { GLOSSARY, GLOSSARY_ORDER } from '../../../shared/domain/glossary';
 import { ENROLLMENT_STATUSES } from '../../../shared/domain/enrollments';
-import { REVIEW_DELAY, timelineFor } from '../../../shared/ui/enrollment-timeline/enrollment-timeline';
+import {
+  REVIEW_DELAY,
+  timelineFor,
+} from '../../../shared/ui/enrollment-timeline/enrollment-timeline';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 /** Coordonnées affichées aux étudiants : à adapter par l'administration de l'université. */
@@ -20,15 +29,36 @@ const DOCUMENT_HINTS: Record<DocumentType, string> = {
   CNI: 'Recto et verso dans un seul fichier, en cours de validité (ou récépissé de renouvellement).',
   BACCALAUREAT: 'Diplôme ou attestation de réussite, document entier et lisible.',
   RELEVE_NOTES: 'Relevé portant le cachet et la signature de l’établissement.',
-  PHOTO: 'Fond clair et uni, visage de face, entier et dégagé, sans lunettes de soleil ni couvre-chef.',
+  PHOTO:
+    'Fond clair et uni, visage de face, entier et dégagé, sans lunettes de soleil ni couvre-chef.',
 };
 
 const STEPS: readonly { title: string; text: string; link: string }[] = [
-  { title: 'Créer mon profil', text: 'Un matricule vous est attribué automatiquement.', link: '/etudiant/profil' },
-  { title: 'Déposer mes 4 pièces', text: 'Elles sont vérifiées par un agent.', link: '/etudiant/pieces' },
-  { title: 'Faire ma demande', text: 'Choisissez votre formation et vérifiez le récapitulatif.', link: '/etudiant/inscription' },
-  { title: 'Payer les frais', text: 'Le paiement doit être confirmé avant la validation.', link: '/etudiant/paiements' },
-  { title: 'Suivre mon dossier', text: 'Vous êtes prévenu à chaque étape par une notification.', link: '/etudiant/dossier' },
+  {
+    title: 'Créer mon profil',
+    text: 'Un matricule vous est attribué automatiquement.',
+    link: '/etudiant/profil',
+  },
+  {
+    title: 'Déposer mes 4 pièces',
+    text: 'Elles sont vérifiées par un agent.',
+    link: '/etudiant/pieces',
+  },
+  {
+    title: 'Faire ma demande',
+    text: 'Choisissez votre formation et vérifiez le récapitulatif.',
+    link: '/etudiant/inscription',
+  },
+  {
+    title: 'Payer les frais',
+    text: 'Le paiement doit être confirmé avant la validation.',
+    link: '/etudiant/paiements',
+  },
+  {
+    title: 'Suivre mon dossier',
+    text: 'Vous êtes prévenu à chaque étape par une notification.',
+    link: '/etudiant/dossier',
+  },
 ];
 
 const FAQ: readonly { question: string; answer: string }[] = [
@@ -48,7 +78,8 @@ const FAQ: readonly { question: string; answer: string }[] = [
   },
   {
     question: 'Puis-je faire deux demandes la même année ?',
-    answer: 'Non : une seule demande est possible par année universitaire. Après un rejet, une nouvelle demande est possible.',
+    answer:
+      'Non : une seule demande est possible par année universitaire. Après un rejet, une nouvelle demande est possible.',
   },
   {
     question: 'Ma demande a été rejetée.',
@@ -75,6 +106,7 @@ export class HelpPage {
     status,
     text: timelineFor(status).summary,
   }));
+  protected readonly glossary = GLOSSARY_ORDER.map((key) => GLOSSARY[key]);
   protected readonly faq = FAQ;
   protected readonly contact = SUPPORT_CONTACT;
 }

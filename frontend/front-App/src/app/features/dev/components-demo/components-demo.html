@@ -1,7 +1,7 @@
 <h1>Composants partagés</h1>
 <p class="intro">
-  Catalogue des composants de <code>shared/ui</code>, à réutiliser sur tous les écrans.
-  Page visible en développement uniquement.
+  Catalogue des composants de <code>shared/ui</code>, à réutiliser sur tous les écrans. Page visible
+  en développement uniquement.
 </p>
 
 <section aria-labelledby="titre-etats">
@@ -52,7 +52,7 @@
           {{ doc.sizeBytes / 1024 | number: '1.0-0' }} Ko
         </ng-template>
         <ng-template appColumn="Statut" [appColumnOf]="result.content" let-doc>
-          <app-status-badge [status]="doc.complianceStatus" />
+          <app-status-badge [status]="doc.complianceStatus" domain="document" />
         </ng-template>
         <ng-template appColumn="Motif" [appColumnOf]="result.content" let-doc>
           {{ doc.rejectionReason ?? '—' }}
@@ -63,7 +63,9 @@
 </section>
 
 <section aria-labelledby="titre-chronologie">
-  <h2 id="titre-chronologie">Chronologie du dossier — <code>&lt;app-enrollment-timeline&gt;</code></h2>
+  <h2 id="titre-chronologie">
+    Chronologie du dossier — <code>&lt;app-enrollment-timeline&gt;</code>
+  </h2>
   <mat-button-toggle-group
     class="modes"
     aria-label="État du dossier"
