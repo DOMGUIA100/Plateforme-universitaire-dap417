@@ -260,6 +260,34 @@ public class EnrollmentService {
         }
     }
 
+    /** Route interne : contexte d'une demande pour le service Paiements ; 404 si elle n'existe pas. */
+    @Transactional(readOnly = true)
+    public cm.univ.dap417.enrollment.dto.PaymentContext paymentContext(UUID id) {
+        Enrollment enrollment = enrollments.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Demande d'inscription introuvable."));
+        return new cm.univ.dap417.enrollment.dto.PaymentContext(enrollment.getId(), enrollment.getStudentUserId(),
+                enrollment.getStatus().name(), enrollment.getFormation().getTuitionFee().longValue(),
+                enrollment.getFormation().getTitle(), enrollment.getAcademicYear());
+    }
+
+    /**
+     * Paiement confirmé (route interne appelée par Paiements) : la référence est gardée sur la demande et tracée dans
+     * l'historique, pour que l'agent voie « frais payés » sans tenter une validation. Idempotent ; sans effet sur une
+     * demande inconnue ou déjà décidée.
+     */
+    @Transactional
+    public void paymentConfirmed(cm.univ.dap417.enrollment.dto.PaymentConfirmedEvent event) {
+        Enrollment enrollment = enrollments.findById(event.enrollmentId()).orElse(null);
+        if (enrollment == null || enrollment.getStatus().isFinal()
+                || event.paymentRef().equals(enrollment.getPaymentRef())) {
+            return;
+        }
+        enrollment.setPaymentRef(event.paymentRef());
+        enrollments.save(enrollment);
+        history.save(EnrollmentHistory.payment(enrollment.getId(), enrollment.getStatus().name(),
+                "Frais d'inscription payés : paiement " + event.paymentRef() + " confirmé.", MDC.get("correlationId")));
+    }
+
     @Transactional(readOnly = true)
     public EnrollmentResponse getById(UUID id, AppPrincipal principal) {
         Enrollment enrollment = find(id);

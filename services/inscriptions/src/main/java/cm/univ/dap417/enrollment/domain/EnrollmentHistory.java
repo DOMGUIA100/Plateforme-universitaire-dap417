@@ -15,6 +15,7 @@ public class EnrollmentHistory {
     public static final String KIND_TRANSITION = "TRANSITION";
     public static final String KIND_MESSAGE = "MESSAGE";
     public static final String KIND_REPLY = "REPLY";
+    public static final String KIND_PAYMENT = "PAYMENT";
     protected EnrollmentHistory(){}
     public EnrollmentHistory(UUID enrollmentId,String from,String to,UUID actor,String comment,String correlationId){this.enrollmentId=enrollmentId;this.fromStatus=from;this.toStatus=to;this.actorUserId=actor;this.comment=comment;this.correlationId=correlationId;this.createdAt=Instant.now();}
     public UUID getId(){return id;} public UUID getEnrollmentId(){return enrollmentId;} public String getFromStatus(){return fromStatus;}
@@ -23,6 +24,8 @@ public class EnrollmentHistory {
     public static EnrollmentHistory message(UUID enrollmentId,String status,UUID actor,String text,String correlationId){EnrollmentHistory h=new EnrollmentHistory(enrollmentId,status,status,actor,text,correlationId);h.kind=KIND_MESSAGE;return h;}
     /** Amélioration 20 : réponse de l'étudiant à un message de l'agent (statut inchangé). */
     public static EnrollmentHistory reply(UUID enrollmentId,String status,UUID actor,String text,String correlationId){EnrollmentHistory h=new EnrollmentHistory(enrollmentId,status,status,actor,text,correlationId);h.kind=KIND_REPLY;return h;}
+    /** Paiement confirmé signalé par le service Paiements (statut inchangé, aucun acteur humain). */
+    public static EnrollmentHistory payment(UUID enrollmentId,String status,String text,String correlationId){EnrollmentHistory h=new EnrollmentHistory(enrollmentId,status,status,null,text,correlationId);h.kind=KIND_PAYMENT;return h;}
     public String getKind(){return kind;}
     public String getCorrelationId(){return correlationId;} public Instant getCreatedAt(){return createdAt;}
 }

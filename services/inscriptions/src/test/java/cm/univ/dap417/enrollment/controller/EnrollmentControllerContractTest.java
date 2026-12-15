@@ -219,4 +219,27 @@ class EnrollmentControllerContractTest {
                 .andExpect(status().isNoContent());
         org.mockito.Mockito.verify(service).documentReviewed(any());
     }
+
+    @Test
+    void internalPaymentRoutesRequireTheInternalToken() throws Exception {
+        mvc.perform(get("/api/enrollments/internal/" + ENROLLMENT_ID + "/payment-context"))
+                .andExpect(status().isForbidden());
+        when(service.paymentContext(any())).thenReturn(new cm.univ.dap417.enrollment.dto.PaymentContext(
+                java.util.UUID.fromString(ENROLLMENT_ID), java.util.UUID.fromString(STUDENT_ID), "SOUMIS", 250000,
+                "Informatique — Licence 3", "2026-2027"));
+        mvc.perform(get("/api/enrollments/internal/" + ENROLLMENT_ID + "/payment-context")
+                        .header("X-Internal-Service-Token", "dev-internal-token-change-me-32chars"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tuitionFee").value(250000))
+                .andExpect(jsonPath("$.studentUserId").value(STUDENT_ID));
+        String body = "{\"enrollmentId\":\"" + ENROLLMENT_ID + "\",\"paymentRef\":\"PAY-2026-00042\"}";
+        mvc.perform(post("/api/enrollments/internal/payment-confirmed")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/enrollments/internal/payment-confirmed")
+                        .header("X-Internal-Service-Token", "dev-internal-token-change-me-32chars")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(service).paymentConfirmed(any());
+    }
 }

@@ -175,6 +175,30 @@ class EnrollmentOrchestrationTest {
     }
 
     @Test
+    void paymentContextAndConfirmedPaymentAreSharedWithPayments() {
+        EnrollmentResponse submitted = service.submit(request(), student);
+        PaymentContext context = service.paymentContext(submitted.id());
+        assertThat(context.studentUserId()).isEqualTo(studentId);
+        assertThat(context.status()).isEqualTo("SOUMIS");
+        assertThat(context.tuitionFee()).isPositive();
+        assertThatThrownBy(() -> service.paymentContext(UUID.randomUUID()))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getStatus().value()).isEqualTo(404));
+
+        service.paymentConfirmed(new PaymentConfirmedEvent(submitted.id(), "PAY-2026-00042"));
+        service.paymentConfirmed(new PaymentConfirmedEvent(submitted.id(), "PAY-2026-00042"));
+        Enrollment paid = enrollments.findById(submitted.id()).orElseThrow();
+        assertThat(paid.getPaymentRef()).isEqualTo("PAY-2026-00042");
+        assertThat(paid.getStatus()).isEqualTo(EnrollmentStatus.SOUMIS);
+        // Tracé une seule fois, statut inchangé, visible par l'étudiant.
+        assertThat(service.history(submitted.id(), student))
+                .filteredOn(h -> "PAYMENT".equals(h.kind()))
+                .singleElement()
+                .satisfies(h -> assertThat(h.comment()).contains("PAY-2026-00042"));
+        // Demande inconnue : sans effet.
+        service.paymentConfirmed(new PaymentConfirmedEvent(UUID.randomUUID(), "PAY-2026-00043"));
+    }
+
+    @Test
     void documentReviewWithoutActiveRequestChangesNothing() {
         service.documentReviewed(new DocumentReviewedEvent(studentId, "CNI", "NON_CONFORME", "Photo floue", agentId));
         assertThat(enrollments.count()).isZero();
