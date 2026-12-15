@@ -2371,6 +2371,8 @@ components:
         - PAYMENT_FAILED
         - RESULTS_PUBLISHED
         - FINANCIAL_ALERT
+        - ENROLLMENT_REMINDER
+        - AGENT_DIGEST
     Notification:
       type: object
       required: [id, eventType, title, message, read, createdAt]

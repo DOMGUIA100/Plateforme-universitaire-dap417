@@ -64,6 +64,15 @@ ou :
 
 Le paiement doit être `CONFIRME` pour valider. Si Paiements ne répond pas en 1 seconde, réponse 503 et statut inchangé `EN_COURS_VERIFICATION` (cahier final p.5 et p.14). Un rejet reste possible : il est enregistré avec la mention « paiement non vérifié » et le signalement financier part plus tard (outbox).
 
+### Relances automatiques (amélioration 21)
+
+Chaque matin à 8 h (heure de Douala), `ReminderService` envoie par le service Notifications :
+
+- à l'étudiant dont le dossier est `INCOMPLET` depuis 3 jours, puis 7 jours, un rappel `ENROLLMENT_REMINDER` (application et e-mail). Il y a une seule relance par palier. Le compteur `incomplete_reminders` est remis à 0 à chaque changement de statut.
+- à l'agent des inscriptions, un récapitulatif `AGENT_DIGEST` : nombre de demandes `SOUMIS`, `EN_COURS_VERIFICATION` ou `A_VERIFIER` depuis plus de 3 jours, par statut, avec la plus ancienne.
+
+La date de référence est `statusChangedAt`, l'entrée dans le statut actuel. Variables : `REMINDERS_ENABLED` (vrai par défaut), `REMINDERS_CRON` (`0 0 8 * * *`), `REMINDERS_ZONE`, `ENROLLMENT_AGENT_USER_ID` et `ENROLLMENT_AGENT_EMAIL`, qui désignent le destinataire du récapitulatif. Sans `ENROLLMENT_AGENT_USER_ID`, le récapitulatif est seulement journalisé.
+
 ## Format d'erreur
 
 Les erreurs applicatives et de sécurité utilisent `application/problem+json` avec `title`, `status`, `detail`, `instance`, `path`, `correlationId` et `errors` (`field`, `message`). JSON mal formé : 400 `INVALID_REQUEST`; validation de champ : 422; doublon/état final : 409; accès interdit : 403; partenaire indisponible : 503.

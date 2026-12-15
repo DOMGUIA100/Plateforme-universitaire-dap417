@@ -44,6 +44,15 @@ partners:
     url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
     internal-path: ${NOTIFICATION_INTERNAL_PATH:/api/notifications/internal}
     finance-user-id: ${FINANCE_AGENT_USER_ID:}
+    # Amélioration 21 : destinataire du récapitulatif quotidien des demandes en attente.
+    enrollment-agent-user-id: ${ENROLLMENT_AGENT_USER_ID:}
+    enrollment-agent-email: ${ENROLLMENT_AGENT_EMAIL:}
+app:
+  reminders:
+    # Amélioration 21 : relances (dossier incomplet depuis 3 et 7 jours) et récapitulatif de l'agent.
+    enabled: ${REMINDERS_ENABLED:true}
+    cron: ${REMINDERS_CRON:0 0 8 * * *}
+    zone: ${REMINDERS_ZONE:Africa/Douala}
 
 logging:
   pattern:

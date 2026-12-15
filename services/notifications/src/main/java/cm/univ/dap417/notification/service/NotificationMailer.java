@@ -33,6 +33,10 @@ public class NotificationMailer {
 
     String body(Notification n) {
         Link link = link(n.getEventType());
+        // Les agents n'ont pas de page « Notifications » : pas de renvoi vers l'espace étudiant.
+        String space = link.path().startsWith("/etudiant")
+                ? "Retrouvez toutes vos notifications dans votre espace : " + frontendUrl + "/etudiant/notifications\n\n"
+                : "";
         return """
                 Bonjour,
 
@@ -40,10 +44,8 @@ public class NotificationMailer {
 
                 %s : %s%s
 
-                Retrouvez toutes vos notifications dans votre espace : %s/etudiant/notifications
-
-                Ce message est envoyé automatiquement par la plateforme universitaire, merci de ne pas y répondre.
-                """.formatted(n.getMessage(), link.label(), frontendUrl, link.path(), frontendUrl);
+                %sCe message est envoyé automatiquement par la plateforme universitaire, merci de ne pas y répondre.
+                """.formatted(n.getMessage(), link.label(), frontendUrl, link.path(), space);
     }
 
     record Link(String path, String label) { }
@@ -60,6 +62,8 @@ public class NotificationMailer {
             case PAYMENT_CONFIRMED, FINANCIAL_ALERT -> new Link("/etudiant/paiements", "Voir mes paiements");
             case PAYMENT_FAILED -> new Link("/etudiant/paiements", "Réessayer le paiement");
             case RESULTS_PUBLISHED -> new Link("/etudiant/resultats", "Voir mes résultats");
+            case ENROLLMENT_REMINDER -> new Link("/etudiant/dossier", "Compléter mon dossier");
+            case AGENT_DIGEST -> new Link("/agent/inscriptions", "Ouvrir la file des demandes");
         };
     }
 }

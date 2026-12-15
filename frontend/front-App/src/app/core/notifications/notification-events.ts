@@ -23,6 +23,8 @@ const EVENT_STYLES: Record<NotificationEventType, EventStyle> = {
   PAYMENT_FAILED: { icon: 'money_off', link: '/etudiant/paiements', linkLabel: 'Réessayer le paiement' },
   RESULTS_PUBLISHED: { icon: 'school', link: '/etudiant/resultats', linkLabel: 'Voir mes résultats' },
   FINANCIAL_ALERT: { icon: 'report', link: '/etudiant/paiements', linkLabel: 'Voir mes paiements' },
+  ENROLLMENT_REMINDER: { icon: 'alarm', link: '/etudiant/dossier', linkLabel: 'Compléter mon dossier' },
+  AGENT_DIGEST: { icon: 'inbox', link: '/agent/inscriptions', linkLabel: 'Ouvrir la file des demandes' },
 };
 
 export function eventStyle(type: NotificationEventType): EventStyle {

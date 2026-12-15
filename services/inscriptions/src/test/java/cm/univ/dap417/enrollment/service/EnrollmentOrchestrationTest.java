@@ -50,6 +50,9 @@ class EnrollmentOrchestrationTest {
         registry.add("spring.flyway.create-schemas", () -> "true");
         registry.add("spring.flyway.schemas", () -> "schema_enrollments");
         registry.add("spring.flyway.default-schema", () -> "schema_enrollments");
+        // Amélioration 21 : destinataire du récapitulatif quotidien (le compte agent des tests).
+        registry.add("partners.notifications.enrollment-agent-user-id", () -> "00000000-0000-4000-8000-000000000002");
+        registry.add("partners.notifications.enrollment-agent-email", () -> "agent@test.local");
     }
 
     @Autowired EnrollmentService service;
@@ -59,6 +62,8 @@ class EnrollmentOrchestrationTest {
     @Autowired PaymentAlertOutboxRepository paymentAlerts;
     @MockitoBean StudentClient students;
     @MockitoBean PaymentClient payments;
+    @MockitoBean cm.univ.dap417.enrollment.client.EnrollmentNotificationClient notifications;
+    @Autowired ReminderService reminders;
 
     private final UUID studentId = UUID.fromString("00000000-0000-4000-8000-000000000001");
     private final UUID agentId = UUID.fromString("00000000-0000-4000-8000-000000000002");
@@ -299,6 +304,47 @@ class EnrollmentOrchestrationTest {
                 .extracting(EnrollmentHistoryResponse::kind).containsExactly("TRANSITION", "MESSAGE");
         assertThatThrownBy(() -> service.sendMessage(submitted.id(), new StudentMessageRequest("Bonjour"), student))
                 .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void incompleteDossierIsRemindedAfter3Then7DaysOnlyOnceEach() {
+        when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
+                new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local",
+                        java.util.List.of("CNI"), false));
+        EnrollmentResponse submitted = service.submit(request(), student);
+        assertThat(submitted.status()).isEqualTo(EnrollmentStatus.INCOMPLET);
+        java.time.Instant start = submitted.statusChangedAt();
+
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(2))).studentReminders()).isZero();
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(3).plusHours(1))).studentReminders()).isEqualTo(1);
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(4))).studentReminders()).isZero();
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(7).plusHours(1))).studentReminders()).isEqualTo(1);
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(9))).studentReminders()).isZero();
+
+        org.mockito.ArgumentCaptor<String> message = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(notifications, times(2)).notifyStudent(eq(studentId), eq("student@test.local"), eq("ENROLLMENT_REMINDER"),
+                eq("Rappel : votre dossier est incomplet"), message.capture(), anyString());
+        assertThat(message.getAllValues().get(0)).contains("incomplet depuis 3 jours").contains("TEST-L3");
+        assertThat(message.getAllValues().get(1)).contains("incomplet depuis 7 jours");
+    }
+
+    @Test
+    void agentDigestCountsRequestsWaitingMoreThan3Days() {
+        EnrollmentResponse submitted = service.submit(request(), student);
+        java.time.Instant start = submitted.statusChangedAt();
+
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(1))).waitingForAgent()).isZero();
+        assertThat(reminders.run(start.plus(java.time.Duration.ofDays(4))).waitingForAgent()).isEqualTo(1);
+        org.mockito.ArgumentCaptor<String> message = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(notifications).notifyStudent(eq(agentId), eq("agent@test.local"), eq("AGENT_DIGEST"),
+                eq("Demandes d'inscription en attente"), message.capture(), anyString());
+        assertThat(message.getValue())
+                .startsWith("1 demande attend une action depuis plus de 3 jours : 1 à prendre en charge.")
+                .contains("La plus ancienne : ETU-2026-ABC12345");
+        // Une demande décidée n'est plus « en attente ».
+        service.takeForReview(submitted.id(), agent);
+        service.decide(submitted.id(), new DecisionRequest("REJETER", "Formation complète"), agent);
+        assertThat(reminders.run(java.time.Instant.now().plus(java.time.Duration.ofDays(10))).waitingForAgent()).isZero();
     }
 
     @Test

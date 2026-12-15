@@ -133,6 +133,22 @@ class NotificationDeliveryTest {
     }
 
     @Test
+    void agentDigestIsEmailedWithALinkToTheQueueAndNoStudentSpace() {
+        UUID id = service.accept(new NotificationRequest(UUID.randomUUID(), "agent.inscriptions@univ.test",
+                "enrollment-service", "AGENT_DIGEST", "Demandes en attente",
+                "3 demandes attendent depuis plus de 3 jours.", "IN_APP"));
+        assertThat(notifications.findById(id).orElseThrow().getDeliveryStatus()).isEqualTo(DeliveryStatus.A_ENVOYER);
+
+        assertThat(delivery.dispatchDue()).isEqualTo(1);
+
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail).send(sent.capture());
+        assertThat(sent.getValue().getText())
+                .contains("Ouvrir la file des demandes : http://localhost:4200/agent/inscriptions")
+                .doesNotContain("/etudiant/notifications");
+    }
+
+    @Test
     void scenario5MailOutageIsRetriedThenAbandonedAfterFiveAttempts() {
         doThrow(new MailSendException("SMTP injoignable")).when(mail).send(any(SimpleMailMessage.class));
         UUID id = service.accept(request("ENROLLMENT_REJECTED", "amina@univ.test", "IN_APP"));

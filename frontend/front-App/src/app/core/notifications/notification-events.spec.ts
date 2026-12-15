@@ -19,5 +19,7 @@ describe('eventStyle', () => {
     expect(eventStyle('ENROLLMENT_INCOMPLETE').link).toBe('/etudiant/dossier');
     expect(eventStyle('PAYMENT_FAILED').link).toBe('/etudiant/paiements');
     expect(eventStyle('RESULTS_PUBLISHED').link).toBe('/etudiant/resultats');
+    expect(eventStyle('ENROLLMENT_REMINDER').link).toBe('/etudiant/dossier');
+    expect(eventStyle('AGENT_DIGEST').link).toBe('/agent/inscriptions');
   });
 });
