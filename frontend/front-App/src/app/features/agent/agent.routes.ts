@@ -6,6 +6,12 @@ import { unsavedChangesGuard } from '../../core/forms/unsaved-changes';
 /** Espaces des agents : chaque écran a ses propres rôles (mêmes règles que le contrat d'API). */
 export const AGENT_ROUTES: Routes = [
   {
+    path: 'a-traiter',
+    title: 'À traiter',
+    canMatch: [roleGuard('INSCRIPTION_AGENT', 'FINANCE_AGENT', 'ADMIN')],
+    loadComponent: () => import('./inbox/inbox-page').then((m) => m.InboxPage),
+  },
+  {
     path: 'inscriptions',
     canMatch: [roleGuard('INSCRIPTION_AGENT', 'ADMIN')],
     children: [

@@ -1,0 +1,69 @@
+<header class="page-header">
+  <h1>À traiter</h1>
+  <p class="subtitle">
+    Ce qui attend une action de votre part, les plus anciens en premier. Chaque rubrique mène à la
+    liste complète.
+  </p>
+  <button mat-stroked-button type="button" (click)="reload()" data-testid="inbox-refresh">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    Actualiser
+  </button>
+</header>
+
+@if (allClear()) {
+  <p class="notice all-clear" role="status" data-testid="inbox-clear">
+    <mat-icon aria-hidden="true">task_alt</mat-icon>
+    Rien à traiter pour le moment. Les nouvelles demandes et les paiements apparaîtront ici.
+  </p>
+}
+
+<div class="sections">
+  @for (item of sections(); track item.key) {
+    <section
+      class="card"
+      [attr.aria-labelledby]="'inbox-' + item.key"
+      [attr.data-section]="item.key"
+      data-testid="inbox-section"
+    >
+      <h2 [id]="'inbox-' + item.key">
+        <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+        {{ item.title }}
+        @if (item.total !== null) {
+          <span class="count" data-testid="inbox-count">{{ item.total }}</span>
+        }
+      </h2>
+      <p class="muted small">{{ item.why }}</p>
+      @if (item.failure) {
+        <p class="notice error" role="alert" data-testid="inbox-failure">
+          Rubrique indisponible ({{ item.failure }}). Les autres rubriques restent à jour ;
+          réessayez avec « Actualiser ».
+        </p>
+      } @else if (item.loading) {
+        <p class="muted" aria-live="polite">Chargement…</p>
+      } @else if (item.items.length === 0) {
+        <p class="muted" data-testid="inbox-empty">Rien en attente.</p>
+      } @else {
+        <ul class="items">
+          @for (entry of item.items; track entry.id) {
+            <li>
+              <a [routerLink]="entry.link" data-testid="inbox-item">{{ entry.title }}</a>
+              @if (entry.flag) {
+                <span class="flag">{{ entry.flag }}</span>
+              }
+              <span class="muted small">{{ entry.detail }}</span>
+            </li>
+          }
+        </ul>
+      }
+      <a
+        mat-button
+        [routerLink]="item.all.link"
+        [queryParams]="item.all.queryParams"
+        data-testid="inbox-all"
+      >
+        {{ item.all.label }}
+        <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon>
+      </a>
+    </section>
+  }
+</div>

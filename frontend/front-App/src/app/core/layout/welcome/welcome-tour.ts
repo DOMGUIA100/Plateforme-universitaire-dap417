@@ -55,7 +55,7 @@ export const TOURS: Record<Role, TourStep[]> = {
     {
       icon: 'label',
       title: 'Les repères de la file',
-      text: "« Révisé » : l'étudiant a corrigé son dossier. « Réponse de l'étudiant » : il vous a écrit. « Frais payés » : le paiement est confirmé, la validation est possible.",
+      text: "« Révisé » : l'étudiant a corrigé son dossier. « Réponse de l'étudiant » : il vous a écrit. « Frais payés » : la validation est possible. La page « À traiter », en tête du menu, rassemble ce qui vous attend.",
     },
   ],
   FINANCE_AGENT: [
@@ -72,7 +72,7 @@ export const TOURS: Record<Role, TourStep[]> = {
     {
       icon: 'checklist',
       title: 'Ce qui vous attend',
-      text: 'Le chiffre à côté de « Paiements » et « Alertes financières » dans le menu indique ce qui reste à traiter.',
+      text: 'Le chiffre à côté de « Paiements » et « Alertes financières » dans le menu indique ce qui reste à traiter. La page « À traiter », en tête du menu, rassemble le tout.',
     },
   ],
   ACADEMIC_AGENT: [

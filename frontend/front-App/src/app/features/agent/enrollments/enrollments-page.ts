@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { EnrollmentStatus, Page, Schemas } from '../../../core/api/api-models';
 import {
@@ -33,6 +33,13 @@ const QUEUE_COUNTERS: readonly { status: EnrollmentStatus; label: string }[] = [
 export const OLD_AFTER_DAYS = 3;
 
 const DAY_MS = 24 * 3600 * 1000;
+
+/** Statut demandé dans l'adresse, s'il est connu ; sinon pas de filtre. */
+function initialStatus(value: string | null): EnrollmentStatus | null {
+  return value && (ENROLLMENT_STATUSES as readonly string[]).includes(value)
+    ? (value as EnrollmentStatus)
+    : null;
+}
 
 /**
  * File des demandes d'inscription (BF7) : compteurs par statut, recherche (matricule, formation),
@@ -70,7 +77,10 @@ export class AgentEnrollmentsPage {
 
   protected readonly counters = QUEUE_COUNTERS;
 
-  protected readonly status = signal<EnrollmentStatus | null>(null);
+  /** `?statut=SOUMIS` (lien de « À traiter ») préfiltre la file. */
+  protected readonly status = signal<EnrollmentStatus | null>(
+    initialStatus(inject(ActivatedRoute).snapshot.queryParamMap.get('statut')),
+  );
   protected readonly pageIndex = signal(0);
   /** Recherche appliquée (après une courte pause de frappe). */
   protected readonly query = signal('');

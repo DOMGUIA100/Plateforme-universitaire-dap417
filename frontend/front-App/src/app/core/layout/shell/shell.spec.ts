@@ -68,6 +68,7 @@ describe('Shell', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     expect(linkLabels(root)).toEqual([
+      'À traiter',
       "Demandes d'inscription",
       'Paiements',
       'Alertes financières',

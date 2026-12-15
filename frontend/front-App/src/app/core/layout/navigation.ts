@@ -8,6 +8,8 @@ export interface NavItem {
   roles: readonly Role[];
   /** Écran pas encore livré : le menu affiche « Bientôt » (retirer quand l'écran réel arrive). */
   soon?: boolean;
+  /** Entrée affichée en tête du menu mais qui n'est pas la page d'accueil du rôle. */
+  notHome?: boolean;
 }
 
 /**
@@ -32,6 +34,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
   },
   { label: 'Aide', icon: 'help', path: '/etudiant/aide', roles: ['STUDENT'] },
   // Agents
+  {
+    label: 'À traiter',
+    icon: 'inbox',
+    path: '/agent/a-traiter',
+    roles: ['INSCRIPTION_AGENT', 'FINANCE_AGENT', 'ADMIN'],
+    notHome: true,
+  },
   {
     label: "Demandes d'inscription",
     icon: 'assignment',
@@ -66,7 +75,7 @@ export function navigationFor(role: Role | null): NavItem[] {
   return role === null ? [] : NAV_ITEMS.filter((item) => item.roles.includes(role));
 }
 
-/** Page d'accueil de chaque rôle : la première entrée de son menu. */
+/** Page d'accueil de chaque rôle : la première entrée de son menu (hors « À traiter »). */
 export function homePathFor(role: Role): string {
-  return navigationFor(role)[0]?.path ?? '/acces-refuse';
+  return navigationFor(role).find((item) => !item.notHome)?.path ?? '/acces-refuse';
 }

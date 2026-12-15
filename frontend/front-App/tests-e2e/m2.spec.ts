@@ -656,6 +656,21 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
     );
   });
 
+  test('point 17 : « À traiter » rassemble ce qui attend l’agent et mène à la file filtrée', async ({
+    page,
+  }) => {
+    await page.goto('/agent/a-traiter');
+    const submitted = page.locator('[data-section="submitted"]');
+    await expect(submitted.getByTestId('inbox-count')).toHaveText(/\d+/);
+    await submitted.getByTestId('inbox-all').click();
+    await expect(page).toHaveURL(/\/agent\/inscriptions\?statut=SOUMIS$/);
+    const queue = page.waitForRequest(
+      (r) => r.url().includes('/api/enrollments?') && r.url().includes('status=SOUMIS'),
+    );
+    await page.reload();
+    await queue;
+  });
+
   test('RG1 : une validation refusée (paiement non confirmé) est expliquée à l’agent', async ({
     page,
   }) => {

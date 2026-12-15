@@ -139,6 +139,19 @@ const SCREENS: { name: string; role: Role | null; path: string; ready: string }[
     path: '/agent/publication',
     ready: 'Que publier ?',
   },
+  // Écrans ajoutés pour la communication avec l'utilisateur (points 10 à 18).
+  {
+    name: 'à traiter (agent des inscriptions)',
+    role: 'INSCRIPTION_AGENT',
+    path: '/agent/a-traiter',
+    ready: 'Nouvelles demandes',
+  },
+  {
+    name: 'à traiter (agent financier)',
+    role: 'FINANCE_AGENT',
+    path: '/agent/a-traiter',
+    ready: 'Paiements à confirmer',
+  },
 ];
 
 test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
