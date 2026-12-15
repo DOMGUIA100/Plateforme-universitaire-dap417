@@ -1,0 +1,54 @@
+server:
+  port: ${SERVER_PORT:8085}
+spring:
+  application:
+    name: result-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:university_db}?currentSchema=schema_results
+    username: ${DB_USERNAME:result_user}
+    password: ${DB_PASSWORD:result_dev_pass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: schema_results
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    schemas: schema_results
+    default-schema: schema_results
+    create-schemas: false
+  # Import CSV (BF10) : 1 Mo suffit pour plusieurs milliers de lignes ; au-delà, 413.
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1100KB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+security:
+  jwt:
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${JWT_ISSUER:dap417-auth}
+  internal-token: ${INTERNAL_SERVICE_TOKEN:dev-internal-token-change-me-32chars}
+results:
+  import:
+    max-lines: ${RESULTS_IMPORT_MAX_LINES:5000}
+partners:
+  notifications:
+    url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+    internal-path: ${NOTIFICATION_INTERNAL_PATH:/api/notifications/internal}
+  # L'adresse e-mail de l'étudiant est lue dans son dossier (route interne du service Étudiants) ;
+  # si le service ne répond pas, la notification part quand même, sans e-mail.
+  students:
+    url: ${STUDENT_SERVICE_URL:http://localhost:8082}
+    dossier-path: ${STUDENT_DOSSIER_PATH:/api/students/internal/{userId}/dossier-summary}
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId}]"

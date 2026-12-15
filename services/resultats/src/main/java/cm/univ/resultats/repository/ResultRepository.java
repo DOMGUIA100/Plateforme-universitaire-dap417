@@ -1,53 +1,48 @@
-
 package cm.univ.resultats.repository;
 
-import cm.univ.resultats.entity.Result;
-import cm.univ.resultats.enums.ResultStatus;
+import cm.univ.resultats.domain.Result;
+import cm.univ.resultats.domain.ResultStatus;
+import cm.univ.resultats.domain.Semester;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-@Repository
-public interface ResultRepository extends JpaRepository<Result, Long> {
+public interface ResultRepository extends JpaRepository<Result, UUID> {
+    String ORDER = " order by r.academicYear desc, r.semester asc, r.ueCode asc";
 
-    // Tous les résultats d'un étudiant pour une période donnée.
-    List<Result> findByStudentUserIdAndAcademicYearAndSemester(
-            UUID studentUserId,
-            String academicYear,
-            Short semester
-    );
+    @Query("select r from Result r where r.studentUserId = :student"
+            + " and (:status is null or r.status = :status)"
+            + " and (:year is null or r.academicYear = :year)"
+            + " and (:semester is null or r.semester = :semester)" + ORDER)
+    List<Result> search(@Param("student") UUID student, @Param("status") ResultStatus status,
+                        @Param("year") String year, @Param("semester") Semester semester);
 
-    // Résultats d'un étudiant pour une période et un statut précis.
-    List<Result> findByStudentUserIdAndAcademicYearAndSemesterAndStatus(
-            UUID studentUserId,
-            String academicYear,
-            Short semester,
-            ResultStatus status
-    );
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query("select r from Result r where r.studentUserId = :student and r.academicYear = :year"
+            + " and r.semester = :semester and r.ueCode = :ueCode")
+    Optional<Result> findForUpdate(@Param("student") UUID student, @Param("year") String year,
+                                   @Param("semester") Semester semester, @Param("ueCode") String ueCode);
 
-    // Tous les résultats d'un étudiant.
-    List<Result> findByStudentUserId(UUID studentUserId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query("select r from Result r where r.status = cm.univ.resultats.domain.ResultStatus.BROUILLON"
+            + " and r.academicYear = :year and r.semester = :semester" + ORDER)
+    List<Result> draftsForUpdate(@Param("year") String year, @Param("semester") Semester semester);
 
-    // Résultats d'un étudiant selon leur statut.
-    List<Result> findByStudentUserIdAndStatus(
-            UUID studentUserId,
-            ResultStatus status
-    );
-
-    // Résultats filtrés par période et statut.
-    List<Result> findByAcademicYearAndSemesterAndStatus(
-            String academicYear,
-            Short semester,
-            ResultStatus status
-    );
-
-    // Vérifier si une note existe déjà pour un étudiant, une période et une UE.
-    boolean existsByStudentUserIdAndAcademicYearAndSemesterAndCourseCode(
-            UUID studentUserId,
-            String academicYear,
-            Short semester,
-            String courseCode
-    );
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query("select r from Result r where r.status = cm.univ.resultats.domain.ResultStatus.BROUILLON"
+            + " and r.academicYear = :year and r.semester = :semester and r.ueCode in :ueCodes" + ORDER)
+    List<Result> draftsForUpdate(@Param("year") String year, @Param("semester") Semester semester,
+                                 @Param("ueCodes") Collection<String> ueCodes);
 }

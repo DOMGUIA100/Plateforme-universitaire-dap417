@@ -1,100 +1,79 @@
-
 package cm.univ.resultats.controller;
 
-import cm.univ.resultats.dto.CreateResultRequest;
-import cm.univ.resultats.dto.PublishResultsRequest;
-import cm.univ.resultats.dto.ResultListResponse;
-import cm.univ.resultats.dto.ResultResponse;
+import cm.univ.resultats.common.ApiException;
+import cm.univ.resultats.common.AppPrincipal;
+import cm.univ.resultats.domain.Semester;
+import cm.univ.resultats.dto.ResultDtos;
+import cm.univ.resultats.dto.ResultDtos.*;
 import cm.univ.resultats.service.ResultService;
-
 import jakarta.validation.Valid;
-
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
+/** Routes du contrat (tag Results) : BF10 saisie, import et publication ; BF11 consultation. */
 @RestController
+@Validated
 @RequestMapping("/api/results")
 public class ResultController {
+    private static final Set<String> CSV_TYPES = Set.of("text/csv", "text/plain", "application/csv",
+            "application/vnd.ms-excel", "application/octet-stream");
+    private final ResultService service;
 
-    private final ResultService resultService;
+    public ResultController(ResultService service) { this.service = service; }
 
-    public ResultController(ResultService resultService) {
-        this.resultService = resultService;
-    }
-
-    /**
-     * Consultation des notes publiÃ©es de l'Ã©tudiant connectÃ©.
-     *
-     * currentUserId sera fourni par le contexte JWT
-     * lorsque le contrat Auth sera disponible.
-     */
     @GetMapping("/my")
-    public ResponseEntity<ResultListResponse> getMyResults(
-            @RequestParam String academicYear,
-            @RequestParam Short semester,
-            @RequestHeader("X-User-Id") UUID currentUserId
-    ) {
-
-        List<ResultResponse> results =
-                resultService.getMyPublishedResults(
-                        currentUserId,
-                        academicYear,
-                        semester
-                );
-
-        return ResponseEntity.ok(new ResultListResponse(results));
+    public List<ResultResponse> mine(
+            @AuthenticationPrincipal AppPrincipal principal,
+            @RequestParam(required = false)
+            @Pattern(regexp = ResultDtos.ACADEMIC_YEAR_PATTERN, message = ResultDtos.ACADEMIC_YEAR_MESSAGE) String academicYear,
+            @RequestParam(required = false) Semester semester) {
+        return service.mine(principal, academicYear, semester);
     }
 
-    /**
-     * Consultation des notes publiÃ©es d'un Ã©tudiant.
-     *
-     * La vÃ©rification des droits d'accÃ¨s sera intÃ©grÃ©e
-     * avec le mÃ©canisme JWT du service Auth.
-     */
     @GetMapping("/student/{userId}")
-    public ResponseEntity<List<ResultResponse>> getStudentResults(
-            @PathVariable UUID userId
-    ) {
-
-        return ResponseEntity.ok(
-                resultService.getStudentPublishedResults(userId)
-        );
+    public List<ResultResponse> ofStudent(
+            @AuthenticationPrincipal AppPrincipal principal, @PathVariable UUID userId,
+            @RequestParam(required = false)
+            @Pattern(regexp = ResultDtos.ACADEMIC_YEAR_PATTERN, message = ResultDtos.ACADEMIC_YEAR_MESSAGE) String academicYear,
+            @RequestParam(required = false) Semester semester) {
+        return service.ofStudent(principal, userId, academicYear, semester);
     }
 
-    /**
-     * CrÃ©ation d'une note en brouillon.
-     *
-     * Endpoint Ã  protÃ©ger par ROLE_ACADEMIC_AGENT.
-     */
-    @PostMapping
-    public ResponseEntity<ResultResponse> createResult(
-            @Valid @RequestBody CreateResultRequest request
-    ) {
-
-        ResultResponse response = resultService.createDraft(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ResultResponse draft(@AuthenticationPrincipal AppPrincipal principal,
+                                @Valid @RequestBody ResultDraftRequest request) {
+        return service.draft(principal, request);
     }
 
-    /**
-     * Publication groupÃ©e des notes.
-     *
-     * Endpoint Ã  protÃ©ger par ROLE_ACADEMIC_AGENT.
-     * L'identifiant du validateur sera rÃ©cupÃ©rÃ© du JWT.
-     */
-    @PatchMapping("/publish")
-    public ResponseEntity<List<ResultResponse>> publishResults(
-            @Valid @RequestBody PublishResultsRequest request,
-            @RequestHeader("X-Validated-By") UUID validatedBy
-    ) {
+    @PostMapping(path = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public ResultImportReport importCsv(@AuthenticationPrincipal AppPrincipal principal,
+                                        @RequestPart("file") MultipartFile file) throws IOException {
+        String type = file.getContentType() == null ? "" : file.getContentType().toLowerCase(Locale.ROOT);
+        String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase(Locale.ROOT);
+        boolean csv = name.endsWith(".csv") || CSV_TYPES.stream().anyMatch(type::startsWith);
+        if (!csv) {
+            throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+                    "Le fichier doit être un CSV (séparateur « ; »).");
+        }
+        return service.importCsv(principal, file.getInputStream());
+    }
 
-        return ResponseEntity.ok(
-                resultService.publishResults(request, validatedBy)
-        );
+    @PatchMapping(path = "/publication", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResultPublicationReport publish(@AuthenticationPrincipal AppPrincipal principal,
+                                           @Valid @RequestBody ResultPublicationRequest request) {
+        return service.publish(principal, request);
     }
 }
-
