@@ -1,4 +1,15 @@
-import { StudentDocument, checkDocumentFile, compliantCount, formatSize, latestByType } from './documents';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import {
+  DocumentDownloader,
+  StudentDocument,
+  checkDocumentFile,
+  compliantCount,
+  formatSize,
+  latestByType,
+} from './documents';
 
 const file = (size: number, type: string) => new File([new Uint8Array(size)], 'piece', { type });
 
@@ -34,5 +45,41 @@ describe('pièces justificatives', () => {
   it('affiche les tailles en Ko et en Mo', () => {
     expect(formatSize(245_760)).toBe('240 Ko');
     expect(formatSize(1_572_864)).toBe('1,5 Mo');
+  });
+});
+
+describe('DocumentDownloader (point 13)', () => {
+  it('signale le téléchargement en cours et ignore un second clic', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const downloader = TestBed.inject(DocumentDownloader);
+    const http = TestBed.inject(HttpTestingController);
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const first = downloader.download({ id: 'd1', originalFilename: 'cni.pdf' });
+    void downloader.download({ id: 'd1', originalFilename: 'cni.pdf' });
+    expect(downloader.isDownloading('d1')).toBe(true);
+    http.expectOne('/api/students/documents/d1/download').flush(new Blob(['x']));
+    await first;
+    expect(downloader.isDownloading('d1')).toBe(false);
+    expect(click).toHaveBeenCalledTimes(1);
+    http.verify();
+    createUrl.mockRestore();
+    click.mockRestore();
+  });
+
+  it('libère le bouton même si le téléchargement échoue', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const downloader = TestBed.inject(DocumentDownloader);
+    const http = TestBed.inject(HttpTestingController);
+    const attempt = downloader.download({ id: 'd2', originalFilename: 'bac.pdf' });
+    http
+      .expectOne('/api/students/documents/d2/download')
+      .flush(new Blob([]), { status: 503, statusText: 'Service Unavailable' });
+    await expect(attempt).rejects.toBeTruthy();
+    expect(downloader.isDownloading('d2')).toBe(false);
   });
 });

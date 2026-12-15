@@ -33,9 +33,19 @@ export type DocumentPreviewResult = 'CONFORME' | 'NON_CONFORME' | undefined;
         <p class="alert" role="alert" data-testid="preview-error">{{ message }}</p>
       } @else if (url(); as source) {
         @if (isImage) {
-          <img [src]="source" [alt]="'Aperçu : ' + data.label" class="frame" data-testid="preview-image" />
+          <img
+            [src]="source"
+            [alt]="'Aperçu : ' + data.label"
+            class="frame"
+            data-testid="preview-image"
+          />
         } @else {
-          <iframe [src]="source" [title]="'Aperçu : ' + data.label" class="frame pdf" data-testid="preview-pdf"></iframe>
+          <iframe
+            [src]="source"
+            [title]="'Aperçu : ' + data.label"
+            class="frame pdf"
+            data-testid="preview-pdf"
+          ></iframe>
         }
       } @else {
         <div class="loading" role="status">
@@ -45,13 +55,32 @@ export type DocumentPreviewResult = 'CONFORME' | 'NON_CONFORME' | undefined;
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" (click)="download()">
+      <button
+        mat-button
+        type="button"
+        (click)="download()"
+        [disabled]="downloader.isDownloading(data.document.id)"
+      >
         <mat-icon>download</mat-icon>
-        Télécharger
+        {{ downloader.isDownloading(data.document.id) ? 'Téléchargement…' : 'Télécharger' }}
       </button>
       @if (data.canReview) {
-        <button mat-button type="button" (click)="close('NON_CONFORME')" data-testid="preview-refuse">Non conforme</button>
-        <button mat-flat-button type="button" (click)="close('CONFORME')" data-testid="preview-accept">Conforme</button>
+        <button
+          mat-button
+          type="button"
+          (click)="close('NON_CONFORME')"
+          data-testid="preview-refuse"
+        >
+          Refuser la pièce…
+        </button>
+        <button
+          mat-flat-button
+          type="button"
+          (click)="close('CONFORME')"
+          data-testid="preview-accept"
+        >
+          Marquer conforme
+        </button>
       } @else {
         <button mat-flat-button type="button" mat-dialog-close>Fermer</button>
       }
@@ -84,8 +113,9 @@ export type DocumentPreviewResult = 'CONFORME' | 'NON_CONFORME' | undefined;
 })
 export class DocumentPreviewDialog {
   protected readonly data = inject<DocumentPreviewData>(MAT_DIALOG_DATA);
-  private readonly ref = inject<MatDialogRef<DocumentPreviewDialog, DocumentPreviewResult>>(MatDialogRef);
-  private readonly downloader = inject(DocumentDownloader);
+  private readonly ref =
+    inject<MatDialogRef<DocumentPreviewDialog, DocumentPreviewResult>>(MatDialogRef);
+  protected readonly downloader = inject(DocumentDownloader);
   private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly isImage = this.data.document.mimeType.startsWith('image/');
@@ -115,7 +145,10 @@ export class DocumentPreviewDialog {
   }
 
   protected download(): void {
-    void this.downloader.download({ id: this.data.document.id, originalFilename: this.data.document.originalFilename });
+    void this.downloader.download({
+      id: this.data.document.id,
+      originalFilename: this.data.document.originalFilename,
+    });
   }
 
   protected close(result: DocumentPreviewResult): void {

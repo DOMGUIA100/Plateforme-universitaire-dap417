@@ -1,12 +1,14 @@
 <header class="page-header">
   <h1>Mes pièces</h1>
   @if (documents.hasValue()) {
-    <span class="progress" data-testid="documents-progress">{{ compliant() }} / 4 pièces conformes</span>
+    <span class="progress" data-testid="documents-progress"
+      >{{ compliant() }} / 4 pièces conformes</span
+    >
   }
 </header>
 <p class="intro">
-  Déposez les 4 pièces exigées au format PDF, JPEG ou PNG (5 Mo au plus).
-  L'agent des inscriptions vérifie chacune d'elles ; une pièce refusée peut être déposée à nouveau.
+  Déposez les 4 pièces exigées au format PDF, JPEG ou PNG (5 Mo au plus). L'agent des inscriptions
+  vérifie chacune d'elles ; une pièce refusée peut être déposée à nouveau.
 </p>
 
 @if (noProfile()) {
@@ -19,7 +21,11 @@
     <a mat-flat-button routerLink="/etudiant/profil">Créer mon profil</a>
   </app-empty-state>
 } @else {
-  <app-async-state [resource]="documents" [isEmpty]="neverEmpty" loadingLabel="Chargement de vos pièces…">
+  <app-async-state
+    [resource]="documents"
+    [isEmpty]="neverEmpty"
+    loadingLabel="Chargement de vos pièces…"
+  >
     <ng-template [appAsyncData]="documents">
       @if (compliant() === 4) {
         <p class="complete" role="status" data-testid="documents-complete">
@@ -47,18 +53,27 @@
             </h2>
             @if (document) {
               <p class="file">
-                <mat-icon aria-hidden="true">{{ document.mimeType === 'application/pdf' ? 'picture_as_pdf' : 'image' }}</mat-icon>
+                <mat-icon aria-hidden="true">{{
+                  document.mimeType === 'application/pdf' ? 'picture_as_pdf' : 'image'
+                }}</mat-icon>
                 <span>
                   {{ document.originalFilename }}
                   <span class="muted small">
-                    {{ size(document.sizeBytes) }} · déposée le {{ document.uploadedAt | date: 'd MMM y à HH:mm' }}
+                    {{ size(document.sizeBytes) }} · déposée le
+                    {{ document.uploadedAt | date: 'd MMM y à HH:mm' }}
                   </span>
                 </span>
               </p>
               @if (document.complianceStatus === 'NON_CONFORME') {
                 <div class="alert" data-testid="document-rejection">
-                  <p><strong>Pièce refusée. Motif :</strong> {{ document.rejectionReason || 'motif non précisé' }}</p>
-                  <p class="small">Corrigez ce point puis cliquez sur « Remplacer » pour envoyer un nouveau fichier.</p>
+                  <p>
+                    <strong>Pièce refusée. Motif :</strong>
+                    {{ document.rejectionReason || 'motif non précisé' }}
+                  </p>
+                  <p class="small">
+                    Corrigez ce point puis cliquez sur « Remplacer » pour envoyer un nouveau
+                    fichier.
+                  </p>
                 </div>
               }
             }
@@ -73,7 +88,14 @@
                   aria-label="Envoi en cours"
                 />
                 <span aria-live="polite">Envoi : {{ uploadProgress() ?? 0 }} %</span>
-                <button mat-button type="button" (click)="cancelUpload()" data-testid="cancel-upload-progress">Annuler</button>
+                <button
+                  mat-button
+                  type="button"
+                  (click)="cancelUpload()"
+                  data-testid="cancel-upload-progress"
+                >
+                  Annuler
+                </button>
               </div>
             }
             <div class="actions">
@@ -86,7 +108,9 @@
                 [attr.data-testid]="'file-' + type"
               />
               <button
-                [matButton]="!document || document.complianceStatus === 'NON_CONFORME' ? 'filled' : 'outlined'"
+                [matButton]="
+                  !document || document.complianceStatus === 'NON_CONFORME' ? 'filled' : 'outlined'
+                "
                 type="button"
                 [disabled]="uploading() !== null"
                 (click)="picker.click()"
@@ -122,10 +146,11 @@
                   mat-button
                   type="button"
                   (click)="download(document)"
+                  [disabled]="downloader.isDownloading(document.id)"
                   [attr.aria-label]="'Télécharger : ' + labels[type]"
                 >
                   <mat-icon>download</mat-icon>
-                  Télécharger
+                  {{ downloader.isDownloading(document.id) ? 'Téléchargement…' : 'Télécharger' }}
                 </button>
               }
             </div>

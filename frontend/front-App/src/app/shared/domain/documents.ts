@@ -163,16 +163,36 @@ export class DocumentDownloader {
     );
   }
 
+  /** Point 13 : pièces en cours de téléchargement ; leur bouton est désactivé et le dit. */
+  private readonly pending = signal<ReadonlySet<string>>(new Set());
+
+  isDownloading(id: string): boolean {
+    return this.pending().has(id);
+  }
+
+  /** Enregistre la pièce ; un second clic pendant le téléchargement est ignoré. */
   async download(document: Pick<StudentDocument, 'id' | 'originalFilename'>): Promise<void> {
-    const blob = await this.fetch(document);
-    const url = URL.createObjectURL(blob);
+    if (this.pending().has(document.id)) {
+      return;
+    }
+    this.pending.update((ids) => new Set(ids).add(document.id));
     try {
-      const link = globalThis.document.createElement('a');
-      link.href = url;
-      link.download = document.originalFilename;
-      link.click();
+      const blob = await this.fetch(document);
+      const url = URL.createObjectURL(blob);
+      try {
+        const link = globalThis.document.createElement('a');
+        link.href = url;
+        link.download = document.originalFilename;
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
     } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.pending.update((ids) => {
+        const next = new Set(ids);
+        next.delete(document.id);
+        return next;
+      });
     }
   }
 }

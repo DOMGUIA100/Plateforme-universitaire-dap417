@@ -53,7 +53,7 @@ import { shrinkImage } from '../../../shared/domain/image-shrink';
 })
 export class DocumentsPage {
   private readonly snackBar = inject(MatSnackBar);
-  private readonly downloader = inject(DocumentDownloader);
+  protected readonly downloader = inject(DocumentDownloader);
   private readonly uploader = inject(DocumentUploader);
   private readonly userId = inject(SessionService).session()?.userId;
 

@@ -87,7 +87,7 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
   private readonly dialog = inject(MatDialog);
   private readonly confirmation = inject(Confirmation);
   private readonly snackBar = inject(MatSnackBar);
-  private readonly downloader = inject(DocumentDownloader);
+  protected readonly downloader = inject(DocumentDownloader);
   private readonly alertBox = viewChild<ElementRef<HTMLElement>>('alert');
 
   /** Identifiant de la demande, lu dans l'adresse (/agent/inscriptions/:id). */
@@ -212,7 +212,7 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
         title: 'Rejeter la demande',
         message:
           "Le motif est envoyé à l'étudiant (notification et e-mail) et conservé dans l'historique. Le rejet est définitif : l'étudiant devra faire une nouvelle demande.",
-        confirmLabel: 'Rejeter',
+        confirmLabel: 'Rejeter la demande',
         presets: ENROLLMENT_REJECTION_REASONS,
       });
       if (!reason) {

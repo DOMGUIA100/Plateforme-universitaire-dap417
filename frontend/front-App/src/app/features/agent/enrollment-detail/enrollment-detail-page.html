@@ -112,7 +112,7 @@
               data-testid="validate"
             >
               <mat-icon>check_circle</mat-icon>
-              Valider l'inscription
+              {{ busy() === 'VALIDER' ? 'Validation…' : "Valider l'inscription…" }}
             </button>
             <button
               mat-stroked-button
@@ -122,7 +122,7 @@
               data-testid="reject"
             >
               <mat-icon>cancel</mat-icon>
-              Rejeter
+              {{ busy() === 'REJETER' ? 'Rejet…' : 'Rejeter la demande…' }}
             </button>
           </div>
         }
@@ -239,6 +239,7 @@
                       mat-icon-button
                       type="button"
                       (click)="download(document)"
+                      [disabled]="downloader.isDownloading(document.id)"
                       [attr.aria-label]="'Télécharger : ' + labels[type]"
                     >
                       <mat-icon>download</mat-icon>
@@ -249,20 +250,20 @@
                         type="button"
                         [disabled]="busy() !== null || document.complianceStatus === 'CONFORME'"
                         (click)="review(document, 'CONFORME')"
-                        [attr.aria-label]="'Conforme : ' + labels[type]"
+                        [attr.aria-label]="'Marquer conforme : ' + labels[type]"
                         data-testid="accept-document"
                       >
-                        Conforme
+                        Marquer conforme
                       </button>
                       <button
                         mat-button
                         type="button"
                         [disabled]="busy() !== null || document.complianceStatus === 'NON_CONFORME'"
                         (click)="review(document, 'NON_CONFORME')"
-                        [attr.aria-label]="'Non conforme : ' + labels[type]"
+                        [attr.aria-label]="'Refuser la pièce : ' + labels[type]"
                         data-testid="refuse-document"
                       >
-                        Non conforme
+                        Refuser…
                       </button>
                     }
                   </span>

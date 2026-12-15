@@ -13,7 +13,7 @@ describe('DocumentPreviewDialog', () => {
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: data },
         { provide: MatDialogRef, useValue: { close } },
-        { provide: DocumentDownloader, useValue: { fetch, download: vi.fn() } },
+        { provide: DocumentDownloader, useValue: { fetch, download: vi.fn(), isDownloading: () => false } },
       ],
     });
     const fixture = TestBed.createComponent(DocumentPreviewDialog);
@@ -30,14 +30,20 @@ describe('DocumentPreviewDialog', () => {
       { document: photo, label: "Photo d'identité", canReview: true },
       () => Promise.resolve(new Blob(['x'], { type: 'image/png' })),
     );
-    expect(root.querySelector('[data-testid="preview-image"]')?.getAttribute('alt')).toBe("Aperçu : Photo d'identité");
+    expect(root.querySelector('[data-testid="preview-image"]')?.getAttribute('alt')).toBe(
+      "Aperçu : Photo d'identité",
+    );
     root.querySelector<HTMLButtonElement>('[data-testid="preview-accept"]')!.click();
     expect(close).toHaveBeenCalledWith('CONFORME');
   });
 
   it('montre un PDF dans un cadre, sans boutons de décision une fois le dossier clos', async () => {
     const { root } = await render(
-      { document: { ...photo, mimeType: 'application/pdf' as const }, label: 'Relevé de notes', canReview: false },
+      {
+        document: { ...photo, mimeType: 'application/pdf' as const },
+        label: 'Relevé de notes',
+        canReview: false,
+      },
       () => Promise.resolve(new Blob(['%PDF'], { type: 'application/pdf' })),
     );
     expect(root.querySelector('[data-testid="preview-pdf"]')).not.toBeNull();
