@@ -21,6 +21,16 @@
   emptyTitle="Aucune note publiée pour le moment"
   emptyMessage="Vos notes apparaîtront ici dès leur publication par la scolarité. Vous recevrez une notification."
 >
+  <a
+    mat-stroked-button
+    emptyAction
+    routerLink="/etudiant/notifications/preferences"
+    data-testid="empty-action"
+  >
+    <mat-icon>mail</mat-icon>
+    Être aussi prévenu par e-mail
+  </a>
+
   <ng-template [appAsyncData]="results">
     <div class="filters no-print">
       @if (years().length > 1) {

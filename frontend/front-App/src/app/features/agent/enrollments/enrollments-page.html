@@ -34,6 +34,7 @@
       type="search"
       (input)="onSearch($any($event.target).value)"
       placeholder="Matricule ou formation"
+      #searchInput
       data-testid="queue-search"
     />
   </mat-form-field>
@@ -66,6 +67,19 @@
   emptyTitle="Aucune demande"
   emptyMessage="Aucune demande ne correspond à ce filtre ou à cette recherche."
 >
+  @if (status() || query()) {
+    <button
+      mat-stroked-button
+      type="button"
+      emptyAction
+      (click)="clearFilters(searchInput)"
+      data-testid="clear-filters"
+    >
+      <mat-icon>filter_alt_off</mat-icon>
+      Effacer les filtres
+    </button>
+  }
+
   <ng-template [appAsyncData]="enrollments" let-page>
     <app-responsive-table
       caption="Demandes d'inscription"

@@ -30,9 +30,26 @@
   [resource]="payments"
   loadingLabel="Chargement des paiements…"
   emptyIcon="receipt_long"
-  emptyTitle="Aucun paiement"
-  emptyMessage="Aucun paiement ne correspond à ce filtre."
+  [emptyTitle]="status() === 'EN_ATTENTE' ? 'Aucun paiement à confirmer' : 'Aucun paiement'"
+  [emptyMessage]="
+    status() === 'EN_ATTENTE'
+      ? 'Aucun paiement n\'attend de confirmation : tout est à jour.'
+      : 'Aucun paiement ne correspond à ce filtre.'
+  "
 >
+  @if (status()) {
+    <button
+      mat-stroked-button
+      type="button"
+      emptyAction
+      (click)="onStatus(null)"
+      data-testid="clear-filters"
+    >
+      <mat-icon>filter_alt_off</mat-icon>
+      Afficher tous les paiements
+    </button>
+  }
+
   <ng-template [appAsyncData]="payments" let-page>
     <app-responsive-table
       caption="Paiements"

@@ -9,6 +9,7 @@
       type="search"
       placeholder="Nom, prénom ou e-mail"
       maxlength="100"
+      #searchInput
       (input)="onSearch($any($event.target).value)"
       data-testid="search"
     />
@@ -31,6 +32,19 @@
   emptyTitle="Aucun compte trouvé"
   emptyMessage="Modifiez la recherche ou le filtre de rôle."
 >
+  @if (query() || roleFilter()) {
+    <button
+      mat-stroked-button
+      type="button"
+      emptyAction
+      (click)="clearFilters(searchInput)"
+      data-testid="clear-filters"
+    >
+      <mat-icon>filter_alt_off</mat-icon>
+      Effacer la recherche et le filtre
+    </button>
+  }
+
   <ng-template [appAsyncData]="users" let-page>
     <app-responsive-table
       caption="Comptes utilisateurs"

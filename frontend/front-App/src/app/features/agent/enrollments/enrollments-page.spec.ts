@@ -99,6 +99,28 @@ describe('AgentEnrollmentsPage', () => {
     request.flush(page([]));
   });
 
+  it('filtre sans résultat : « Effacer les filtres » remet toute la file, recherche comprise', async () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const input = root.querySelector<HTMLInputElement>('[data-testid="queue-search"]')!;
+    input.value = 'zzz';
+    fixture.componentInstance['query'].set('zzz');
+    fixture.componentInstance['onStatus']('REJETE');
+    TestBed.tick();
+    http.expectOne((r) => r.url === '/api/enrollments').flush(page([]));
+    await fixture.whenStable();
+    const clear = root.querySelector<HTMLButtonElement>('[data-testid="clear-filters"]');
+    expect(clear?.textContent).toContain('Effacer les filtres');
+    clear!.click();
+    TestBed.tick();
+    const all = http.expectOne((r) => r.url === '/api/enrollments');
+    expect(all.request.params.has('status')).toBe(false);
+    expect(all.request.params.has('q')).toBe(false);
+    expect(input.value).toBe('');
+    all.flush(page([ENROLLMENT]));
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="clear-filters"]')).toBeNull();
+  });
+
   it('montre les compteurs à traiter ; un clic filtre sur ce statut', async () => {
     const root: HTMLElement = fixture.nativeElement;
     const counters = root.querySelectorAll<HTMLButtonElement>('[data-testid="queue-counter"]');

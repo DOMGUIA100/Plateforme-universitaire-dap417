@@ -33,8 +33,13 @@
       loadingLabel="Chargement des formations…"
       emptyIcon="school"
       emptyTitle="Aucune formation ouverte"
-      emptyMessage="Les inscriptions ne sont pas encore ouvertes. Revenez plus tard."
+      emptyMessage="Les inscriptions ne sont pas encore ouvertes. En attendant, préparez vos pièces : elles serviront à votre demande."
     >
+      <a mat-stroked-button emptyAction routerLink="/etudiant/pieces" data-testid="empty-action">
+        <mat-icon>folder_open</mat-icon>
+        Préparer mes pièces
+      </a>
+
       <ng-template [appAsyncData]="formations" let-list>
         <mat-radio-group
           class="formations"

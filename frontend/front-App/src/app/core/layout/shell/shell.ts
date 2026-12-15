@@ -7,6 +7,7 @@ import {
   inject,
   isDevMode,
   viewChild,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -20,6 +21,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 
 import { ROLE_LABELS } from '../../auth/role';
+import { StudentJourney } from '../../../features/student/journey/student-journey';
 import { SessionExpiry } from '../../auth/session-expiry';
 import { SessionService } from '../../auth/session.service';
 import { UnreadCountService } from '../../notifications/unread-count.service';
@@ -38,6 +40,7 @@ export const UNREAD_POLL_MS = 60_000;
   selector: 'app-shell',
   imports: [
     SessionExpiry,
+    StudentJourney,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -86,6 +89,11 @@ export class Shell {
     return `Notifications, ${count} non lue${count > 1 ? 's' : ''}`;
   });
   protected readonly navItems = computed(() => navigationFor(this.session.role()));
+  private readonly url = signal(this.router.url);
+  /** « Mon parcours » sur chaque page de l'étudiant ; le tableau de bord en montre déjà le détail. */
+  protected readonly showJourney = computed(
+    () => this.isStudent() && this.url().startsWith('/etudiant/'),
+  );
 
   private readonly breakpoints = inject(BreakpointObserver);
   /**
@@ -100,6 +108,7 @@ export class Shell {
   constructor() {
     // Sur téléphone, le tiroir se referme après chaque navigation.
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
+      this.url.set(this.router.url);
       // Après un dépôt ou une soumission, les repères du menu suivent sans attendre l'actualisation.
       this.attention.refresh();
       if (this.isHandset()) {

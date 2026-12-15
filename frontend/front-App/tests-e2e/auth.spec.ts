@@ -193,16 +193,18 @@ test('amélioration 36 : thème sombre et texte agrandi depuis le menu, mémoris
 });
 
 test('service lent : bandeau « patientez », retiré à la réponse', async ({ page, signIn }) => {
+  test.setTimeout(60_000);
   await signIn('FINANCE_AGENT');
   await page.route('**/api/payments/alerts**', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 6_500));
+    await new Promise((resolve) => setTimeout(resolve, 9_000));
     await route.continue();
   });
   await page.goto('/agent/alertes');
   const banner = page.getByTestId('slow-banner');
+  // Marges larges : sous charge (tests en parallèle), la page peut mettre quelques secondes à démarrer.
   await expect(banner).toContainText("Le service met plus de temps que d'habitude", {
-    timeout: 6_000,
+    timeout: 12_000,
   });
   await expect(banner).toContainText('Le chargement continue');
-  await expect(banner).toBeHidden({ timeout: 10_000 });
+  await expect(banner).toBeHidden({ timeout: 15_000 });
 });

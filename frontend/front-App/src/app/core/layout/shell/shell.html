@@ -63,7 +63,9 @@
         (click)="$event.stopPropagation(); display.setTheme(choice.value)"
         [attr.data-testid]="'theme-' + choice.value"
       >
-        <mat-icon>{{ display.theme() === choice.value ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+        <mat-icon>{{
+          display.theme() === choice.value ? 'radio_button_checked' : 'radio_button_unchecked'
+        }}</mat-icon>
         <span>{{ choice.label }}</span>
       </button>
     }
@@ -120,7 +122,9 @@
             <span matListItemTitle>
               <span class="nav-label">{{ item.label }}</span>
               @if (badges()[item.path]; as badge) {
-                <span class="attention" [class.urgent]="badge.urgent" data-testid="nav-badge">{{ badge.text }}</span>
+                <span class="attention" [class.urgent]="badge.urgent" data-testid="nav-badge">{{
+                  badge.text
+                }}</span>
               }
               @if (item.soon) {
                 <span class="soon" data-testid="nav-soon">Bientôt</span>
@@ -134,6 +138,9 @@
 
   <mat-sidenav-content>
     <main id="contenu" #main tabindex="-1" class="content">
+      @if (showJourney()) {
+        <app-student-journey />
+      }
       <router-outlet />
     </main>
   </mat-sidenav-content>

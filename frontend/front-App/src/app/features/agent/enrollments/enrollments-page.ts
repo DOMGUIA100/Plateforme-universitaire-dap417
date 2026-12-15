@@ -131,6 +131,15 @@ export class AgentEnrollmentsPage {
     }, 300);
   }
 
+  /** État vide après un filtre : afficher de nouveau toutes les demandes. */
+  protected clearFilters(input: HTMLInputElement): void {
+    clearTimeout(this.searchTimer);
+    input.value = '';
+    this.pageIndex.set(0);
+    this.query.set('');
+    this.status.set(null);
+  }
+
   protected onSort(sort: 'oldest' | 'newest'): void {
     this.pageIndex.set(0);
     this.sort.set(sort);

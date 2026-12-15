@@ -83,6 +83,15 @@ export class AccountsPage {
     }, SEARCH_DEBOUNCE_MS);
   }
 
+  /** État vide après une recherche : tout remettre à zéro en un clic. */
+  protected clearFilters(input: HTMLInputElement): void {
+    clearTimeout(this.searchTimer);
+    input.value = '';
+    this.pageIndex.set(0);
+    this.query.set('');
+    this.roleFilter.set(null);
+  }
+
   protected onRoleFilter(role: Role | null): void {
     this.pageIndex.set(0);
     this.roleFilter.set(role);

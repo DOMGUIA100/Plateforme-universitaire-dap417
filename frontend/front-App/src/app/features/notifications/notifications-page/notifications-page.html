@@ -50,6 +50,11 @@
   [emptyTitle]="emptyTitle()"
   emptyMessage="Vous serez prévenu ici à chaque étape de votre dossier : validation, paiement, résultats."
 >
+  <a mat-stroked-button emptyAction routerLink="/etudiant/dossier" data-testid="empty-action">
+    <mat-icon>timeline</mat-icon>
+    Suivre mon dossier
+  </a>
+
   <ng-template [appAsyncData]="notifications" let-page>
     <ul class="list" aria-label="Liste des notifications">
       @for (item of page.content; track item.id) {

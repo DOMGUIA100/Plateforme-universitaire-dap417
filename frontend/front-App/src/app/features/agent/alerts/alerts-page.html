@@ -29,6 +29,19 @@
       : 'Tout est en ordre : aucun dossier rejeté après paiement n\'attend de remboursement.'
   "
 >
+  @if (!resolved()) {
+    <button
+      mat-stroked-button
+      type="button"
+      emptyAction
+      (click)="onResolved(true)"
+      data-testid="show-resolved"
+    >
+      <mat-icon>history</mat-icon>
+      Voir les alertes déjà traitées
+    </button>
+  }
+
   <ng-template [appAsyncData]="alerts" let-page>
     <ul class="alerts" role="list">
       @for (alert of page.content; track alert.id) {
