@@ -1,94 +1,18 @@
-
 package cm.univ.paiements.dto;
 
-import cm.univ.paiements.entity.Payment;
-import cm.univ.paiements.entity.PaymentChannel;
-import cm.univ.paiements.entity.PaymentStatus;
+import cm.univ.paiements.domain.Payment;
+import cm.univ.paiements.domain.PaymentChannel;
+import cm.univ.paiements.domain.PaymentStatus;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
-public class PaymentResponse {
-
-    private Long id;
-    private String paymentRef;
-    private UUID enrollmentId;
-    private BigDecimal amount;
-    private PaymentChannel channel;
-    private PaymentStatus status;
-    private LocalDateTime createdAt;
-
-    public PaymentResponse() {
-    }
-
-    public static PaymentResponse fromEntity(Payment payment) {
-        PaymentResponse response = new PaymentResponse();
-
-        response.setId(payment.getId());
-        response.setPaymentRef(payment.getPaymentRef());
-        response.setEnrollmentId(payment.getEnrollmentId());
-        response.setAmount(payment.getAmount());
-        response.setChannel(payment.getChannel());
-        response.setStatus(payment.getStatus());
-        response.setCreatedAt(payment.getCreatedAt());
-
-        return response;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getPaymentRef() {
-        return paymentRef;
-    }
-
-    public void setPaymentRef(String paymentRef) {
-        this.paymentRef = paymentRef;
-    }
-
-    public UUID getEnrollmentId() {
-        return enrollmentId;
-    }
-
-    public void setEnrollmentId(UUID enrollmentId) {
-        this.enrollmentId = enrollmentId;
-    }
-
-    public BigDecimal getAmount() {
-        return amount;
-    }
-
-    public void setAmount(BigDecimal amount) {
-        this.amount = amount;
-    }
-
-    public PaymentChannel getChannel() {
-        return channel;
-    }
-
-    public void setChannel(PaymentChannel channel) {
-        this.channel = channel;
-    }
-
-    public PaymentStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(PaymentStatus status) {
-        this.status = status;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+/** Contrat : schéma {@code Payment}. */
+public record PaymentResponse(UUID id, String paymentRef, UUID enrollmentId, UUID studentUserId, long amount,
+                              PaymentChannel channel, PaymentStatus status, UUID confirmedBy,
+                              Instant createdAt, Instant updatedAt) {
+    public static PaymentResponse from(Payment p) {
+        return new PaymentResponse(p.getId(), p.getPaymentRef(), p.getEnrollmentId(), p.getStudentUserId(),
+                p.getAmount(), p.getChannel(), p.getStatus(), p.getConfirmedBy(), p.getCreatedAt(), p.getUpdatedAt());
     }
 }

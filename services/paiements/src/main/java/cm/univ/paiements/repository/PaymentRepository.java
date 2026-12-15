@@ -1,82 +1,44 @@
-
 package cm.univ.paiements.repository;
 
-import cm.univ.paiements.entity.Payment;
-
+import cm.univ.paiements.domain.Payment;
+import cm.univ.paiements.domain.PaymentStatus;
 import jakarta.persistence.LockModeType;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.repository.query.Param;
 
-import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface PaymentRepository extends JpaRepository<Payment, Long> {
+public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+    Optional<Payment> findByStudentUserIdAndIdempotencyKey(UUID studentUserId, String idempotencyKey);
 
-    Optional<Payment> findByPaymentRef(String paymentRef);
+    Page<Payment> findByStudentUserId(UUID studentUserId, Pageable pageable);
 
-    Optional<Payment> findByStudentUserIdAndIdempotencyKey(
-            UUID studentUserId,
-            String idempotencyKey
-    );
+    Page<Payment> findByStatus(PaymentStatus status, Pageable pageable);
 
-    Optional<Payment> findByEnrollmentId(UUID enrollmentId);
+    /** Paiements d'une inscription, le plus récent d'abord. */
+    List<Payment> findByEnrollmentIdOrderByCreatedAtDesc(UUID enrollmentId);
 
-    Page<Payment> findByStudentUserIdOrderByCreatedAtDesc(
-            UUID studentUserId,
-            Pageable pageable
-    );
+    boolean existsByEnrollmentIdAndStatus(UUID enrollmentId, PaymentStatus status);
+
+    /** Verrou pendant le traitement d'un rappel : deux rappels du même paiement passent l'un après l'autre. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query("select p from Payment p where p.paymentRef = :ref")
+    Optional<Payment> findByPaymentRefForUpdate(@Param("ref") String paymentRef);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p WHERE p.paymentRef = :paymentRef")
-    Optional<Payment> findByPaymentRefForUpdate(
-            @Param("paymentRef") String paymentRef
-    );
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query("select p from Payment p where p.id = :id")
+    Optional<Payment> findByIdForUpdate(@Param("id") UUID id);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p WHERE p.id = :id")
-    Optional<Payment> findByIdForUpdate(
-            @Param("id") Long id
-    );
-
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p WHERE p.enrollmentId = :enrollmentId")
-    Optional<Payment> findByEnrollmentIdForUpdate(
-            @Param("enrollmentId") UUID enrollmentId
-    );
-
-    @Modifying
-    @Query(value = """
-        INSERT INTO schema_payments.payments (
-            payment_ref,
-            enrollment_id,
-            student_user_id,
-            idempotency_key,
-            amount,
-            channel
-        )
-        VALUES (
-            :paymentRef,
-            :enrollmentId,
-            :studentUserId,
-            :idempotencyKey,
-            :amount,
-            :channel
-        )
-        ON CONFLICT DO NOTHING
-        """, nativeQuery = true)
-    int insertIfIdempotencyKeyNotExists(
-            @Param("paymentRef") String paymentRef,
-            @Param("enrollmentId") UUID enrollmentId,
-            @Param("studentUserId") UUID studentUserId,
-            @Param("idempotencyKey") String idempotencyKey,
-            @Param("amount") BigDecimal amount,
-            @Param("channel") String channel
-    );
+    @Query(value = "select nextval('schema_payments.payment_ref_seq')", nativeQuery = true)
+    long nextReferenceNumber();
 }

@@ -1,254 +1,95 @@
-
 package cm.univ.paiements.controller;
 
+import cm.univ.paiements.common.ApiException;
 import cm.univ.paiements.common.AppPrincipal;
-import cm.univ.paiements.dto.CreatePaymentRequest;
-import cm.univ.paiements.dto.FlagRejectedEnrollmentRequest;
-import cm.univ.paiements.dto.PaymentCreationResult;
-import cm.univ.paiements.dto.PaymentInfoResponse;
+import cm.univ.paiements.domain.PaymentStatus;
+import cm.univ.paiements.dto.FinancialAlertResponse;
+import cm.univ.paiements.dto.OfflineConfirmationRequest;
+import cm.univ.paiements.dto.PaymentCreateRequest;
 import cm.univ.paiements.dto.PaymentResponse;
-import cm.univ.paiements.entity.Payment;
-import cm.univ.paiements.exception.InternalServiceUnauthorizedException;
-import cm.univ.paiements.service.PaymentCallbackService;
+import cm.univ.paiements.service.CallbackService;
 import cm.univ.paiements.service.PaymentService;
-
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.UUID;
 
+/** Routes {@code /api/payments} du contrat (BF8, BF9). */
 @RestController
 @RequestMapping("/api/payments")
-@Validated
 public class PaymentController {
+    private final PaymentService service;
+    private final CallbackService callbacks;
 
-    private final PaymentService paymentService;
-    private final PaymentCallbackService paymentCallbackService;
-    private final String internalServiceToken;
-
-    public PaymentController(
-            PaymentService paymentService,
-            PaymentCallbackService paymentCallbackService,
-            @Value("${security.internal-token}") String internalServiceToken) {
-
-        this.paymentService = paymentService;
-        this.paymentCallbackService = paymentCallbackService;
-        this.internalServiceToken = internalServiceToken;
+    public PaymentController(PaymentService service, CallbackService callbacks) {
+        this.service = service;
+        this.callbacks = callbacks;
     }
 
-    /**
-     * Cree un paiement pour l'utilisateur authentifie.
-     */
+    /** 201 à la création, 200 pour un rejeu de la même {@code Idempotency-Key} (scénario 3). */
     @PostMapping
-    public ResponseEntity<PaymentResponse> createPayment(
-            @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @Valid @RequestBody CreatePaymentRequest request,
+    public ResponseEntity<PaymentResponse> create(
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody PaymentCreateRequest request,
             @AuthenticationPrincipal AppPrincipal principal) {
-
-        requireRole(principal, "STUDENT");
-
-        // L'identite de l'etudiant vient du JWT, jamais du corps HTTP.
-        request.setStudentUserId(principal.userId());
-
-        PaymentCreationResult result = paymentService.createPayment(
-                request,
-                idempotencyKey
-        );
-
-        PaymentResponse response =
-                PaymentResponse.fromEntity(result.payment());
-
-        HttpStatus status = result.created()
-                ? HttpStatus.CREATED
-                : HttpStatus.OK;
-
-        return ResponseEntity.status(status).body(response);
+        PaymentService.Created created;
+        try {
+            created = service.create(request, idempotencyKey, principal);
+        } catch (DataIntegrityViolationException collision) {
+            // Deux envois simultanés : la même clé a déjà gagné (rejeu), sinon un autre paiement est en cours.
+            PaymentResponse winner = service.replay(idempotencyKey, principal).orElseThrow(() -> ApiException.conflict(
+                    "PAYMENT_IN_PROGRESS", "Un paiement est déjà en cours pour cette inscription : attendez sa confirmation."));
+            return ResponseEntity.ok(winner);
+        }
+        return ResponseEntity.status(created.replay() ? HttpStatus.OK : HttpStatus.CREATED).body(created.payment());
     }
 
-    /**
-     * Retourne les paiements de l'utilisateur connecte avec pagination.
-     */
+    @GetMapping
+    public Page<PaymentResponse> list(@RequestParam(required = false) PaymentStatus status,
+                                      @RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "20") int size,
+                                      @AuthenticationPrincipal AppPrincipal principal) {
+        return service.list(status, page, size, principal);
+    }
+
     @GetMapping("/my")
-    public ResponseEntity<Page<PaymentResponse>> getMyPayments(
-            @AuthenticationPrincipal AppPrincipal principal,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-
-        requireRole(principal, "STUDENT");
-
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                Sort.by(Sort.Direction.DESC, "createdAt")
-        );
-
-        Page<PaymentResponse> responses = paymentService
-                .findMyPayments(principal.userId(), pageable)
-                .map(PaymentResponse::fromEntity);
-
-        return ResponseEntity.ok(responses);
+    public Page<PaymentResponse> mine(@RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "20") int size,
+                                      @AuthenticationPrincipal AppPrincipal principal) {
+        return service.mine(page, size, principal);
     }
 
-    /**
-     * Consultation interne d'un paiement par inscription.
-     */
-    @GetMapping("/internal/by-enrollment/{enrollmentId}")
-    public ResponseEntity<PaymentInfoResponse> getPaymentByEnrollment(
-            @PathVariable UUID enrollmentId,
-            @RequestHeader("X-Internal-Service-Token") String token,
-            @RequestHeader(
-                    value = "X-Correlation-Id",
-                    required = false
-            ) String correlationId) {
-
-        validateInternalToken(token);
-
-        return paymentService.findByEnrollmentId(enrollmentId)
-                .map(payment -> ResponseEntity.ok(
-                        new PaymentInfoResponse(
-                                payment.getPaymentRef(),
-                                payment.getStatus().name()
-                        )
-                ))
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    @GetMapping("/alerts")
+    public Page<FinancialAlertResponse> alerts(@RequestParam(defaultValue = "false") boolean resolved,
+                                               @RequestParam(defaultValue = "0") int page,
+                                               @RequestParam(defaultValue = "20") int size,
+                                               @AuthenticationPrincipal AppPrincipal principal) {
+        return service.alerts(resolved, page, size, principal);
     }
 
-    /**
-     * Signale un paiement confirme associe a une inscription rejetee.
-     */
-    @PostMapping("/internal/flag-rejected-enrollment")
-    public ResponseEntity<Void> flagRejectedEnrollment(
-            @RequestHeader("X-Internal-Service-Token") String token,
-            @RequestHeader(
-                    value = "X-Correlation-Id",
-                    required = false
-            ) String correlationId,
-            @Valid @RequestBody FlagRejectedEnrollmentRequest request) {
-
-        validateInternalToken(token);
-
-        paymentService.flagRejectedEnrollment(request.enrollmentId());
-
-        return ResponseEntity.noContent().build();
+    @GetMapping("/{id}")
+    public PaymentResponse get(@PathVariable UUID id, @AuthenticationPrincipal AppPrincipal principal) {
+        return service.get(id, principal);
     }
 
-    /**
-     * Confirme un paiement hors ligne.
-     * Reserve aux agents financiers et administrateurs.
-     */
-    @PatchMapping("/{id}/confirm-offline")
-    public ResponseEntity<PaymentResponse> confirmOfflinePayment(
-            @PathVariable Long id,
-            @AuthenticationPrincipal AppPrincipal principal) {
-
-        requireStaff(principal);
-
-        Payment payment = paymentService.confirmOfflinePaymentById(
-                id,
-                principal.userId()
-        );
-
-        return ResponseEntity.ok(PaymentResponse.fromEntity(payment));
+    @PatchMapping("/{id}/offline-confirmation")
+    public PaymentResponse confirmOffline(@PathVariable UUID id,
+                                          @Valid @RequestBody(required = false) OfflineConfirmationRequest request,
+                                          @AuthenticationPrincipal AppPrincipal principal) {
+        return service.confirmOffline(id, request, principal);
     }
 
-    /**
-     * Consultation d'un paiement par sa reference.
-     * Un etudiant ne peut consulter que ses propres paiements.
-     */
-    @GetMapping("/{paymentRef}")
-    public ResponseEntity<PaymentResponse> getPaymentByReference(
-            @PathVariable String paymentRef,
-            @AuthenticationPrincipal AppPrincipal principal) {
-
-        Payment payment = paymentService.findByPaymentRef(paymentRef)
-                .orElse(null);
-
-        if (payment == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        if (principal == null
-                || (!principal.isStaff()
-                && !payment.getStudentUserId().equals(principal.userId()))) {
-            throw new AccessDeniedException(
-                    "Vous ne pouvez pas consulter ce paiement."
-            );
-        }
-
-        return ResponseEntity.ok(PaymentResponse.fromEntity(payment));
-    }
-
-    /**
-     * Recoit et traite un callback signe de l'operateur.
-     */
+    /** Rappel de l'opérateur : corps lu brut, car la signature porte sur les octets reçus. */
     @PostMapping("/callback")
-    public ResponseEntity<Void> receiveCallback(
-            @RequestBody String rawPayload,
-            @RequestHeader(
-                    value = "X-Callback-Signature",
-                    required = false
-            ) String signature) {
-
-        paymentCallbackService.processCallback(rawPayload, signature);
-
+    public ResponseEntity<Void> callback(@RequestHeader(name = "X-Timestamp", required = false) String timestamp,
+                                         @RequestHeader(name = "X-Signature", required = false) String signature,
+                                         @RequestBody(required = false) String rawBody) {
+        callbacks.handle(timestamp, signature, rawBody);
         return ResponseEntity.noContent().build();
-    }
-
-    private void requireRole(AppPrincipal principal, String role) {
-        if (principal == null || !principal.hasRole(role)) {
-            throw new AccessDeniedException(
-                    "Vous ne disposez pas des droits necessaires."
-            );
-        }
-    }
-
-    private void requireStaff(AppPrincipal principal) {
-        if (principal == null || !principal.isStaff()) {
-            throw new AccessDeniedException(
-                    "Cette operation est reservee au personnel financier."
-            );
-        }
-    }
-
-    /**
-     * Verifie le secret partage entre les microservices.
-     */
-    private void validateInternalToken(String receivedToken) {
-
-        if (internalServiceToken == null
-                || internalServiceToken.isBlank()
-                || receivedToken == null
-                || receivedToken.isBlank()) {
-
-            throw new InternalServiceUnauthorizedException(
-                    "Jeton interne invalide."
-            );
-        }
-
-        boolean valid = MessageDigest.isEqual(
-                internalServiceToken.getBytes(StandardCharsets.UTF_8),
-                receivedToken.getBytes(StandardCharsets.UTF_8)
-        );
-
-        if (!valid) {
-            throw new InternalServiceUnauthorizedException(
-                    "Jeton interne invalide."
-            );
-        }
     }
 }
