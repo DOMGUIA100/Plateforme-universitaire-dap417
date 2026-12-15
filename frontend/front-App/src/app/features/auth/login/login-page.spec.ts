@@ -7,7 +7,12 @@ import { authResponse } from '../../../core/auth/auth-testing';
 import { SessionService } from '../../../core/auth/session.service';
 import { LoginPage } from './login-page';
 
-const problem = (status: number, title: string, detail: string, errors: { field: string; message: string }[] = []) => ({
+const problem = (
+  status: number,
+  title: string,
+  detail: string,
+  errors: { field: string; message: string }[] = [],
+) => ({
   type: 'about:blank',
   title,
   status,
@@ -69,7 +74,10 @@ describe('LoginPage', () => {
 
     const request = http.expectOne('/api/auth/login');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ email: 'amina.manga@univ.test', password: 'Motdepasse2026!' });
+    expect(request.request.body).toEqual({
+      email: 'amina.manga@univ.test',
+      password: 'Motdepasse2026!',
+    });
     request.flush(authResponse({ email: 'amina.manga@univ.test', name: 'Amina MANGA' }));
     await fixture.whenStable();
 
@@ -117,7 +125,9 @@ describe('LoginPage', () => {
     expect(alert?.getAttribute('role')).toBe('alert');
     expect(alert?.textContent).toContain('Adresse e-mail ou mot de passe incorrect.');
     expect(root.querySelector<HTMLInputElement>('[data-testid="login-password"]')!.value).toBe('');
-    expect(root.querySelector<HTMLInputElement>('[data-testid="login-email"]')!.value).toBe('amina.manga@univ.test');
+    expect(root.querySelector<HTMLInputElement>('[data-testid="login-email"]')!.value).toBe(
+      'amina.manga@univ.test',
+    );
     expect(TestBed.inject(SessionService).isActive()).toBe(false);
   });
 
@@ -127,9 +137,12 @@ describe('LoginPage', () => {
     await submit();
     http
       .expectOne('/api/auth/login')
-      .flush(problem(422, 'VALIDATION_ERROR', 'Certains champs sont invalides.', [
-        { field: 'email', message: "L'adresse e-mail est inconnue du serveur." },
-      ]), { status: 422, statusText: 'Unprocessable' });
+      .flush(
+        problem(422, 'VALIDATION_ERROR', 'Certains champs sont invalides.', [
+          { field: 'email', message: "L'adresse e-mail est inconnue du serveur." },
+        ]),
+        { status: 422, statusText: 'Unprocessable' },
+      );
     await fixture.whenStable();
     expect(root.textContent).toContain("L'adresse e-mail est inconnue du serveur.");
     expect(root.querySelector('[data-testid="login-error"]')).toBeNull();
@@ -141,13 +154,22 @@ describe('LoginPage', () => {
     await submit();
     http
       .expectOne('/api/auth/login')
-      .flush(problem(503, 'SERVICE_UNAVAILABLE', 'Le service Authentification est momentanément indisponible.'), {
-        status: 503,
-        statusText: 'Unavailable',
-      });
+      .flush(
+        problem(
+          503,
+          'SERVICE_UNAVAILABLE',
+          'Le service Authentification est momentanément indisponible.',
+        ),
+        {
+          status: 503,
+          statusText: 'Unavailable',
+        },
+      );
     await fixture.whenStable();
     const alert = root.querySelector('[data-testid="login-error"]')!;
-    expect(alert.textContent).toContain('Le service Authentification est momentanément indisponible.');
+    expect(alert.textContent).toContain(
+      'Le service Authentification est momentanément indisponible.',
+    );
     expect(alert.textContent).toContain('req-test');
   });
 

@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { demoSession } from '../../../core/auth/demo-session';
 import { SessionService } from '../../../core/auth/session.service';
+import { ApiMutations } from '../../../core/api/api-mutations';
 import { StudentJourney } from './student-journey';
 
 const page = <T>(content: T[]) => ({
@@ -110,5 +111,16 @@ describe('StudentJourney', () => {
     await TestBed.inject(Router).navigateByUrl('/etudiant/pieces');
     TestBed.tick();
     flush({ profile: 'ok' });
+  });
+
+  it('se relit après une modification réussie (dépôt de pièce), sans changer de page', async () => {
+    const root = await render({ documents: [] });
+    expect(text(root)).toContain('Déposer mes 4 pièces');
+    TestBed.inject(ApiMutations).changed();
+    TestBed.tick();
+    flush({ documents: DOCS });
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    expect(text(root)).toContain("Étape 3 sur 5 : Faire ma demande d'inscription");
   });
 });

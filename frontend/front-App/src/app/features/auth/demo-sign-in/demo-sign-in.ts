@@ -3,7 +3,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
-import { AuthApi, AuthResponse, jwtAlgorithm, sessionFromAuthResponse } from '../../../core/auth/auth-api';
+import {
+  AuthApi,
+  AuthResponse,
+  jwtAlgorithm,
+  sessionFromAuthResponse,
+} from '../../../core/auth/auth-api';
 import { demoSession, demoUserLabel } from '../../../core/auth/demo-session';
 import { signDevToken } from '../../../core/auth/dev-jwt';
 import { safeReturnUrl } from '../../../core/auth/return-url';
@@ -34,7 +39,9 @@ export function isRealDemoLogin(response: AuthResponse, role: Role): boolean {
   template: `
     <section class="demo" aria-labelledby="demo-title">
       <h2 id="demo-title">Connexion de démonstration</h2>
-      <p>Développement uniquement : ouvrir une session par rôle avec les comptes de démonstration.</p>
+      <p>
+        Développement uniquement : ouvrir une session par rôle avec les comptes de démonstration.
+      </p>
       <div class="roles">
         @for (role of roles; track role) {
           <button

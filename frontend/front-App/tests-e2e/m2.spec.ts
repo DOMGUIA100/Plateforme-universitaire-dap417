@@ -356,21 +356,19 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
       if (route.request().method() !== 'GET' || uploads < 2) {
         return route.fallback();
       }
-      const response = await route.fetch();
-      const original = (await response.json()) as {
-        docType: string;
-        complianceStatus: string;
-        rejectionReason?: string | null;
-      }[];
+      // Réponse construite ici, sans passer par le serveur : une requête annulée par une nouvelle
+      // lecture (« Response has been disposed ») ne fait plus échouer le test.
       const pending = ['CNI', 'BACCALAUREAT', 'RELEVE_NOTES', 'PHOTO'].map((docType, index) => ({
-        ...original[0],
+        originalFilename: 'piece.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 120_000,
         id: `00000000-0000-4000-8000-00000000000${index}`,
         docType,
         complianceStatus: 'EN_ATTENTE',
         rejectionReason: null,
         uploadedAt: '2026-12-10T10:00:00Z',
       }));
-      await route.fulfill({ response, json: pending });
+      await route.fulfill({ json: pending });
     });
 
     await page.goto('/etudiant/dossier');
@@ -393,7 +391,12 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
       await page.getByTestId('confirm-upload').click();
       expect((await sent).ok()).toBe(true);
     }
-    await expect(page.getByText('Nouveau fichier envoyé : Diplôme du baccalauréat')).toBeVisible();
+    // État durable plutôt que le message éphémère (qui peut avoir disparu sur une machine chargée).
+    await expect(
+      page.locator('[data-testid="fix-item"][data-doctype="BACCALAUREAT"]'),
+    ).toContainText('Nouveau fichier reçu');
+    // La barre de parcours suit le dépôt sans attendre un changement de page.
+    await expect(page.getByTestId('student-journey')).not.toContainText('refusée');
     await expect(page.getByTestId('fix-reason')).toHaveCount(0);
     await expect(page.getByTestId('resubmit')).toBeEnabled();
     const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/resubmit'));

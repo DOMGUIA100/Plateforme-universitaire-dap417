@@ -47,7 +47,9 @@ describe('ProfilePage', () => {
 
   it('affiche le profil existant et son matricule, sans formulaire ouvert', async () => {
     await open((r) => r.flush(STUDENT));
-    expect(root.querySelector('[data-testid="matricule"]')?.textContent).toContain('ETU-2026-AB12C345');
+    expect(root.querySelector('[data-testid="matricule"]')?.textContent).toContain(
+      'ETU-2026-AB12C345',
+    );
     expect(root.textContent).toContain('Non renseigné');
     expect(root.querySelector('form')).toBeNull();
   });
@@ -79,7 +81,9 @@ describe('ProfilePage', () => {
     fixture.componentInstance.saveContact();
     await fixture.whenStable();
     http.expectNone('/api/students/me');
-    expect(root.querySelector('[data-testid="contact-form"] mat-error')?.textContent).toContain('Numéro invalide');
+    expect(root.querySelector('[data-testid="contact-form"] mat-error')?.textContent).toContain(
+      'Numéro invalide',
+    );
   });
 
   it('sans profil (404), propose le formulaire pré-rempli avec le nom du compte', async () => {
@@ -90,7 +94,7 @@ describe('ProfilePage', () => {
     expect(lastName.value).toBe('MANGA');
   });
 
-  it("envoie le profil sans les champs vides, puis affiche le matricule attribué", async () => {
+  it('envoie le profil sans les champs vides, puis affiche le matricule attribué', async () => {
     await open((r) => r.flush({ title: 'NOT_FOUND', status: 404 }, notFound));
     const phone = root.querySelector<HTMLInputElement>('input[formcontrolname="phone"]')!;
     phone.value = ' +237 6 90 00 00 00 ';
@@ -99,13 +103,19 @@ describe('ProfilePage', () => {
 
     const post = http.expectOne('/api/students/profile');
     expect(post.request.method).toBe('POST');
-    expect(post.request.body).toEqual({ firstName: 'Amina', lastName: 'MANGA', phone: '+237 6 90 00 00 00' });
+    expect(post.request.body).toEqual({
+      firstName: 'Amina',
+      lastName: 'MANGA',
+      phone: '+237 6 90 00 00 00',
+    });
     post.flush(STUDENT, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="matricule"]')?.textContent).toContain('ETU-2026-AB12C345');
+    expect(root.querySelector('[data-testid="matricule"]')?.textContent).toContain(
+      'ETU-2026-AB12C345',
+    );
   });
 
-  it("refuse une date de naissance future sans rien envoyer", async () => {
+  it('refuse une date de naissance future sans rien envoyer', async () => {
     await open((r) => r.flush({ title: 'NOT_FOUND', status: 404 }, notFound));
     const birthDate = root.querySelector<HTMLInputElement>('input[formcontrolname="birthDate"]')!;
     birthDate.value = '2999-01-01';
@@ -119,10 +129,17 @@ describe('ProfilePage', () => {
   it('place sous le bon champ une erreur 422 du service', async () => {
     await open((r) => r.flush({ title: 'NOT_FOUND', status: 404 }, notFound));
     fixture.componentInstance.submit();
-    http.expectOne('/api/students/profile').flush(
-      { title: 'VALIDATION_ERROR', status: 422, detail: 'Données invalides', errors: [{ field: 'lastName', message: 'Nom refusé.' }] },
-      { status: 422, statusText: 'Unprocessable Entity' },
-    );
+    http
+      .expectOne('/api/students/profile')
+      .flush(
+        {
+          title: 'VALIDATION_ERROR',
+          status: 422,
+          detail: 'Données invalides',
+          errors: [{ field: 'lastName', message: 'Nom refusé.' }],
+        },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
     await fixture.whenStable();
     expect(root.textContent).toContain('Nom refusé.');
   });

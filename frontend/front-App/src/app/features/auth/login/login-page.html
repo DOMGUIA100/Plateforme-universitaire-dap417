@@ -59,10 +59,14 @@
             matSuffix
             type="button"
             (click)="togglePassword()"
-            [attr.aria-label]="passwordVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            [attr.aria-label]="
+              passwordVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+            "
             [attr.aria-pressed]="passwordVisible()"
           >
-            <mat-icon aria-hidden="true">{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <mat-icon aria-hidden="true">{{
+              passwordVisible() ? 'visibility_off' : 'visibility'
+            }}</mat-icon>
           </button>
           @if (form.controls.password.invalid) {
             <mat-error>{{ message('password') }}</mat-error>

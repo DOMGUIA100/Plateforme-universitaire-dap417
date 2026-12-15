@@ -68,17 +68,15 @@ describe('Mot de passe', () => {
     fill(root, 'reset-password', 'Nouveau2026!');
     fill(root, 'reset-confirm', 'Nouveau2026!');
     fixture.componentInstance.submit();
-    http
-      .expectOne('/api/auth/password/reset')
-      .flush(
-        {
-          title: 'INVALID_RESET_TOKEN',
-          status: 422,
-          detail: "Ce lien n'est plus valable.",
-          errors: [],
-        },
-        { status: 422, statusText: 'Unprocessable Entity' },
-      );
+    http.expectOne('/api/auth/password/reset').flush(
+      {
+        title: 'INVALID_RESET_TOKEN',
+        status: 422,
+        detail: "Ce lien n'est plus valable.",
+        errors: [],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="reset-error"] a')?.getAttribute('href')).toBe(
       '/mot-de-passe-oublie',

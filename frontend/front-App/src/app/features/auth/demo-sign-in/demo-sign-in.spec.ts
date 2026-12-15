@@ -61,11 +61,17 @@ describe('DemoSignIn', () => {
   it('pile réelle : se connecte au compte de démonstration et garde le vrai jeton', async () => {
     click('ADMIN');
     const request = http.expectOne('/api/auth/login');
-    expect(request.request.body).toEqual({ email: 'admin@univ.test', password: DEMO_ACCOUNTS_PASSWORD });
-    const real = authResponse({ email: 'admin@univ.test', name: 'Administrateur PLATEFORME', role: 'ADMIN' }, {
-      role: 'ADMIN',
-      userId: '8f7e6d5c-4b3a-4291-a08f-7e6d5c4b3a29',
+    expect(request.request.body).toEqual({
+      email: 'admin@univ.test',
+      password: DEMO_ACCOUNTS_PASSWORD,
     });
+    const real = authResponse(
+      { email: 'admin@univ.test', name: 'Administrateur PLATEFORME', role: 'ADMIN' },
+      {
+        role: 'ADMIN',
+        userId: '8f7e6d5c-4b3a-4291-a08f-7e6d5c4b3a29',
+      },
+    );
     request.flush(real);
 
     await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -85,7 +91,9 @@ describe('DemoSignIn', () => {
 
   it('service Authentification injoignable : session de développement quand même', async () => {
     click('STUDENT');
-    http.expectOne('/api/auth/login').flush(null, { status: 503, statusText: 'Service Unavailable' });
+    http
+      .expectOne('/api/auth/login')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
 
     await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(session.session()?.role).toBe('STUDENT');

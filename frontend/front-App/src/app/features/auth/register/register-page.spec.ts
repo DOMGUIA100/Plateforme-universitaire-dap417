@@ -102,7 +102,9 @@ describe('RegisterPage', () => {
     );
     await fixture.whenStable();
     expect(root.textContent).toContain('Un compte existe déjà avec cette adresse e-mail.');
-    expect(root.querySelector('[data-testid="email-taken"] a')?.getAttribute('href')).toBe('/connexion');
+    expect(root.querySelector('[data-testid="email-taken"] a')?.getAttribute('href')).toBe(
+      '/connexion',
+    );
     expect(TestBed.inject(SessionService).isActive()).toBe(false);
   });
 

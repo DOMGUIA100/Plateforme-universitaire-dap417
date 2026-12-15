@@ -78,6 +78,7 @@ import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
                   required
                   data-testid="forgot-email"
                 />
+                <mat-hint>Celle utilisée pour créer votre compte.</mat-hint>
                 @if (form.controls.email.invalid) {
                   <mat-error>{{ message() }}</mat-error>
                 }

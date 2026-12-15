@@ -115,6 +115,7 @@
       <mat-form-field appearance="outline">
         <mat-label>Année universitaire</mat-label>
         <input matInput formControlName="academicYear" placeholder="2026-2027" />
+        <mat-hint>Deux années qui se suivent : 2026-2027</mat-hint>
         <mat-error>{{ message('academicYear') }}</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
@@ -128,16 +129,19 @@
       <mat-form-field appearance="outline">
         <mat-label>Code de l'UE</mat-label>
         <input matInput formControlName="ueCode" maxlength="20" placeholder="INF411" />
+        <mat-hint>Code officiel de l'UE, ex. : INF411</mat-hint>
         <mat-error>{{ message('ueCode') }}</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline" class="wide">
         <mat-label>Intitulé de l'UE</mat-label>
         <input matInput formControlName="ueTitle" maxlength="200" />
+        <mat-hint>Ex. : Architecture orientée services</mat-hint>
         <mat-error>{{ message('ueTitle') }}</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Crédits</mat-label>
         <input matInput type="number" formControlName="credits" min="1" max="30" />
+        <mat-hint>Nombre entier de 1 à 30</mat-hint>
         <mat-error>{{ message('credits') }}</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
@@ -149,6 +153,7 @@
           placeholder="14,5"
           data-testid="grade-input"
         />
+        <mat-hint>De 0 à 20, virgule permise : 14,5</mat-hint>
         <mat-error>{{ message('grade') }}</mat-error>
       </mat-form-field>
       @if (saveError(); as failure) {

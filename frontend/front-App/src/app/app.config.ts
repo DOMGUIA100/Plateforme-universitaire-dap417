@@ -1,4 +1,5 @@
 import { registerLocaleData } from '@angular/common';
+import { apiMutationsInterceptor } from './core/api/api-mutations';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import localeFr from '@angular/common/locales/fr';
 import {
@@ -23,7 +24,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withFetch(), withInterceptors([slowRequestsInterceptor, authInterceptor])),
+    provideHttpClient(
+      withFetch(),
+      withInterceptors([slowRequestsInterceptor, apiMutationsInterceptor, authInterceptor]),
+    ),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
     // Dates et nombres à la française ; montants en FCFA (contrat : entiers XAF).
     { provide: LOCALE_ID, useValue: 'fr-FR' },

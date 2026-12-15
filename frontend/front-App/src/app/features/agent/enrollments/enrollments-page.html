@@ -27,13 +27,13 @@
 
 <div class="filters" role="search" aria-label="Filtrer les demandes">
   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
-    <mat-label>Rechercher</mat-label>
+    <mat-label>Matricule ou formation</mat-label>
     <mat-icon matPrefix aria-hidden="true">search</mat-icon>
     <input
       matInput
       type="search"
       (input)="onSearch($any($event.target).value)"
-      placeholder="Matricule ou formation"
+      placeholder="Ex. : ETU-2026 ou M1-INFO"
       #searchInput
       data-testid="queue-search"
     />

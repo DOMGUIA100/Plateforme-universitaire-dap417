@@ -47,6 +47,7 @@
         <mat-form-field appearance="outline">
           <mat-label>Date de naissance</mat-label>
           <input matInput type="date" formControlName="birthDate" autocomplete="bday" />
+          <mat-hint>Comme sur votre pièce d'identité</mat-hint>
           @if (form.controls.birthDate.invalid) {
             <mat-error>{{ message('birthDate') }}</mat-error>
           }
@@ -69,6 +70,7 @@
           autocomplete="street-address"
           maxlength="500"
         ></textarea>
+        <mat-hint>Quartier et ville, ex. : Akwa, Douala</mat-hint>
         @if (form.controls.address.invalid) {
           <mat-error>{{ message('address') }}</mat-error>
         }
@@ -151,6 +153,7 @@
                 maxlength="500"
                 data-testid="contact-address"
               ></textarea>
+              <mat-hint>Quartier et ville, ex. : Akwa, Douala</mat-hint>
               @if (contactForm.controls.address.invalid) {
                 <mat-error>{{ contactMessage('address') }}</mat-error>
               }

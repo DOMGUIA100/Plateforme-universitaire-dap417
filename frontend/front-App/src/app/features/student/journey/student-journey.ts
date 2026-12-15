@@ -1,9 +1,10 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { ApiMutations } from '../../../core/api/api-mutations';
 import type { Page } from '../../../core/api/api-models';
 import { SessionService } from '../../../core/auth/session.service';
 import type { StudentDocument } from '../../../shared/domain/documents';
@@ -173,6 +174,14 @@ export class StudentJourney {
       .events.pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => this.reload());
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+    // … et après chaque modification réussie sur la page même (dépôt d'une pièce, renvoi du dossier).
+    const mutations = inject(ApiMutations);
+    const initial = mutations.version();
+    effect(() => {
+      if (mutations.version() !== initial) {
+        untracked(() => this.reload());
+      }
+    });
   }
 
   reload(): void {

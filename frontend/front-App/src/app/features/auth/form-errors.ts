@@ -48,10 +48,14 @@ export function errorMessage(control: AbstractControl | null, label: string): st
   }
   if (errors['server']) return errors['server'] as string;
   if (errors['required']) return `${label} est obligatoire.`;
-  if (errors['email'] || errors['pattern']) return "L'adresse e-mail n'est pas valide (exemple : nom@univ.cm).";
-  if (errors['minlength']) return `${label} doit contenir au moins ${errors['minlength'].requiredLength} caractères.`;
-  if (errors['maxlength']) return `${label} est trop long (${errors['maxlength'].requiredLength} caractères au plus).`;
-  if (errors['maxBytes']) return `${label} est trop long (72 octets au plus ; les lettres accentuées en comptent 2).`;
+  if (errors['email'] || errors['pattern'])
+    return "L'adresse e-mail n'est pas valide (exemple : nom@univ.cm).";
+  if (errors['minlength'])
+    return `${label} doit contenir au moins ${errors['minlength'].requiredLength} caractères.`;
+  if (errors['maxlength'])
+    return `${label} est trop long (${errors['maxlength'].requiredLength} caractères au plus).`;
+  if (errors['maxBytes'])
+    return `${label} est trop long (72 octets au plus ; les lettres accentuées en comptent 2).`;
   if (errors['mismatch']) return 'Les deux mots de passe ne sont pas identiques.';
   return `${label} n'est pas valide.`;
 }
@@ -61,5 +65,7 @@ export function errorMessage(control: AbstractControl | null, label: string): st
  * Différé d'un tour : une erreur venant du serveur n'est visible (classe ng-invalid) qu'après le rendu.
  */
 export function focusFirstInvalid(root: HTMLElement): void {
-  setTimeout(() => root.querySelector<HTMLElement>('input.ng-invalid, [aria-invalid="true"]')?.focus());
+  setTimeout(() =>
+    root.querySelector<HTMLElement>('input.ng-invalid, [aria-invalid="true"]')?.focus(),
+  );
 }

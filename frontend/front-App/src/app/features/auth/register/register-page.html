@@ -67,6 +67,9 @@
             required
             data-testid="register-email"
           />
+          <mat-hint
+            >Elle servira à vous connecter et à recevoir les décisions sur votre dossier.</mat-hint
+          >
           @if (form.controls.email.invalid) {
             <mat-error>{{ message('email') }}</mat-error>
           }
