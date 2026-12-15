@@ -96,7 +96,9 @@ export class NotificationsPage {
       this.notifications.reload();
       this.unread.refresh();
       this.snackBar.open(
-        count === 1 ? '1 notification marquée comme lue.' : `${count} notifications marquées comme lues.`,
+        count === 1
+          ? '1 notification marquée comme lue.'
+          : `${count} notifications marquées comme lues.`,
         'OK',
         { duration: 4000 },
       );

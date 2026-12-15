@@ -25,7 +25,8 @@ async function audit(page: Page, testInfo: TestInfo): Promise<void> {
     contentType: 'application/json',
   });
   const summary = results.violations.map(
-    (v) => `${v.id} (${v.impact}) : ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+    (v) =>
+      `${v.id} (${v.impact}) : ${v.help} — ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
   );
   expect(summary, 'violations WCAG relevées par axe-core').toEqual([]);
 }
@@ -33,27 +34,78 @@ async function audit(page: Page, testInfo: TestInfo): Promise<void> {
 const SCREENS: { name: string; role: Role | null; path: string; ready: string }[] = [
   { name: 'connexion', role: null, path: '/connexion', ready: 'Se connecter' },
   { name: 'création de compte', role: null, path: '/inscription', ready: 'Créer mon compte' },
-  { name: 'mot de passe oublié', role: null, path: '/mot-de-passe-oublie', ready: 'Recevoir le lien' },
-  { name: 'nouveau mot de passe', role: null, path: '/mot-de-passe/nouveau?token=abc', ready: 'Enregistrer mon nouveau mot de passe' },
-  { name: 'changer mon mot de passe', role: 'STUDENT', path: '/compte/mot-de-passe', ready: 'Mot de passe actuel' },
+  {
+    name: 'mot de passe oublié',
+    role: null,
+    path: '/mot-de-passe-oublie',
+    ready: 'Recevoir le lien',
+  },
+  {
+    name: 'nouveau mot de passe',
+    role: null,
+    path: '/mot-de-passe/nouveau?token=abc',
+    ready: 'Enregistrer mon nouveau mot de passe',
+  },
+  {
+    name: 'changer mon mot de passe',
+    role: 'STUDENT',
+    path: '/compte/mot-de-passe',
+    ready: 'Mot de passe actuel',
+  },
   { name: 'tableau de bord', role: 'STUDENT', path: '/etudiant', ready: 'Master 1 Informatique' },
-  { name: 'notifications', role: 'STUDENT', path: '/etudiant/notifications', ready: 'Inscription validée' },
+  {
+    name: 'notifications',
+    role: 'STUDENT',
+    path: '/etudiant/notifications',
+    ready: 'Inscription validée',
+  },
+  {
+    name: 'préférences e-mail',
+    role: 'STUDENT',
+    path: '/etudiant/notifications/preferences',
+    ready: 'Toujours par e-mail',
+  },
   { name: 'mon profil', role: 'STUDENT', path: '/etudiant/profil', ready: 'ETU-2026-AB12C345' },
   { name: 'mes pièces', role: 'STUDENT', path: '/etudiant/pieces', ready: 'Photo illisible' },
   { name: 'aide', role: 'STUDENT', path: '/etudiant/aide', ready: 'Questions fréquentes' },
   { name: 'attestation', role: 'STUDENT', path: '/etudiant/attestation', ready: 'Attestation' },
-  { name: "demande d'inscription", role: 'STUDENT', path: '/etudiant/inscription', ready: 'Suivre mon dossier' },
-  { name: 'mon dossier', role: 'STUDENT', path: '/etudiant/dossier', ready: "Prise en charge par l'agent" },
-  { name: "file des demandes", role: 'INSCRIPTION_AGENT', path: '/agent/inscriptions', ready: 'ETU-2026-AB12C345' },
+  {
+    name: "demande d'inscription",
+    role: 'STUDENT',
+    path: '/etudiant/inscription',
+    ready: 'Suivre mon dossier',
+  },
+  {
+    name: 'mon dossier',
+    role: 'STUDENT',
+    path: '/etudiant/dossier',
+    ready: "Prise en charge par l'agent",
+  },
+  {
+    name: 'file des demandes',
+    role: 'INSCRIPTION_AGENT',
+    path: '/agent/inscriptions',
+    ready: 'ETU-2026-AB12C345',
+  },
   {
     name: "examen d'une demande",
     role: 'INSCRIPTION_AGENT',
     path: '/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f',
     ready: 'Amina MANGA',
   },
-  { name: 'comptes et rôles', role: 'ADMIN', path: '/admin/comptes', ready: 'amina.manga@univ.test' },
+  {
+    name: 'comptes et rôles',
+    role: 'ADMIN',
+    path: '/admin/comptes',
+    ready: 'amina.manga@univ.test',
+  },
   { name: 'santé des services', role: 'ADMIN', path: '/admin/sante', ready: 'Paiements' },
-  { name: 'catalogue des composants', role: 'ADMIN', path: '/composants', ready: 'Pièces justificatives' },
+  {
+    name: 'catalogue des composants',
+    role: 'ADMIN',
+    path: '/composants',
+    ready: 'Pièces justificatives',
+  },
   { name: 'accès refusé', role: 'STUDENT', path: '/acces-refuse', ready: 'Accès refusé' },
 ];
 
@@ -77,7 +129,10 @@ test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
     await audit(page, testInfo);
   });
 
-  test('dossier incomplet : pièces à corriger et motif du refus', async ({ page, signIn }, testInfo) => {
+  test('dossier incomplet : pièces à corriger et motif du refus', async ({
+    page,
+    signIn,
+  }, testInfo) => {
     await signIn('STUDENT');
     await page.route('**/api/enrollments/my**', async (route) => {
       const response = await route.fetch();
@@ -101,7 +156,15 @@ test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
 
 // Amélioration 36 : mêmes exigences de contraste en thème sombre (système réglé en sombre).
 test.describe('Accessibilité en thème sombre', () => {
-  const DARK = ['connexion', 'création de compte', 'tableau de bord', 'notifications', 'mes pièces', 'mon dossier', "examen d'une demande"];
+  const DARK = [
+    'connexion',
+    'création de compte',
+    'tableau de bord',
+    'notifications',
+    'mes pièces',
+    'mon dossier',
+    "examen d'une demande",
+  ];
   for (const screen of SCREENS.filter((s) => DARK.includes(s.name))) {
     test(`écran ${screen.name} (sombre)`, async ({ page, signIn }, testInfo) => {
       await page.emulateMedia({ colorScheme: 'dark' });

@@ -46,6 +46,7 @@ class NotificationControllerContractTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean NotificationService service;
+    @MockitoBean cm.univ.dap417.notification.service.EmailPreferenceService preferences;
     @MockitoBean JwtDecoder jwtDecoder;
 
     private RequestPostProcessor bearer(String role) {
@@ -113,6 +114,30 @@ class NotificationControllerContractTest {
         mvc.perform(get("/api/notifications/my/unread-count").with(bearer("STUDENT")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(3));
+    }
+
+    @Test
+    void emailPreferencesAreReadAndSavedAndRequireAToken() throws Exception {
+        var response = new cm.univ.dap417.notification.dto.EmailPreferencesResponse(java.util.List.of(
+                new cm.univ.dap417.notification.dto.EmailPreferencesResponse.Item("ENROLLMENT_REJECTED", true, true),
+                new cm.univ.dap417.notification.dto.EmailPreferencesResponse.Item("DOCUMENT_REVIEWED", true, false)),
+                java.time.Instant.parse("2026-12-15T08:00:00Z"));
+        mvc.perform(get("/api/notifications/my/preferences")).andExpect(status().isUnauthorized());
+
+        when(preferences.mine(any())).thenReturn(response);
+        mvc.perform(get("/api/notifications/my/preferences").with(bearer("STUDENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].mandatory").value(true))
+                .andExpect(jsonPath("$.items[1].eventType").value("DOCUMENT_REVIEWED"));
+
+        when(preferences.update(any(), any())).thenReturn(response);
+        mvc.perform(put("/api/notifications/my/preferences").with(bearer("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"emailEvents\":[\"DOCUMENT_REVIEWED\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updatedAt").value("2026-12-15T08:00:00Z"));
+        mvc.perform(put("/api/notifications/my/preferences").with(bearer("STUDENT"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     @Test

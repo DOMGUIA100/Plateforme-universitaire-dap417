@@ -1588,6 +1588,74 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /api/notifications/my/preferences:
+    get:
+      tags: [Notifications]
+      operationId: getMyEmailPreferences
+      summary: Mes préférences d'e-mail (amélioration 23) — utilisateur connecté
+      description: |
+        Un élément par événement de l'étudiant. `mandatory` : e-mail essentiel, toujours envoyé (dossier incomplet,
+        décision, relance, paiement refusé). Les autres sont au choix ; sans réglage enregistré (`updatedAt` = `null`),
+        on applique le réglage par défaut du service. Toutes les notifications restent visibles dans l'application.
+      responses:
+        '200':
+          description: Réglage actuel.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailPreferences' }
+              example:
+                updatedAt: '2026-12-15T08:00:00Z'
+                items:
+                  - { eventType: ENROLLMENT_INCOMPLETE, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_VALIDATED, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_REJECTED, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_REMINDER, email: true, mandatory: true }
+                  - { eventType: PAYMENT_FAILED, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_SUBMITTED, email: false, mandatory: false }
+                  - { eventType: ENROLLMENT_IN_REVIEW, email: false, mandatory: false }
+                  - { eventType: ENROLLMENT_MESSAGE, email: true, mandatory: false }
+                  - { eventType: DOCUMENT_REVIEWED, email: false, mandatory: false }
+                  - { eventType: PAYMENT_CONFIRMED, email: true, mandatory: false }
+                  - { eventType: RESULTS_PUBLISHED, email: true, mandatory: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    put:
+      tags: [Notifications]
+      operationId: updateMyEmailPreferences
+      summary: Enregistrer mes préférences d'e-mail (amélioration 23) — utilisateur connecté
+      description: |
+        `emailEvents` : événements facultatifs pour lesquels un e-mail est voulu ; les autres facultatifs passent en
+        « application seulement ». Les e-mails essentiels sont ignorés s'ils sont envoyés. Type inconnu : 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailPreferencesUpdate' }
+            example: { emailEvents: [ENROLLMENT_MESSAGE, DOCUMENT_REVIEWED, RESULTS_PUBLISHED] }
+      responses:
+        '200':
+          description: Réglage enregistré.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailPreferences' }
+              example:
+                updatedAt: '2026-12-15T08:00:00Z'
+                items:
+                  - { eventType: ENROLLMENT_INCOMPLETE, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_VALIDATED, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_REJECTED, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_REMINDER, email: true, mandatory: true }
+                  - { eventType: PAYMENT_FAILED, email: true, mandatory: true }
+                  - { eventType: ENROLLMENT_SUBMITTED, email: false, mandatory: false }
+                  - { eventType: ENROLLMENT_IN_REVIEW, email: false, mandatory: false }
+                  - { eventType: ENROLLMENT_MESSAGE, email: true, mandatory: false }
+                  - { eventType: DOCUMENT_REVIEWED, email: false, mandatory: false }
+                  - { eventType: PAYMENT_CONFIRMED, email: true, mandatory: false }
+                  - { eventType: RESULTS_PUBLISHED, email: true, mandatory: false }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /api/notifications/{id}/read:
     patch:
       tags: [Notifications]
@@ -2092,6 +2160,31 @@ components:
           type: [string, 'null']
           format: date
           description: Dernier jour pour s'inscrire, inclus (amélioration 22) ; `null` sans date limite. Les formations closes ne sont plus listées.
+    EmailPreferences:
+      type: object
+      required: [items, updatedAt]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [eventType, email, mandatory]
+            properties:
+              eventType: { $ref: '#/components/schemas/NotificationEventType' }
+              email: { type: boolean, description: Un e-mail est envoyé pour cet événement. }
+              mandatory: { type: boolean, description: 'E-mail essentiel, non réglable.' }
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Dernier enregistrement ; `null` tant que l'utilisateur garde le réglage par défaut.
+    EmailPreferencesUpdate:
+      type: object
+      required: [emailEvents]
+      properties:
+        emailEvents:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/NotificationEventType' }
     EnrollmentStatus:
       type: string
       description: |

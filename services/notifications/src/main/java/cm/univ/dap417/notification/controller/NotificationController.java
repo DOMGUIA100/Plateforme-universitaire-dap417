@@ -14,8 +14,26 @@ import java.util.UUID;
 @RestController
 public class NotificationController {
     private final NotificationService service;
+    private final cm.univ.dap417.notification.service.EmailPreferenceService preferences;
 
-    public NotificationController(NotificationService service) { this.service = service; }
+    public NotificationController(NotificationService service,
+                                  cm.univ.dap417.notification.service.EmailPreferenceService preferences) {
+        this.service = service;
+        this.preferences = preferences;
+    }
+
+    /** Amélioration 23 : e-mails essentiels (non réglables) et e-mails au choix de l'utilisateur. */
+    @GetMapping("/api/notifications/my/preferences")
+    public cm.univ.dap417.notification.dto.EmailPreferencesResponse preferences(@AuthenticationPrincipal AppPrincipal principal) {
+        return preferences.mine(principal);
+    }
+
+    @PutMapping("/api/notifications/my/preferences")
+    public cm.univ.dap417.notification.dto.EmailPreferencesResponse updatePreferences(
+            @jakarta.validation.Valid @RequestBody cm.univ.dap417.notification.dto.EmailPreferencesRequest request,
+            @AuthenticationPrincipal AppPrincipal principal) {
+        return preferences.update(request, principal);
+    }
 
     @GetMapping("/api/notifications/my")
     public Page<NotificationResponse> mine(@RequestParam(defaultValue = "false") boolean unreadOnly,

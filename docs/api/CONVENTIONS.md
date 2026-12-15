@@ -177,6 +177,7 @@ Les routes ci-dessous n'existent pas dans le cahier. Elles sont ajoutées au con
 - `GET /api/payments/{id}` : suivre un paiement `EN_ATTENTE` jusqu'au callback ;
 - `GET /api/payments/alerts` : alertes financières (BF9) ;
 - `GET /api/notifications/my/unread-count` : badge du menu ;
+- `GET` et `PUT /api/notifications/my/preferences` : page « Mes préférences » (amélioration 23). Les e-mails essentiels (dossier incomplet, décision, relances, paiement refusé) sont toujours envoyés ; l'étudiant choisit pour les autres ;
 - `GET /api/admin/services/health` : écran « Santé des services » (BF13).
 
 Le document de conception final (M4) reprendra ces changements.

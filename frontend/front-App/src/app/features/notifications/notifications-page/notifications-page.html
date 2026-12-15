@@ -16,21 +16,31 @@
 </header>
 
 <div class="toolbar">
-<mat-button-toggle-group
-  class="filter"
-  aria-label="Filtrer les notifications"
-  [value]="filter()"
-  (change)="setFilter($event.value)"
->
-  <mat-button-toggle value="all" data-testid="filter-all">Toutes</mat-button-toggle>
-  <mat-button-toggle value="unread" data-testid="filter-unread">Non lues</mat-button-toggle>
-</mat-button-toggle-group>
-@if (unreadCount() > 0) {
-  <button mat-stroked-button type="button" data-testid="mark-all-read" [disabled]="markingAll()" (click)="markAllRead()">
-    <mat-icon aria-hidden="true">done_all</mat-icon>
-    Tout marquer comme lu
-  </button>
-}
+  <mat-button-toggle-group
+    class="filter"
+    aria-label="Filtrer les notifications"
+    [value]="filter()"
+    (change)="setFilter($event.value)"
+  >
+    <mat-button-toggle value="all" data-testid="filter-all">Toutes</mat-button-toggle>
+    <mat-button-toggle value="unread" data-testid="filter-unread">Non lues</mat-button-toggle>
+  </mat-button-toggle-group>
+  @if (unreadCount() > 0) {
+    <button
+      mat-stroked-button
+      type="button"
+      data-testid="mark-all-read"
+      [disabled]="markingAll()"
+      (click)="markAllRead()"
+    >
+      <mat-icon aria-hidden="true">done_all</mat-icon>
+      Tout marquer comme lu
+    </button>
+  }
+  <a mat-button routerLink="/etudiant/notifications/preferences" data-testid="preferences-link">
+    <mat-icon aria-hidden="true">tune</mat-icon>
+    Préférences e-mail
+  </a>
 </div>
 
 <app-async-state

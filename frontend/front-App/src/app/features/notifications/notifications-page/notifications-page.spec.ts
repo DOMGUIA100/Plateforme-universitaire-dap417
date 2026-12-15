@@ -73,7 +73,9 @@ describe('NotificationsPage', () => {
     patch.flush({ count: 1 });
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();
-    http.expectOne((r) => r.url === '/api/notifications/my').flush(page([{ ...UNREAD, read: true }]));
+    http
+      .expectOne((r) => r.url === '/api/notifications/my')
+      .flush(page([{ ...UNREAD, read: true }]));
     http.expectOne('/api/notifications/my/unread-count').flush({ count: 0 });
     await fixture.whenStable();
 

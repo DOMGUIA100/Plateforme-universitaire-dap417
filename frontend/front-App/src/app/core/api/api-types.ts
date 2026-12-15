@@ -861,6 +861,33 @@ export interface paths {
         patch: operations["markAllMyNotificationsRead"];
         trace?: never;
     };
+    "/api/notifications/my/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mes préférences d'e-mail (amélioration 23) — utilisateur connecté
+         * @description Un élément par événement de l'étudiant. `mandatory` : e-mail essentiel, toujours envoyé (dossier incomplet,
+         *     décision, relance, paiement refusé). Les autres sont au choix ; sans réglage enregistré (`updatedAt` = `null`),
+         *     on applique le réglage par défaut du service. Toutes les notifications restent visibles dans l'application.
+         */
+        get: operations["getMyEmailPreferences"];
+        /**
+         * Enregistrer mes préférences d'e-mail (amélioration 23) — utilisateur connecté
+         * @description `emailEvents` : événements facultatifs pour lesquels un e-mail est voulu ; les autres facultatifs passent en
+         *     « application seulement ». Les e-mails essentiels sont ignorés s'ils sont envoyés. Type inconnu : 422.
+         */
+        put: operations["updateMyEmailPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -1108,6 +1135,23 @@ export interface components {
              * @description Dernier jour pour s'inscrire, inclus (amélioration 22) ; `null` sans date limite. Les formations closes ne sont plus listées.
              */
             closesOn?: string | null;
+        };
+        EmailPreferences: {
+            items: {
+                eventType: components["schemas"]["NotificationEventType"];
+                /** @description Un e-mail est envoyé pour cet événement. */
+                email: boolean;
+                /** @description E-mail essentiel, non réglable. */
+                mandatory: boolean;
+            }[];
+            /**
+             * Format: date-time
+             * @description Dernier enregistrement ; `null` tant que l'utilisateur garde le réglage par défaut.
+             */
+            updatedAt: string | null;
+        };
+        EmailPreferencesUpdate: {
+            emailEvents: components["schemas"]["NotificationEventType"][];
         };
         /**
          * @description `SOUMIS` → `EN_COURS_VERIFICATION` → `VALIDE` | `REJETE` (finals).
@@ -3996,6 +4040,188 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getMyEmailPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Réglage actuel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "updatedAt": "2026-12-15T08:00:00Z",
+                     *       "items": [
+                     *         {
+                     *           "eventType": "ENROLLMENT_INCOMPLETE",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_VALIDATED",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_REJECTED",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_REMINDER",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "PAYMENT_FAILED",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_SUBMITTED",
+                     *           "email": false,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_IN_REVIEW",
+                     *           "email": false,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_MESSAGE",
+                     *           "email": true,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "DOCUMENT_REVIEWED",
+                     *           "email": false,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "PAYMENT_CONFIRMED",
+                     *           "email": true,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "RESULTS_PUBLISHED",
+                     *           "email": true,
+                     *           "mandatory": false
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EmailPreferences"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateMyEmailPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "emailEvents": [
+                 *         "ENROLLMENT_MESSAGE",
+                 *         "DOCUMENT_REVIEWED",
+                 *         "RESULTS_PUBLISHED"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["EmailPreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Réglage enregistré. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "updatedAt": "2026-12-15T08:00:00Z",
+                     *       "items": [
+                     *         {
+                     *           "eventType": "ENROLLMENT_INCOMPLETE",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_VALIDATED",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_REJECTED",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_REMINDER",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "PAYMENT_FAILED",
+                     *           "email": true,
+                     *           "mandatory": true
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_SUBMITTED",
+                     *           "email": false,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_IN_REVIEW",
+                     *           "email": false,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "ENROLLMENT_MESSAGE",
+                     *           "email": true,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "DOCUMENT_REVIEWED",
+                     *           "email": false,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "PAYMENT_CONFIRMED",
+                     *           "email": true,
+                     *           "mandatory": false
+                     *         },
+                     *         {
+                     *           "eventType": "RESULTS_PUBLISHED",
+                     *           "email": true,
+                     *           "mandatory": false
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EmailPreferences"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

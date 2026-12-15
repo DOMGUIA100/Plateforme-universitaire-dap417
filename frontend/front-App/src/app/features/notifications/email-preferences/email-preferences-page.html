@@ -1,0 +1,64 @@
+<a mat-button routerLink="/etudiant/notifications" class="back">
+  <mat-icon>arrow_back</mat-icon>
+  Mes notifications
+</a>
+
+<header class="page-header">
+  <h1>Mes préférences</h1>
+  <p class="subtitle">
+    Choisissez les notifications que vous recevez aussi par e-mail. Toutes restent visibles dans
+    votre espace.
+  </p>
+</header>
+
+<app-async-state [resource]="preferences" loadingLabel="Chargement de vos préférences…">
+  <ng-template [appAsyncData]="preferences">
+    <section class="card" aria-labelledby="titre-essentiels" data-testid="mandatory-emails">
+      <h2 id="titre-essentiels">Toujours par e-mail</h2>
+      <p class="muted">
+        Ces messages vous demandent d'agir ou vous annoncent une décision : ils vous sont toujours
+        envoyés.
+      </p>
+      <ul class="events">
+        @for (item of mandatory(); track item.eventType) {
+          <li data-testid="mandatory-email">
+            <mat-icon aria-hidden="true">mark_email_read</mat-icon>
+            {{ label(item.eventType) }}
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="titre-choix" data-testid="optional-emails">
+      <h2 id="titre-choix">À vous de choisir</h2>
+      <ul class="events">
+        @for (item of optional(); track item.eventType) {
+          <li>
+            <mat-slide-toggle
+              [checked]="item.email"
+              (change)="toggle(item.eventType, $event.checked)"
+              [attr.data-testid]="'email-' + item.eventType"
+            >
+              {{ label(item.eventType) }}
+            </mat-slide-toggle>
+          </li>
+        }
+      </ul>
+      @if (error(); as message) {
+        <p class="error" role="alert" data-testid="preferences-error">{{ message }}</p>
+      }
+      <div class="actions">
+        <button
+          mat-flat-button
+          type="button"
+          data-testid="preferences-save"
+          [disabled]="!hasUnsavedChanges() || saving()"
+          (click)="save()"
+        >
+          <mat-icon aria-hidden="true">save</mat-icon>
+          Enregistrer
+        </button>
+      </div>
+    </section>
+  </ng-template>
+</app-async-state>

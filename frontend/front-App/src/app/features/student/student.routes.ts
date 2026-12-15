@@ -61,6 +61,15 @@ export const STUDENT_ROUTES: Routes = [
     loadComponent: () => import('./help/help-page').then((m) => m.HelpPage),
   },
   {
+    path: 'notifications/preferences',
+    title: 'Mes préférences',
+    loadComponent: () =>
+      import('../notifications/email-preferences/email-preferences-page').then(
+        (m) => m.EmailPreferencesPage,
+      ),
+    canDeactivate: [unsavedChangesGuard],
+  },
+  {
     path: 'notifications',
     title: 'Notifications',
     loadComponent: () =>

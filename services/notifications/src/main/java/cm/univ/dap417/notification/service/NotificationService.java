@@ -45,7 +45,7 @@ public class NotificationService {
         Instant now = Instant.now();
         Notification notification = new Notification(request.recipientUserId(), email, request.sourceService().strip(),
                 event, request.title().strip(), request.message().strip(), channel, MDC.get("correlationId"), now);
-        boolean withEmail = emailPolicy.sendsEmail(channel, event, email);
+        boolean withEmail = emailPolicy.sendsEmail(channel, event, email, request.recipientUserId());
         if (withEmail) {
             notification.queueEmail(now);
         } else if (channel == Channel.EMAIL) {

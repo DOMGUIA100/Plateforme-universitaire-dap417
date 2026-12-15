@@ -58,6 +58,7 @@ class NotificationDeliveryTest {
     @BeforeEach
     void clean() {
         notifications.deleteAll();
+        jdbc.update("delete from schema_notifications.email_preferences");
         reset(mail);
     }
 
@@ -146,6 +147,38 @@ class NotificationDeliveryTest {
         assertThat(sent.getValue().getText())
                 .contains("Ouvrir la file des demandes : http://localhost:4200/agent/inscriptions")
                 .doesNotContain("/etudiant/notifications");
+    }
+
+    @Autowired EmailPreferenceService preferences;
+
+    @Test
+    void preferencesKeepEssentialEmailsAndLetTheStudentChooseTheOthers() {
+        var defaults = preferences.mine(student);
+        assertThat(defaults.updatedAt()).isNull();
+        assertThat(defaults.items()).filteredOn(i -> i.eventType().equals("ENROLLMENT_REJECTED"))
+                .singleElement().satisfies(i -> assertThat(i.mandatory() && i.email()).isTrue());
+        assertThat(defaults.items()).filteredOn(i -> i.eventType().equals("ENROLLMENT_MESSAGE"))
+                .singleElement().satisfies(i -> assertThat(!i.mandatory() && i.email()).isTrue());
+        assertThat(defaults.items()).filteredOn(i -> i.eventType().equals("DOCUMENT_REVIEWED"))
+                .singleElement().satisfies(i -> assertThat(i.email()).isFalse());
+
+        // Plus d'e-mail pour les messages de l'agent, un e-mail pour chaque pièce vérifiée ; « REJECTED » est ignoré.
+        var saved = preferences.update(new cm.univ.dap417.notification.dto.EmailPreferencesRequest(
+                java.util.List.of("DOCUMENT_REVIEWED", "ENROLLMENT_REJECTED")), student);
+        assertThat(saved.updatedAt()).isNotNull();
+        assertThat(preferences.mine(student).items()).filteredOn(i -> i.email())
+                .extracting(i -> i.eventType()).containsExactlyInAnyOrder("ENROLLMENT_INCOMPLETE", "ENROLLMENT_VALIDATED",
+                        "ENROLLMENT_REJECTED", "ENROLLMENT_REMINDER", "PAYMENT_FAILED", "DOCUMENT_REVIEWED");
+
+        UUID message = service.accept(request("ENROLLMENT_MESSAGE", "amina@univ.test", "IN_APP"));
+        UUID document = service.accept(request("DOCUMENT_REVIEWED", "amina@univ.test", "IN_APP"));
+        UUID rejected = service.accept(request("ENROLLMENT_REJECTED", "amina@univ.test", "IN_APP"));
+        assertThat(notifications.findById(message).orElseThrow().getDeliveryStatus()).isNotEqualTo(DeliveryStatus.A_ENVOYER);
+        assertThat(notifications.findById(document).orElseThrow().getDeliveryStatus()).isEqualTo(DeliveryStatus.A_ENVOYER);
+        assertThat(notifications.findById(rejected).orElseThrow().getDeliveryStatus()).isEqualTo(DeliveryStatus.A_ENVOYER);
+
+        assertThatThrownBy(() -> preferences.update(new cm.univ.dap417.notification.dto.EmailPreferencesRequest(
+                java.util.List.of("INCONNU")), student)).isInstanceOf(ApiException.class).hasMessageContaining("inconnu");
     }
 
     @Test
