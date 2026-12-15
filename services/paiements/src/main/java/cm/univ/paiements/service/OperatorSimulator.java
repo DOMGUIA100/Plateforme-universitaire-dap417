@@ -29,6 +29,7 @@ import java.util.UUID;
  */
 @Component
 public class OperatorSimulator {
+    static final long SUCCESS = 50000;
     static final long REFUSED = 50001;
     static final long SLOW = 50002;
     static final long DOWN = 50003;

@@ -47,7 +47,12 @@ payment:
     callback-url: ${PAYMENT_OPERATOR_CALLBACK_URL:http://localhost:8084/api/payments/callback}
     delay: ${PAYMENT_OPERATOR_DELAY:PT2S}
     slow-delay: ${PAYMENT_OPERATOR_SLOW_DELAY:PT8S}
+    # Accepte les montants de test ci-dessus même s'ils diffèrent des frais de la formation (désactivé en production).
+    test-amounts: ${PAYMENT_TEST_AMOUNTS:true}
 partners:
+  # Inscriptions : demande vérifiée avant paiement (propriétaire, statut, frais), puis prévenue de la confirmation.
+  enrollments:
+    url: ${ENROLLMENT_SERVICE_URL:http://localhost:8083}
   notifications:
     url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
     internal-path: ${NOTIFICATION_INTERNAL_PATH:/api/notifications/internal}

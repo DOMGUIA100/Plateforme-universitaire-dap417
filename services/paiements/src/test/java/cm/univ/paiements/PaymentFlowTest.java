@@ -1,10 +1,14 @@
 package cm.univ.paiements;
 
+import cm.univ.paiements.common.ApiException;
 import cm.univ.paiements.domain.PaymentCallback;
+import cm.univ.paiements.dto.EnrollmentPaymentContext;
 import cm.univ.paiements.repository.FinancialAlertRepository;
 import cm.univ.paiements.repository.PaymentCallbackRepository;
 import cm.univ.paiements.repository.PaymentRepository;
 import cm.univ.paiements.service.CallbackSignature;
+import cm.univ.paiements.service.EnrollmentClient;
+import cm.univ.paiements.service.PaymentConfirmed;
 import cm.univ.paiements.service.NotificationClient;
 import cm.univ.paiements.service.PaymentNotification;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -70,12 +75,19 @@ class PaymentFlowTest {
     @Autowired CallbackSignature signature;
     @MockitoBean JwtDecoder jwtDecoder;
     @MockitoBean NotificationClient notifications;
+    @MockitoBean EnrollmentClient enrollments;
 
     @BeforeEach
     void clean() {
         alerts.deleteAll();
         callbacks.deleteAll();
         payments.deleteAll();
+        // Par défaut : demande de l'étudiant, soumise, frais de 250 000 FCFA.
+        when(enrollments.paymentContext(any())).thenAnswer(call -> context(call.getArgument(0), student, "SOUMIS"));
+    }
+
+    private static EnrollmentPaymentContext context(UUID enrollment, UUID owner, String status) {
+        return new EnrollmentPaymentContext(enrollment, owner, status, 250000, "Informatique — Licence 3", "2026-2027");
     }
 
     private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, UUID user, String role) {
@@ -123,6 +135,35 @@ class PaymentFlowTest {
     }
 
     @Test
+    void theEnrollmentIsCheckedWithInscriptionsBeforeAnyPayment() throws Exception {
+        UUID enrollment = UUID.randomUUID();
+        pay(enrollment, 249999, "MOBILE_MONEY", "key-amount-0001").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.title").value("AMOUNT_MISMATCH"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("250 000 FCFA")));
+
+        when(enrollments.paymentContext(enrollment)).thenReturn(context(enrollment, otherStudent, "SOUMIS"));
+        pay(enrollment, 250000, "MOBILE_MONEY", "key-owner-00001").andExpect(status().isForbidden());
+
+        when(enrollments.paymentContext(enrollment)).thenReturn(context(enrollment, student, "REJETE"));
+        pay(enrollment, 250000, "MOBILE_MONEY", "key-closed-0001").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("ENROLLMENT_CLOSED"));
+
+        when(enrollments.paymentContext(enrollment)).thenThrow(new ApiException(HttpStatus.NOT_FOUND,
+                "ENROLLMENT_NOT_FOUND", "Cette demande d'inscription est introuvable."));
+        pay(enrollment, 250000, "MOBILE_MONEY", "key-unknown-001").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("ENROLLMENT_NOT_FOUND"));
+
+        UUID unreachable = UUID.randomUUID();
+        when(enrollments.paymentContext(unreachable)).thenThrow(ApiException.unavailable("Inscriptions injoignable."));
+        pay(unreachable, 250000, "MOBILE_MONEY", "key-unavail-001").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("DEPENDENCY_UNAVAILABLE"));
+        assertThat(payments.count()).isZero();
+
+        // Le montant exact des frais est accepté.
+        pay(UUID.randomUUID(), 250000, "MOBILE_MONEY", "key-exact-00001").andExpect(status().isCreated());
+    }
+
+    @Test
     void operatorOutageReturns503AndRecordsNothing() throws Exception {
         pay(UUID.randomUUID(), 50003, "CARD", "key-down-0001").andExpect(status().isServiceUnavailable())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -161,6 +202,10 @@ class PaymentFlowTest {
                         PaymentCallback.Outcome.DEJA_FINAL);
         ArgumentCaptor<PaymentNotification> sent = ArgumentCaptor.forClass(PaymentNotification.class);
         verify(notifications, times(1)).afterCommit(sent.capture());
+        ArgumentCaptor<PaymentConfirmed> confirmed = ArgumentCaptor.forClass(PaymentConfirmed.class);
+        verify(enrollments, times(1)).confirmed(confirmed.capture());
+        assertThat(confirmed.getValue().enrollmentId()).isEqualTo(enrollment);
+        assertThat(confirmed.getValue().paymentRef()).isEqualTo(ref);
         assertThat(sent.getValue().eventType()).isEqualTo("PAYMENT_CONFIRMED");
         assertThat(sent.getValue().email()).isEqualTo("student@univ.test");
         assertThat(sent.getValue().message()).contains("50 004 FCFA").contains(ref);

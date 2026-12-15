@@ -5,6 +5,7 @@ import cm.univ.paiements.common.AppPrincipal;
 import cm.univ.paiements.domain.FinancialAlert;
 import cm.univ.paiements.domain.Payment;
 import cm.univ.paiements.domain.PaymentStatus;
+import cm.univ.paiements.dto.EnrollmentPaymentContext;
 import cm.univ.paiements.dto.FinancialAlertResponse;
 import cm.univ.paiements.dto.OfflineConfirmationRequest;
 import cm.univ.paiements.dto.PaymentCreateRequest;
@@ -13,6 +14,7 @@ import cm.univ.paiements.dto.PaymentStatusSummary;
 import cm.univ.paiements.repository.FinancialAlertRepository;
 import cm.univ.paiements.repository.PaymentRepository;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -47,13 +49,18 @@ public class PaymentService {
     private final FinancialAlertRepository alerts;
     private final OperatorSimulator operator;
     private final ApplicationEventPublisher events;
+    private final EnrollmentClient enrollments;
+    private final boolean testAmounts;
 
     public PaymentService(PaymentRepository payments, FinancialAlertRepository alerts, OperatorSimulator operator,
-                          ApplicationEventPublisher events) {
+                          ApplicationEventPublisher events, EnrollmentClient enrollments,
+                          @Value("${payment.operator.test-amounts:true}") boolean testAmounts) {
         this.payments = payments;
         this.alerts = alerts;
         this.operator = operator;
         this.events = events;
+        this.enrollments = enrollments;
+        this.testAmounts = testAmounts;
     }
 
     /** Paiement créé ({@code replay} faux, 201) ou rejeu de la même clé ({@code replay} vrai, 200). */
@@ -75,6 +82,7 @@ public class PaymentService {
             throw ApiException.conflict("PAYMENT_IN_PROGRESS",
                     "Un paiement est déjà en cours pour cette inscription : attendez sa confirmation.");
         }
+        checkEnrollment(request, principal);
         if (request.channel().isOnline() && operator.isDown(request.amount())) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_PROVIDER_UNAVAILABLE",
                     "Le service de paiement est momentanément indisponible. Aucun montant n'a été débité, réessayez plus tard.");
@@ -86,6 +94,28 @@ public class PaymentService {
             events.publishEvent(new PaymentSubmitted(payment.getPaymentRef(), payment.getAmount()));
         }
         return new Created(PaymentResponse.from(payment), false);
+    }
+
+    /**
+     * La demande appartient à l'étudiant, est encore ouverte, et le montant est celui des frais de sa formation.
+     * Les montants de test de l'opérateur simulé (50000 à 50004) restent permis hors production.
+     */
+    private void checkEnrollment(PaymentCreateRequest request, AppPrincipal principal) {
+        EnrollmentPaymentContext context = enrollments.paymentContext(request.enrollmentId());
+        if (!principal.userId().equals(context.studentUserId())) {
+            throw ApiException.forbidden("Cette demande d'inscription n'est pas la vôtre : vous ne pouvez payer que vos propres frais.");
+        }
+        if (context.isClosed()) {
+            throw ApiException.conflict("ENROLLMENT_CLOSED", "VALIDE".equals(context.status())
+                    ? "Cette inscription est déjà validée : aucun paiement supplémentaire n'est attendu."
+                    : "Cette demande a été rejetée : aucun paiement n'est attendu. Consultez le motif dans votre dossier.");
+        }
+        boolean testAmount = testAmounts && request.amount() >= OperatorSimulator.SUCCESS
+                && request.amount() <= OperatorSimulator.DUPLICATE;
+        if (request.amount() != context.tuitionFee() && !testAmount) {
+            throw ApiException.unprocessable("AMOUNT_MISMATCH", "Le montant doit être exactement celui des frais de "
+                    + context.formationTitle() + " : " + formatAmount(context.tuitionFee()) + ".");
+        }
     }
 
     /** Après une collision d'insertion (deux envois simultanés de la même clé) : le paiement gagnant. */
@@ -175,6 +205,9 @@ public class PaymentService {
                         + ") a été refusé par l'opérateur. Aucun montant n'a été débité : vous pouvez réessayer depuis la page Paiements.",
                         MDC.get("correlationId"));
         events.publishEvent(notification);
+        if (payment.getStatus() == PaymentStatus.CONFIRME) {
+            events.publishEvent(new PaymentConfirmed(payment.getEnrollmentId(), payment.getPaymentRef(), MDC.get("correlationId")));
+        }
     }
 
     static String formatAmount(long amount) {
