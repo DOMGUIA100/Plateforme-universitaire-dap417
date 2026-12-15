@@ -22,8 +22,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Mes pièces', icon: 'folder_open', path: '/etudiant/pieces', roles: ['STUDENT'] },
   { label: 'Inscription', icon: 'how_to_reg', path: '/etudiant/inscription', roles: ['STUDENT'] },
   { label: 'Mon dossier', icon: 'timeline', path: '/etudiant/dossier', roles: ['STUDENT'] },
-  { label: 'Paiements', icon: 'payments', path: '/etudiant/paiements', roles: ['STUDENT'], soon: true },
-  { label: 'Résultats', icon: 'school', path: '/etudiant/resultats', roles: ['STUDENT'], soon: true },
+  { label: 'Paiements', icon: 'payments', path: '/etudiant/paiements', roles: ['STUDENT'] },
+  { label: 'Résultats', icon: 'school', path: '/etudiant/resultats', roles: ['STUDENT'] },
   { label: 'Notifications', icon: 'notifications', path: '/etudiant/notifications', roles: ['STUDENT'] },
   { label: 'Aide', icon: 'help', path: '/etudiant/aide', roles: ['STUDENT'] },
   // Agents

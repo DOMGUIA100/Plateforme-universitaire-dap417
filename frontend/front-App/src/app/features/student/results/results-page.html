@@ -1,0 +1,109 @@
+<header class="page-header">
+  <h1>Mes résultats</h1>
+  @if (groups().length > 0) {
+    <button
+      mat-stroked-button
+      type="button"
+      class="no-print"
+      (click)="print()"
+      data-testid="print-results"
+    >
+      <mat-icon>print</mat-icon>
+      Imprimer
+    </button>
+  }
+</header>
+
+<app-async-state
+  [resource]="results"
+  loadingLabel="Chargement de vos notes…"
+  emptyIcon="grading"
+  emptyTitle="Aucune note publiée pour le moment"
+  emptyMessage="Vos notes apparaîtront ici dès leur publication par la scolarité. Vous recevrez une notification."
+>
+  <ng-template [appAsyncData]="results">
+    <div class="filters no-print">
+      @if (years().length > 1) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Année universitaire</mat-label>
+          <mat-select [value]="year()" (valueChange)="year.set($event)" data-testid="year-filter">
+            <mat-option [value]="null">Toutes les années</mat-option>
+            @for (option of years(); track option) {
+              <mat-option [value]="option">{{ option }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @if (lastPublished(); as last) {
+        <p class="small muted">Dernière publication le {{ last | date: 'd MMMM y' }}.</p>
+      }
+    </div>
+
+    @for (group of groups(); track group.academicYear + group.semester) {
+      <section
+        class="card semester"
+        [attr.aria-labelledby]="'sem-' + group.academicYear + group.semester"
+        data-testid="semester"
+      >
+        <h2 [id]="'sem-' + group.academicYear + group.semester">
+          {{ semesterLabels[group.semester] }} · {{ group.academicYear }}
+        </h2>
+        <div class="summary" data-testid="semester-summary">
+          <span>
+            Moyenne :
+            <strong data-testid="semester-average">
+              {{ group.average === null ? '—' : formatGrade(group.average) + ' / 20' }}
+            </strong>
+          </span>
+          <span>
+            Crédits acquis :
+            <strong data-testid="semester-credits"
+              >{{ group.creditsEarned }} / {{ group.creditsTotal }}</strong
+            >
+          </span>
+        </div>
+        <table class="grades">
+          <caption class="visually-hidden">
+            Notes du
+            {{
+              semesterLabels[group.semester]
+            }}
+            {{
+              group.academicYear
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">UE</th>
+              <th scope="col">Intitulé</th>
+              <th scope="col" class="num">Crédits</th>
+              <th scope="col" class="num">Note / 20</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (result of group.results; track result.id) {
+              <tr data-testid="result-row">
+                <td>{{ result.ueCode }}</td>
+                <td>{{ result.ueTitle }}</td>
+                <td class="num">{{ result.credits }}</td>
+                <td class="num">
+                  <span class="grade" [class.below]="result.grade < passing">
+                    {{ formatGrade(result.grade) }}
+                    @if (result.grade < passing) {
+                      <span class="visually-hidden">(UE non acquise)</span>
+                    }
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+    <p class="small muted">
+      Moyenne pondérée par les crédits, donnée à titre indicatif : seul le relevé officiel de la
+      scolarité fait foi. Une question sur une note ?
+      <a routerLink="/etudiant/aide">Consultez l'aide</a>.
+    </p>
+  </ng-template>
+</app-async-state>

@@ -1,0 +1,209 @@
+<header class="page-header">
+  <h1>Paiements</h1>
+</header>
+
+<p class="visually-hidden" aria-live="polite" data-testid="payment-announcement">
+  {{ announcement() }}
+</p>
+
+<app-async-state
+  [resource]="enrollments"
+  loadingLabel="Chargement de votre demande…"
+  [isEmpty]="noEnrollment"
+  emptyIcon="school"
+  emptyTitle="Aucune demande d'inscription"
+  emptyMessage="Les frais se paient pour une demande d'inscription : faites d'abord votre demande."
+>
+  <ng-template [appAsyncData]="enrollments">
+    @if (enrollment(); as enrollment) {
+      <section class="card" aria-labelledby="fees-title" data-testid="fees-card">
+        <h2 id="fees-title">
+          <mat-icon aria-hidden="true">receipt_long</mat-icon>
+          Frais d'inscription
+        </h2>
+        <dl class="details">
+          <dt>Formation</dt>
+          <dd>{{ enrollment.formationTitle }} ({{ enrollment.academicYear }})</dd>
+          <dt>Montant</dt>
+          <dd data-testid="fee-amount">
+            @if (fee(); as amount) {
+              <strong>{{ formatXaf(amount) }}</strong>
+            } @else if (formations.isLoading()) {
+              Chargement…
+            } @else {
+              <span class="muted">Montant indisponible en ligne</span>
+            }
+          </dd>
+        </dl>
+
+        @if (!payments.hasValue()) {
+          @if (payments.error()) {
+            <p class="notice" data-testid="payments-unavailable">
+              Le service des paiements ne répond pas pour le moment. Réessayez dans quelques
+              instants, ou payez à la caisse de l'université en donnant votre matricule ({{
+                enrollment.matricule
+              }}).
+            </p>
+            <div class="actions">
+              <button mat-stroked-button type="button" (click)="payments.reload()">
+                <mat-icon>refresh</mat-icon>
+                Réessayer
+              </button>
+            </div>
+          } @else {
+            <mat-progress-bar mode="indeterminate" aria-label="Chargement des paiements" />
+          }
+        } @else if (confirmed(); as paid) {
+          <div class="state success" role="status" data-testid="payment-confirmed">
+            <mat-icon aria-hidden="true">verified</mat-icon>
+            <div>
+              <p>
+                <strong>Frais payés.</strong> Paiement {{ paid.paymentRef }} confirmé le
+                {{ paid.updatedAt | date: 'd MMMM y à HH:mm' }}.
+              </p>
+              <p class="small">Votre dossier peut être validé par le service des inscriptions.</p>
+            </div>
+          </div>
+          <div class="actions">
+            <a mat-stroked-button routerLink="/etudiant/dossier">
+              <mat-icon>folder_open</mat-icon>
+              Suivre mon dossier
+            </a>
+          </div>
+        } @else if (pending(); as waiting) {
+          <div class="state waiting" data-testid="payment-pending">
+            <mat-icon aria-hidden="true">{{ channels[waiting.channel].icon }}</mat-icon>
+            <div>
+              <p>
+                <strong>Paiement {{ waiting.paymentRef }} en attente</strong>
+                ({{ channels[waiting.channel].label }}, {{ formatXaf(waiting.amount) }}).
+              </p>
+              <p class="small">{{ channels[waiting.channel].hint }}</p>
+            </div>
+          </div>
+          @if (polling()) {
+            <mat-progress-bar
+              mode="indeterminate"
+              aria-label="Attente de la confirmation de l'opérateur"
+            />
+            <p class="small muted">
+              Vous pouvez quitter cette page : vous recevrez une notification dès la réponse.
+            </p>
+          }
+          @if (pollExhausted()) {
+            <p class="notice" data-testid="poll-exhausted">
+              L'opérateur n'a pas encore répondu. Aucun nouveau paiement n'est nécessaire : vous
+              recevrez une notification dès sa réponse.
+            </p>
+          }
+          @if (!polling()) {
+            <div class="actions">
+              <button mat-stroked-button type="button" (click)="checkNow()" data-testid="check-now">
+                <mat-icon>refresh</mat-icon>
+                Vérifier maintenant
+              </button>
+            </div>
+          }
+        } @else if (canPay()) {
+          @if (lastFailed(); as failed) {
+            <p class="notice" data-testid="payment-failed">
+              Le paiement {{ failed.paymentRef }} a été refusé par l'opérateur. Aucun montant n'a
+              été débité : vous pouvez réessayer, avec le même moyen ou un autre.
+            </p>
+          }
+          @if (fee() !== null) {
+            <form class="pay-form" (submit)="$event.preventDefault(); pay()" data-testid="pay-form">
+              <fieldset>
+                <legend>Moyen de paiement</legend>
+                <mat-radio-group
+                  class="channels"
+                  [value]="channel()"
+                  (change)="channel.set($event.value)"
+                  aria-label="Moyen de paiement"
+                >
+                  @for (option of channelOrder; track option) {
+                    <mat-radio-button
+                      [value]="option"
+                      class="channel"
+                      [attr.data-testid]="'channel-' + option"
+                    >
+                      <span class="channel-label">
+                        <mat-icon aria-hidden="true">{{ channels[option].icon }}</mat-icon>
+                        {{ channels[option].label }}
+                      </span>
+                    </mat-radio-button>
+                  }
+                </mat-radio-group>
+              </fieldset>
+              <p class="small muted" data-testid="channel-hint">{{ channels[channel()].hint }}</p>
+              @if (failure(); as failure) {
+                <div class="alert" role="alert" tabindex="-1" #alert data-testid="pay-error">
+                  <p>
+                    <strong>{{ failure.title }}</strong> : {{ failure.message }}
+                  </p>
+                  @if (failure.correlationId && failure.status !== 409) {
+                    <app-error-reference [id]="failure.correlationId" />
+                  }
+                </div>
+              }
+              <div class="actions">
+                <button
+                  mat-flat-button
+                  type="submit"
+                  [disabled]="paying()"
+                  data-testid="pay-button"
+                >
+                  <mat-icon>{{ channels[channel()].online ? 'lock' : 'receipt' }}</mat-icon>
+                  @if (paying()) {
+                    Envoi en cours…
+                  } @else if (channels[channel()].online) {
+                    Payer {{ formatXaf(fee()!) }}
+                  } @else {
+                    Obtenir ma référence de paiement
+                  }
+                </button>
+              </div>
+            </form>
+          } @else if (!formations.isLoading()) {
+            <p class="notice" data-testid="fee-unknown">
+              Le montant de cette formation n'est plus affiché en ligne. Payez à la caisse de
+              l'université en donnant votre matricule ({{ enrollment.matricule }}) : l'agent
+              financier confirmera votre paiement.
+            </p>
+          }
+        } @else if (enrollment.status === 'REJETE') {
+          <p class="muted" data-testid="payment-not-needed">
+            Votre demande a été rejetée : aucun paiement n'est attendu pour elle.
+          </p>
+        }
+      </section>
+    }
+  </ng-template>
+</app-async-state>
+
+@if (payments.hasValue() && payments.value().content.length > 0) {
+  <section class="history" aria-labelledby="history-title">
+    <h2 id="history-title">Historique des paiements</h2>
+    <app-responsive-table
+      caption="Historique de mes paiements"
+      [rows]="payments.value().content"
+      [trackBy]="trackPayment"
+    >
+      <ng-template appColumn="Référence" [appColumnOf]="payments.value().content" primary let-item>
+        {{ item.paymentRef }}
+      </ng-template>
+      <ng-template appColumn="Montant" [appColumnOf]="payments.value().content" let-item>
+        {{ formatXaf(item.amount) }}
+      </ng-template>
+      <ng-template appColumn="Moyen" [appColumnOf]="payments.value().content" let-item>
+        {{ channels[item.channel].label }}
+      </ng-template>
+      <ng-template appColumn="Statut" [appColumnOf]="payments.value().content" let-item>
+        <app-status-badge [status]="item.status" />
+      </ng-template>
+      <ng-template appColumn="Date" [appColumnOf]="payments.value().content" let-item>
+        {{ item.createdAt | date: 'd MMM y à HH:mm' }}
+      </ng-template>
+    </app-responsive-table>
+  </section>
+}

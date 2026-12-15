@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 
-import { placeholderRoute } from '../../shared/ui/page-placeholder/placeholder-route';
 import { unsavedChangesGuard } from '../../core/forms/unsaved-changes';
 
 /** Espace étudiant (rôle STUDENT, contrôlé par app.routes.ts). */
@@ -32,24 +31,16 @@ export const STUDENT_ROUTES: Routes = [
     title: 'Mon dossier',
     loadComponent: () => import('./dossier/dossier-page').then((m) => m.DossierPage),
   },
-  placeholderRoute({
+  {
     path: 'paiements',
     title: 'Paiements',
-    owner: 'M3',
-    message:
-      "Le paiement en ligne (Mobile Money ou carte) arrive bientôt. En attendant, réglez vos frais à la caisse de l'université en donnant votre matricule : l'agent financier confirmera votre paiement et vous recevrez une notification.",
-    alternative: { label: 'Suivre mon dossier', link: '/etudiant/dossier' },
-    apis: ['POST /api/payments', 'GET /api/payments/my', 'GET /api/payments/{id}'],
-  }),
-  placeholderRoute({
+    loadComponent: () => import('./payments/payments-page').then((m) => m.PaymentsPage),
+  },
+  {
     path: 'resultats',
-    title: 'Résultats',
-    owner: 'M3',
-    message:
-      'La consultation des notes en ligne arrive bientôt. Vous recevrez une notification dès que vos résultats seront publiés.',
-    alternative: { label: 'Voir mes notifications', link: '/etudiant/notifications' },
-    apis: ['GET /api/results/my'],
-  }),
+    title: 'Mes résultats',
+    loadComponent: () => import('./results/results-page').then((m) => m.ResultsPage),
+  },
   {
     path: 'attestation',
     title: "Attestation d'inscription",

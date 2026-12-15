@@ -42,21 +42,57 @@ test.describe('Espace étudiant', () => {
     }
   });
 
-  test('écran pas encore livré : « Bientôt » dans le menu et conseil pour patienter', async ({
+  test('paiement des frais : Mobile Money par défaut, référence de caisse en espèces', async ({
     page,
   }) => {
-    const toggle = page.getByTestId('menu-toggle');
-    if (await toggle.isVisible()) {
-      await toggle.click();
-    }
-    await expect(
-      page.getByRole('navigation', { name: 'Navigation principale' }).getByTestId('nav-soon'),
-    ).toHaveCount(2);
+    // Aucun paiement encore : le formulaire est proposé avec les frais de la formation demandée.
+    await page.route('**/api/payments/my**', (route) =>
+      route.fulfill({
+        json: { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } },
+      }),
+    );
+    let idempotencyKey: string | null = null;
+    await page.route('**/api/payments', async (route) => {
+      idempotencyKey = route.request().headers()['idempotency-key'] ?? null;
+      const body = route.request().postDataJSON();
+      await route.fulfill({
+        status: 201,
+        json: {
+          id: 'c3d4e5f6-a7b8-4c9d-8e0f-1a2b3c4d5e6f',
+          paymentRef: 'PAY-2026-00413',
+          enrollmentId: body.enrollmentId,
+          studentUserId: '5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f',
+          amount: body.amount,
+          channel: body.channel,
+          status: 'EN_ATTENTE',
+          confirmedBy: null,
+          createdAt: '2026-12-15T08:00:00Z',
+          updatedAt: '2026-12-15T08:00:00Z',
+        },
+      });
+    });
     await page.goto('/etudiant/paiements');
-    const card = page.getByTestId('coming-soon');
-    await expect(card).toContainText('Bientôt disponible');
-    await expect(card).toContainText('caisse');
-    await expect(card.getByRole('link', { name: 'Suivre mon dossier' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Paiements', level: 1 })).toBeVisible();
+    await expect(page.getByTestId('pay-button')).toContainText(/Payer 50\s000\sFCFA/);
+    await page.getByTestId('channel-CASH').click();
+    await expect(page.getByTestId('channel-hint')).toContainText('caisse');
+    await page.getByTestId('pay-button').click();
+    await expect(page.getByTestId('payment-pending')).toContainText('PAY-2026-00413');
+    await expect(page.getByTestId('payment-pending')).toContainText('caisse');
+    expect(idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test('frais déjà payés et notes publiées : paiement confirmé, moyenne du semestre', async ({
+    page,
+  }) => {
+    await page.goto('/etudiant/paiements');
+    await expect(page.getByTestId('payment-confirmed')).toContainText('PAY-2026-00412');
+    await page.goto('/etudiant/resultats');
+    const semester = page.getByTestId('semester').first();
+    await expect(semester).toContainText('Semestre 1 · 2026-2027');
+    // (14,5 × 6 + 16 × 6) / 12 = 15,25
+    await expect(semester.getByTestId('semester-average')).toContainText('15,25 / 20');
+    await expect(semester.getByTestId('result-row')).toHaveCount(2);
   });
 
   test('attestation d’inscription : imprimable une fois l’inscription validée', async ({
