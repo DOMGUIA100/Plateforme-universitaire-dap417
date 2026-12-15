@@ -1046,6 +1046,55 @@ paths:
           description: Demande mise à jour (ou sans objet).
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /api/enrollments/internal/{enrollmentId}/payment-context:
+    get:
+      tags: [Internal, Enrollments]
+      operationId: internalEnrollmentPaymentContext
+      summary: Demande vue par Paiements avant un paiement (Paiements → Inscriptions)
+      description: |
+        Propriétaire, statut et frais dus de la demande. Paiements refuse le paiement si la demande n'appartient pas
+        à l'étudiant (403), est close (409 `ENROLLMENT_CLOSED`) ou si le montant diffère des frais (422 `AMOUNT_MISMATCH`).
+      security:
+        - internalToken: []
+      parameters:
+        - name: enrollmentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Contexte de paiement de la demande.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentPaymentContext' }
+              example: { enrollmentId: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f, studentUserId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f, status: SOUMIS, tuitionFee: 250000, formationTitle: Informatique — Licence 3, academicYear: '2026-2027' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/enrollments/internal/payment-confirmed:
+    post:
+      tags: [Internal, Enrollments]
+      operationId: internalPaymentConfirmed
+      summary: Paiement confirmé — noté sur la demande (Paiements → Inscriptions)
+      description: |
+        Envoyé après chaque confirmation (rappel de l'opérateur ou caisse). La demande retient `paymentRef` et son
+        historique reçoit une entrée `PAYMENT` (statut inchangé). Idempotent ; sans effet pour une demande inconnue ou close.
+      security:
+        - internalToken: []
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentConfirmedEvent' }
+            example: { enrollmentId: 7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f, paymentRef: PAY-2026-00412 }
+      responses:
+        '204':
+          description: Paiement noté (ou sans objet).
+        '403': { $ref: '#/components/responses/Forbidden' }
+
   # =====================================================================
   # Payments — M3 (payment-service, 8084)
   # =====================================================================
@@ -1058,6 +1107,10 @@ paths:
         Crée un paiement `EN_ATTENTE` et transmet l'ordre à l'opérateur simulé ; le résultat arrive par callback.
         Même `Idempotency-Key` pour le même étudiant → **200** avec le paiement déjà créé, aucun doublon (scénario 3).
         Opérateur en panne (montant 50003) → 503, aucune ligne créée.
+        Avant création, la demande est vérifiée auprès d'Inscriptions : elle doit appartenir à l'étudiant (403), être
+        ouverte (409 `ENROLLMENT_CLOSED`), exister (404 `ENROLLMENT_NOT_FOUND`), et le montant doit être celui des
+        frais de la formation (422 `AMOUNT_MISMATCH` ; montants de test 50000 à 50004 permis hors production).
+        Inscriptions injoignable → 503 `DEPENDENCY_UNAVAILABLE`, rien n'est créé.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -1100,6 +1153,7 @@ paths:
           description: |
             `ALREADY_PAID` : l'inscription a déjà un paiement confirmé.
             `PAYMENT_IN_PROGRESS` : un paiement de cette inscription est encore `EN_ATTENTE` (attendre sa réponse ou le faire confirmer à la caisse).
+            `ENROLLMENT_CLOSED` : la demande est déjà validée ou rejetée, aucun paiement n'est attendu.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -1111,9 +1165,31 @@ paths:
                 path: /api/payments
                 correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
                 errors: []
-        '422': { $ref: '#/components/responses/Unprocessable' }
+        '404':
+          description: '`ENROLLMENT_NOT_FOUND` : la demande d''inscription est inconnue du service Inscriptions.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `VALIDATION_ERROR` : champ invalide (voir `errors`).
+            `AMOUNT_MISMATCH` : le montant n'est pas celui des frais de la formation (le message donne le montant attendu).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: about:blank
+                title: AMOUNT_MISMATCH
+                status: 422
+                detail: 'Le montant doit être exactement celui des frais de Informatique — Licence 3 : 250 000 FCFA.'
+                path: /api/payments
+                correlationId: 9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e
+                errors: []
         '503':
-          description: Opérateur de paiement indisponible ; rien n'a été débité ni enregistré.
+          description: |
+            `PAYMENT_PROVIDER_UNAVAILABLE` : opérateur de paiement indisponible.
+            `DEPENDENCY_UNAVAILABLE` : la demande n'a pas pu être vérifiée (Inscriptions injoignable).
+            Dans les deux cas, rien n'a été débité ni enregistré.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -1417,7 +1493,10 @@ paths:
       tags: [Results]
       operationId: createResultDraft
       summary: Saisir une note en brouillon (BF10) — ACADEMIC_AGENT
-      description: Une note par (étudiant, année, semestre, UE) ; une nouvelle saisie remplace le brouillon existant.
+      description: |
+        Une note par (étudiant, année, semestre, UE) ; une nouvelle saisie remplace le brouillon existant.
+        L'étudiant doit avoir un dossier dans le service Étudiants : sinon 422 `UNKNOWN_STUDENT` (à l'import CSV, la
+        ligne est rejetée avec le même message). Étudiants injoignable → 503, rien n'est enregistré.
       requestBody:
         required: true
         content:
@@ -2216,7 +2295,7 @@ components:
         academicYear: { $ref: '#/components/schemas/AcademicYear' }
         type: { $ref: '#/components/schemas/EnrollmentType' }
         status: { $ref: '#/components/schemas/EnrollmentStatus' }
-        paymentRef: { type: [string, 'null'], description: Référence du paiement confirmé retenu pour la validation. }
+        paymentRef: { type: [string, 'null'], description: 'Référence du paiement confirmé : renseignée dès la confirmation (signal de Paiements), puis retenue pour la validation.' }
         rejectionReason: { type: [string, 'null'] }
         decidedBy: { type: [string, 'null'], format: uuid }
         decidedAt: { type: [string, 'null'], format: date-time }
@@ -2267,9 +2346,25 @@ components:
         createdAt: { type: string, format: date-time }
         kind:
           type: string
-          enum: [TRANSITION, MESSAGE, REPLY]
+          enum: [TRANSITION, MESSAGE, REPLY, PAYMENT]
           default: TRANSITION
-          description: '`MESSAGE` : message libre de l''agent ; `REPLY` : réponse de l''étudiant (amélioration 20). Statut inchangé (`fromStatus` = `toStatus`).'
+          description: '`MESSAGE` : message libre de l''agent ; `REPLY` : réponse de l''étudiant (amélioration 20) ; `PAYMENT` : frais payés, signalé par Paiements (sans acteur). Statut inchangé (`fromStatus` = `toStatus`).'
+    EnrollmentPaymentContext:
+      type: object
+      required: [enrollmentId, studentUserId, status, tuitionFee, formationTitle, academicYear]
+      properties:
+        enrollmentId: { type: string, format: uuid }
+        studentUserId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/EnrollmentStatus' }
+        tuitionFee: { type: integer, format: int64, description: 'Frais d''inscription de la formation (FCFA).' }
+        formationTitle: { type: string }
+        academicYear: { type: string }
+    PaymentConfirmedEvent:
+      type: object
+      required: [enrollmentId, paymentRef]
+      properties:
+        enrollmentId: { type: string, format: uuid }
+        paymentRef: { type: string, maxLength: 80 }
     StudentMessageRequest:
       type: object
       required: [message]

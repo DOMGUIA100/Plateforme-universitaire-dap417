@@ -556,6 +556,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/enrollments/internal/{enrollmentId}/payment-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demande vue par Paiements avant un paiement (Paiements → Inscriptions)
+         * @description Propriétaire, statut et frais dus de la demande. Paiements refuse le paiement si la demande n'appartient pas
+         *     à l'étudiant (403), est close (409 `ENROLLMENT_CLOSED`) ou si le montant diffère des frais (422 `AMOUNT_MISMATCH`).
+         */
+        get: operations["internalEnrollmentPaymentContext"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enrollments/internal/payment-confirmed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Paiement confirmé — noté sur la demande (Paiements → Inscriptions)
+         * @description Envoyé après chaque confirmation (rappel de l'opérateur ou caisse). La demande retient `paymentRef` et son
+         *     historique reçoit une entrée `PAYMENT` (statut inchangé). Idempotent ; sans effet pour une demande inconnue ou close.
+         */
+        post: operations["internalPaymentConfirmed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments": {
         parameters: {
             query?: never;
@@ -571,6 +613,10 @@ export interface paths {
          * @description Crée un paiement `EN_ATTENTE` et transmet l'ordre à l'opérateur simulé ; le résultat arrive par callback.
          *     Même `Idempotency-Key` pour le même étudiant → **200** avec le paiement déjà créé, aucun doublon (scénario 3).
          *     Opérateur en panne (montant 50003) → 503, aucune ligne créée.
+         *     Avant création, la demande est vérifiée auprès d'Inscriptions : elle doit appartenir à l'étudiant (403), être
+         *     ouverte (409 `ENROLLMENT_CLOSED`), exister (404 `ENROLLMENT_NOT_FOUND`), et le montant doit être celui des
+         *     frais de la formation (422 `AMOUNT_MISMATCH` ; montants de test 50000 à 50004 permis hors production).
+         *     Inscriptions injoignable → 503 `DEPENDENCY_UNAVAILABLE`, rien n'est créé.
          */
         post: operations["createPayment"];
         delete?: never;
@@ -757,6 +803,8 @@ export interface paths {
         /**
          * Saisir une note en brouillon (BF10) — ACADEMIC_AGENT
          * @description Une note par (étudiant, année, semestre, UE) ; une nouvelle saisie remplace le brouillon existant.
+         *     L'étudiant doit avoir un dossier dans le service Étudiants : sinon 422 `UNKNOWN_STUDENT` (à l'import CSV, la
+         *     ligne est rejetée avec le même message). Étudiants injoignable → 503, rien n'est enregistré.
          */
         post: operations["createResultDraft"];
         delete?: never;
@@ -1180,7 +1228,7 @@ export interface components {
             academicYear: components["schemas"]["AcademicYear"];
             type: components["schemas"]["EnrollmentType"];
             status: components["schemas"]["EnrollmentStatus"];
-            /** @description Référence du paiement confirmé retenu pour la validation. */
+            /** @description Référence du paiement confirmé : renseignée dès la confirmation (signal de Paiements), puis retenue pour la validation. */
             paymentRef?: string | null;
             rejectionReason?: string | null;
             /** Format: uuid */
@@ -1234,11 +1282,30 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /**
-             * @description `MESSAGE` : message libre de l'agent ; `REPLY` : réponse de l'étudiant (amélioration 20). Statut inchangé (`fromStatus` = `toStatus`).
+             * @description `MESSAGE` : message libre de l'agent ; `REPLY` : réponse de l'étudiant (amélioration 20) ; `PAYMENT` : frais payés, signalé par Paiements (sans acteur). Statut inchangé (`fromStatus` = `toStatus`).
              * @default TRANSITION
              * @enum {string}
              */
-            kind: "TRANSITION" | "MESSAGE" | "REPLY";
+            kind: "TRANSITION" | "MESSAGE" | "REPLY" | "PAYMENT";
+        };
+        EnrollmentPaymentContext: {
+            /** Format: uuid */
+            enrollmentId: string;
+            /** Format: uuid */
+            studentUserId: string;
+            status: components["schemas"]["EnrollmentStatus"];
+            /**
+             * Format: int64
+             * @description Frais d'inscription de la formation (FCFA).
+             */
+            tuitionFee: number;
+            formationTitle: string;
+            academicYear: string;
+        };
+        PaymentConfirmedEvent: {
+            /** Format: uuid */
+            enrollmentId: string;
+            paymentRef: string;
         };
         StudentMessageRequest: {
             message: string;
@@ -3205,6 +3272,75 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    internalEnrollmentPaymentContext: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Identifiant de corrélation. Généré par la Gateway s'il est absent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path: {
+                enrollmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contexte de paiement de la demande. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "enrollmentId": "7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f",
+                     *       "studentUserId": "5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f",
+                     *       "status": "SOUMIS",
+                     *       "tuitionFee": 250000,
+                     *       "formationTitle": "Informatique — Licence 3",
+                     *       "academicYear": "2026-2027"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EnrollmentPaymentContext"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    internalPaymentConfirmed: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Identifiant de corrélation. Généré par la Gateway s'il est absent. */
+                "X-Correlation-Id"?: components["parameters"]["CorrelationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "enrollmentId": "7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f",
+                 *       "paymentRef": "PAY-2026-00412"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PaymentConfirmedEvent"];
+            };
+        };
+        responses: {
+            /** @description Paiement noté (ou sans objet). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+        };
+    };
     listPayments: {
         parameters: {
             query?: {
@@ -3332,9 +3468,19 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description `ENROLLMENT_NOT_FOUND` : la demande d'inscription est inconnue du service Inscriptions. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /**
              * @description `ALREADY_PAID` : l'inscription a déjà un paiement confirmé.
              *     `PAYMENT_IN_PROGRESS` : un paiement de cette inscription est encore `EN_ATTENTE` (attendre sa réponse ou le faire confirmer à la caisse).
+             *     `ENROLLMENT_CLOSED` : la demande est déjà validée ou rejetée, aucun paiement n'est attendu.
              */
             409: {
                 headers: {
@@ -3355,8 +3501,34 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            422: components["responses"]["Unprocessable"];
-            /** @description Opérateur de paiement indisponible ; rien n'a été débité ni enregistré. */
+            /**
+             * @description `VALIDATION_ERROR` : champ invalide (voir `errors`).
+             *     `AMOUNT_MISMATCH` : le montant n'est pas celui des frais de la formation (le message donne le montant attendu).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "about:blank",
+                     *       "title": "AMOUNT_MISMATCH",
+                     *       "status": 422,
+                     *       "detail": "Le montant doit être exactement celui des frais de Informatique — Licence 3 : 250 000 FCFA.",
+                     *       "path": "/api/payments",
+                     *       "correlationId": "9f82a1c4-6b1e-4c7a-9d0e-1f2a3b4c5d6e",
+                     *       "errors": []
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description `PAYMENT_PROVIDER_UNAVAILABLE` : opérateur de paiement indisponible.
+             *     `DEPENDENCY_UNAVAILABLE` : la demande n'a pas pu être vérifiée (Inscriptions injoignable).
+             *     Dans les deux cas, rien n'a été débité ni enregistré.
+             */
             503: {
                 headers: {
                     [name: string]: unknown;
