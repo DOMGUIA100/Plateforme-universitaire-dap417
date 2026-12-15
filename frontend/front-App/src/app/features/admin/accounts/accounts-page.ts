@@ -120,7 +120,7 @@ export class AccountsPage {
       await firstValueFrom(this.http.patch<User>(`/api/auth/users/${user.id}/role`, { role }));
       this.snackBar.open(
         `${user.firstName} ${user.lastName} est maintenant : ${ROLE_LABELS[role]}.`,
-        'Fermer',
+        'OK',
         { duration: 5000 },
       );
       this.users.reload();

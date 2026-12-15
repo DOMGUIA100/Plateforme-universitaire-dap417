@@ -22,7 +22,7 @@ import { StatusBadge } from '../status-badge/status-badge';
           [class.payment]="entry.kind === 'PAYMENT'"
         >
           <time [attr.datetime]="entry.createdAt">{{
-            entry.createdAt | date: 'd MMM y, HH:mm'
+            entry.createdAt | date: 'd MMM y à HH:mm'
           }}</time>
           @if (entry.kind === 'MESSAGE') {
             <span class="change" data-testid="history-message">

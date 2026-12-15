@@ -105,7 +105,7 @@ export class AgentPaymentsPage {
       );
     } catch (error) {
       const failure = toUserError(error);
-      this.snackBar.open(`${failure.title} : ${failure.message}`, 'OK', { duration: 8000 });
+      this.snackBar.open(`${failure.title} : ${failure.message}`, 'Fermer', { duration: 8000 });
     } finally {
       this.confirming.set(null);
       this.payments.reload();

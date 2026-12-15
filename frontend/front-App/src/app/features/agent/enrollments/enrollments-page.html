@@ -108,7 +108,7 @@
             [attr.title]="'Soumis à nouveau le ' + (item.resubmittedAt | date: 'd MMMM y à HH:mm')"
           >
             <mat-icon aria-hidden="true">published_with_changes</mat-icon>
-            Révisé le {{ item.resubmittedAt | date: 'd MMM' }}
+            Révisé le {{ item.resubmittedAt | date: 'd MMM y' }}
           </span>
         } @else {
           <span class="tag new" data-testid="new-tag">
