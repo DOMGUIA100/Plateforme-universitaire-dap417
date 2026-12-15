@@ -1,7 +1,7 @@
 <header class="page-header">
   <h1>Notifications</h1>
   <p class="subtitle" aria-live="polite">
-    @switch (unreadCount()) {
+    @switch (markingAll() ? 0 : unreadCount()) {
       @case (0) {
         Vous êtes à jour.
       }
@@ -25,7 +25,7 @@
     <mat-button-toggle value="all" data-testid="filter-all">Toutes</mat-button-toggle>
     <mat-button-toggle value="unread" data-testid="filter-unread">Non lues</mat-button-toggle>
   </mat-button-toggle-group>
-  @if (unreadCount() > 0) {
+  @if (unreadCount() > 0 && !markingAll()) {
     <button
       mat-stroked-button
       type="button"
@@ -59,11 +59,11 @@
     <ul class="list" aria-label="Liste des notifications">
       @for (item of page.content; track item.id) {
         @let s = style(item.eventType);
-        <li class="item" [class.unread]="!item.read" data-testid="notification">
+        <li class="item" [class.unread]="!shownRead(item)" data-testid="notification">
           <mat-icon class="icon" aria-hidden="true">{{ s.icon }}</mat-icon>
           <div class="body">
             <p class="title">
-              @if (!item.read) {
+              @if (!shownRead(item)) {
                 <span class="dot" aria-hidden="true"></span>
                 <span class="visually-hidden">Non lue : </span>
               }
@@ -79,7 +79,7 @@
               <a mat-button [routerLink]="s.link" (click)="markRead(item)">
                 {{ s.linkLabel }}
               </a>
-              @if (!item.read) {
+              @if (!shownRead(item)) {
                 <button
                   mat-button
                   type="button"

@@ -250,11 +250,26 @@ test.describe('Espace étudiant', () => {
     notifications,
   }) => {
     await notifications.open();
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'PATCH' && r.url().endsWith('/api/notifications/my/read-all')) {
+        sent.push(r.url());
+      }
+    });
+    // Point 12 : « Annuler » dans le délai, rien n'est envoyé et tout reste non lu.
+    await page.getByTestId('mark-all-read').click();
+    await expect(page.getByText(/marquées? comme lues?\./)).toBeVisible();
+    await expect(page.getByTestId('mark-all-read')).toBeHidden();
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(page.getByText('Annulé : vos notifications restent non lues.')).toBeVisible();
+    await expect(page.getByTestId('mark-all-read')).toBeVisible();
+    expect(sent).toHaveLength(0);
+    // Sans annulation, l'envoi part à la fin du délai.
     const patch = page.waitForRequest(
       (r) => r.method() === 'PATCH' && r.url().endsWith('/api/notifications/my/read-all'),
+      { timeout: 15_000 },
     );
     await page.getByTestId('mark-all-read').click();
     await patch;
-    await expect(page.getByText(/marquées? comme lues?\./)).toBeVisible();
   });
 });

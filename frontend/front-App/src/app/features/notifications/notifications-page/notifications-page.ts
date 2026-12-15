@@ -22,6 +22,9 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
+/** Point 12 : délai pendant lequel « Tout marquer comme lu » peut être annulé, avant tout envoi. */
+export const MARK_ALL_UNDO_MS = 6000;
+
 type Filter = 'all' | 'unread';
 
 /**
@@ -83,31 +86,51 @@ export class NotificationsPage {
 
   protected readonly markingAll = signal(false);
 
-  /** Amélioration 28 : marque toutes les notifications non lues en un clic. */
+  /**
+   * Amélioration 28 + point 12 : marque toutes les notifications non lues en un clic. La liste paraît
+   * lue tout de suite, mais rien n'est envoyé pendant quelques secondes : « Annuler » remet tout en
+   * l'état. Quitter la page pendant ce délai n'empêche pas l'envoi.
+   */
   async markAllRead(): Promise<void> {
-    if (this.markingAll() || this.unreadCount() === 0) {
+    const count = this.unreadCount();
+    if (this.markingAll() || count === 0) {
       return;
     }
     this.markingAll.set(true);
+    const undo = this.snackBar.open(
+      count === 1
+        ? '1 notification marquée comme lue.'
+        : `${count} notifications marquées comme lues.`,
+      'Annuler',
+      { duration: MARK_ALL_UNDO_MS },
+    );
+    const { dismissedByAction } = await firstValueFrom(undo.afterDismissed());
+    if (dismissedByAction) {
+      this.markingAll.set(false);
+      this.snackBar.open('Annulé : vos notifications restent non lues.', 'OK', { duration: 4000 });
+      return;
+    }
     try {
-      const { count } = await firstValueFrom(
+      await firstValueFrom(
         this.http.patch<{ count: number }>('/api/notifications/my/read-all', null),
       );
       this.notifications.reload();
       this.unread.refresh();
-      this.snackBar.open(
-        count === 1
-          ? '1 notification marquée comme lue.'
-          : `${count} notifications marquées comme lues.`,
-        'OK',
-        { duration: 4000 },
-      );
     } catch (error) {
       const userError = toUserError(error);
-      this.snackBar.open(`${userError.title} : ${userError.message}`, 'Fermer', { duration: 6000 });
+      this.snackBar.open(
+        `Les notifications n'ont pas été marquées comme lues. ${userError.title} : ${userError.message}`,
+        'Fermer',
+        { duration: 8000 },
+      );
     } finally {
       this.markingAll.set(false);
     }
+  }
+
+  /** Lue à l'écran : vraiment lue, ou comprise dans un « Tout marquer comme lu » en attente. */
+  protected shownRead(notification: Notification): boolean {
+    return notification.read || this.markingAll();
   }
 
   /** Marque comme lue ; sans effet si elle l'est déjà ou si l'appel est en cours. */

@@ -1,12 +1,18 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import {
+  MatSnackBar,
+  MatSnackBarDismiss,
+  MatSnackBarRef,
+  TextOnlySnackBar,
+} from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 
 import { demoSession } from '../../../core/auth/demo-session';
 import { SessionService } from '../../../core/auth/session.service';
-import { NotificationsPage } from './notifications-page';
+import { MARK_ALL_UNDO_MS, NotificationsPage } from './notifications-page';
 
 const UNREAD = {
   id: 'n1',
@@ -66,8 +72,35 @@ describe('NotificationsPage', () => {
     expect(root.textContent).toContain('Vous êtes à jour.');
   });
 
-  it('marque tout comme lu en un clic puis recharge la liste et le compteur', async () => {
+  function answerUndo(dismissedByAction: boolean) {
+    const dismissed = new Subject<MatSnackBarDismiss>();
+    const open = vi
+      .spyOn(TestBed.inject(MatSnackBar), 'open')
+      .mockReturnValue({
+        afterDismissed: () => dismissed,
+      } as unknown as MatSnackBarRef<TextOnlySnackBar>);
+    return {
+      open,
+      dismiss: () => {
+        dismissed.next({ dismissedByAction });
+        dismissed.complete();
+      },
+    };
+  }
+
+  it('point 12 : tout marquer comme lu paraît immédiat, mais n’est envoyé qu’à la fin du délai d’annulation', async () => {
+    const undo = answerUndo(false);
     root.querySelector<HTMLButtonElement>('[data-testid="mark-all-read"]')!.click();
+    await fixture.whenStable();
+    expect(undo.open).toHaveBeenCalledWith('1 notification marquée comme lue.', 'Annuler', {
+      duration: MARK_ALL_UNDO_MS,
+    });
+    expect(root.textContent).toContain('Vous êtes à jour.');
+    expect(root.querySelector('[data-testid="mark-read"]')).toBeNull();
+    http.expectNone('/api/notifications/my/read-all');
+
+    undo.dismiss();
+    await new Promise((resolve) => setTimeout(resolve));
     const patch = http.expectOne('/api/notifications/my/read-all');
     expect(patch.request.method).toBe('PATCH');
     patch.flush({ count: 1 });
@@ -81,6 +114,43 @@ describe('NotificationsPage', () => {
 
     expect(root.querySelector('[data-testid="mark-all-read"]')).toBeNull();
     expect(root.textContent).toContain('Vous êtes à jour.');
+  });
+
+  it('point 12 : « Annuler » remet les notifications non lues sans rien envoyer', async () => {
+    const undo = answerUndo(true);
+    root.querySelector<HTMLButtonElement>('[data-testid="mark-all-read"]')!.click();
+    await fixture.whenStable();
+    undo.dismiss();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    http.expectNone('/api/notifications/my/read-all');
+    expect(undo.open).toHaveBeenLastCalledWith(
+      'Annulé : vos notifications restent non lues.',
+      'OK',
+      { duration: 4000 },
+    );
+    expect(root.textContent).toContain('1 notification non lue');
+    expect(root.querySelector('[data-testid="mark-read"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="mark-all-read"]')).not.toBeNull();
+  });
+
+  it('point 12 : un échec après le délai remet la liste en l’état et le dit', async () => {
+    const undo = answerUndo(false);
+    root.querySelector<HTMLButtonElement>('[data-testid="mark-all-read"]')!.click();
+    await fixture.whenStable();
+    undo.dismiss();
+    await new Promise((resolve) => setTimeout(resolve));
+    http
+      .expectOne('/api/notifications/my/read-all')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+
+    expect(String(undo.open.mock.lastCall?.[0])).toContain(
+      "Les notifications n'ont pas été marquées comme lues.",
+    );
+    expect(root.textContent).toContain('1 notification non lue');
   });
 
   it("signale l'échec sans modifier la liste", async () => {
