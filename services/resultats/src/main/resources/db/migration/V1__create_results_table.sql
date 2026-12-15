@@ -1,5 +1,5 @@
-
-CREATE SCHEMA IF NOT EXISTS schema_results;
+-- Le schéma schema_results est créé par infra/postgres/init-schemas.sql (propriétaire result_user) :
+-- result_user n'a pas le droit CREATE sur la base, même avec IF NOT EXISTS.
 
 CREATE TABLE schema_results.results (
     id BIGSERIAL PRIMARY KEY,
