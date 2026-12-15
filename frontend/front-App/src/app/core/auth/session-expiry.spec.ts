@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { demoSession } from './demo-session';
+import { testSession } from './test-session';
 import { signDevToken } from './dev-jwt';
 import { SessionExpiry } from './session-expiry';
 import { SessionService } from './session.service';
@@ -24,7 +24,7 @@ describe('SessionExpiry', () => {
   afterEach(() => sessionStorage.clear());
 
   it('reste discret tant que la session a du temps', async () => {
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const fixture = TestBed.createComponent(SessionExpiry);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[data-testid="session-expiry"]')).toBeNull();
@@ -32,14 +32,16 @@ describe('SessionExpiry', () => {
 
   it('prévient 2 minutes avant et prolonge la session sur demande', async () => {
     const now = Date.now();
-    session.start({ ...demoSession('STUDENT', now), expiresAt: now + 90_000 });
+    session.start({ ...testSession('STUDENT', now), expiresAt: now + 90_000 });
     const fixture = TestBed.createComponent(SessionExpiry);
     fixture.componentInstance.tick(now);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('[data-testid="session-expiry"]')?.textContent).toContain('1 min 30 s');
+    expect(root.querySelector('[data-testid="session-expiry"]')?.textContent).toContain(
+      '1 min 30 s',
+    );
 
-    const user = demoSession('STUDENT');
+    const user = testSession('STUDENT');
     const accessToken = await signDevToken({ ...user, expiresAt: now + 900_000 });
     const stay = fixture.componentInstance.stay();
     const request = http.expectOne('/api/auth/refresh');
@@ -58,11 +60,13 @@ describe('SessionExpiry', () => {
 
   it('une session expirée renvoie vers la connexion avec retour à la page en cours', () => {
     const now = Date.now();
-    session.start({ ...demoSession('STUDENT', now), expiresAt: now - 1 });
+    session.start({ ...testSession('STUDENT', now), expiresAt: now - 1 });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(SessionExpiry);
     fixture.componentInstance.tick(now);
     expect(session.session()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/connexion'], { queryParams: { expiree: 1, retour: '/' } });
+    expect(navigate).toHaveBeenCalledWith(['/connexion'], {
+      queryParams: { expiree: 1, retour: '/' },
+    });
   });
 });

@@ -28,7 +28,7 @@ Prérequis : Docker Desktop démarré.
 cd frontend/front-App ; npm run start:gateway  # 2. l'interface, http://localhost:4200
 ```
 
-Se connecter avec un compte de démonstration (mot de passe `Demo2026!`) : `amina.manga@univ.test` (étudiante), `agent.inscriptions@univ.test`, `agent.finances@univ.test`, `agent.scolarite@univ.test`, `admin@univ.test`. En développement, les boutons « Connexion de démonstration » ouvrent ces mêmes comptes.
+Il n'y a pas de compte de démonstration. Définir `AUTH_ADMIN_EMAIL` et `AUTH_ADMIN_PASSWORD` (fichier `.env`) avant le premier démarrage : le service crée cet administrateur. Les étudiants s'inscrivent depuis la page « Créer un compte » ; l'administrateur donne les rôles d'agent dans « Comptes et rôles ». Les e2e sur la vraie pile demandent `REAL_ADMIN_EMAIL` et `REAL_ADMIN_PASSWORD`.
 
 Arrêter : `.\infra\integration\start.ps1 -Down`. Repartir d'une base vide : `-Down -Purge`.
 

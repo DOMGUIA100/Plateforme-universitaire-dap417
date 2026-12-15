@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { ApiMutations } from '../../../core/api/api-mutations';
 import { StudentJourney } from './student-journey';
@@ -32,7 +32,7 @@ describe('StudentJourney', () => {
         provideHttpClientTesting(),
       ],
     });
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     http = TestBed.inject(HttpTestingController);
   });
 

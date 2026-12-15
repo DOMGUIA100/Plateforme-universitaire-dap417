@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { demoSession } from '../auth/demo-session';
+import { testSession } from '../auth/test-session';
 import { SessionService } from '../auth/session.service';
 import { DRAFT_MAX_AGE_MS, FormDrafts } from './drafts';
 import { keepDraftOnExpiry } from './keep-draft';
@@ -26,7 +26,7 @@ describe('FormDrafts (point 3)', () => {
 
   it('la saisie en cours est gardée à l’expiration, puis rendue une seule fois au même compte', async () => {
     const session = TestBed.inject(SessionService);
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const first = TestBed.createComponent(Editor);
     first.componentInstance.text = 'Bonjour, voici ma pièce corrigée.';
     TestBed.inject(FormDrafts).saveAllForExpiry();
@@ -44,12 +44,12 @@ describe('FormDrafts (point 3)', () => {
 
   it('un autre compte sur le même onglet ne voit pas le brouillon', async () => {
     const session = TestBed.inject(SessionService);
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const editor = TestBed.createComponent(Editor);
     editor.componentInstance.text = 'Secret';
     TestBed.inject(FormDrafts).saveAllForExpiry();
     editor.destroy();
-    session.start(demoSession('INSCRIPTION_AGENT'));
+    session.start(testSession('INSCRIPTION_AGENT'));
     const other = TestBed.createComponent(Editor);
     await microtask();
     expect(other.componentInstance.text).toBe('');

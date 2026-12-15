@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { Role } from '../../../core/auth/role';
 import { SessionService } from '../../../core/auth/session.service';
 import { InboxPage } from './inbox-page';
@@ -30,7 +30,7 @@ describe('InboxPage (point 17)', () => {
       imports: [InboxPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(SessionService).start(demoSession(role));
+    TestBed.inject(SessionService).start(testSession(role));
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(InboxPage);
     TestBed.tick();

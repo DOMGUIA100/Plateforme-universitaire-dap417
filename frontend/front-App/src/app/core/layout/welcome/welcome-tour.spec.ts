@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { ROLES } from '../../auth/role';
-import { demoSession } from '../../auth/demo-session';
+import { testSession } from '../../auth/test-session';
 import { SessionService } from '../../auth/session.service';
 import { TOURS, WelcomeBanner, markTourDone, tourDone } from './welcome-tour';
 
@@ -53,7 +53,7 @@ describe('Visite guidée', () => {
   }
 
   it('« Plus tard » retire le bandeau, et il ne revient pas', async () => {
-    TestBed.inject(SessionService).start(demoSession('FINANCE_AGENT'));
+    TestBed.inject(SessionService).start(testSession('FINANCE_AGENT'));
     let fixture = await banner();
     const root = () => fixture.nativeElement as HTMLElement;
     expect(root().querySelector('[data-testid="tour-banner"]')).not.toBeNull();
@@ -65,7 +65,7 @@ describe('Visite guidée', () => {
   });
 
   it('pas de bandeau pour l’étudiant, qui a déjà sa carte d’accueil', async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const fixture = await banner();
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="tour-banner"]'),
@@ -73,7 +73,7 @@ describe('Visite guidée', () => {
   });
 
   it('« Commencer » ouvre la visite du rôle, que l’on parcourt jusqu’au bout', async () => {
-    TestBed.inject(SessionService).start(demoSession('ACADEMIC_AGENT'));
+    TestBed.inject(SessionService).start(testSession('ACADEMIC_AGENT'));
     const fixture = await banner();
     (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('[data-testid="tour-start"]')!
@@ -89,6 +89,6 @@ describe('Visite guidée', () => {
     expect(text()).toContain('Une note publiée ne se modifie plus');
     expect(document.querySelector('[data-testid="tour-next"]')).toBeNull();
     expect(document.querySelector('[data-testid="tour-finish"]')).not.toBeNull();
-    expect(tourDone(demoSession('ACADEMIC_AGENT').userId)).toBe(true);
+    expect(tourDone(testSession('ACADEMIC_AGENT').userId)).toBe(true);
   });
 });

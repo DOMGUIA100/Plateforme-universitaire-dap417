@@ -81,8 +81,9 @@ services:
       DB_PASSWORD: ${AUTH_DB_PASS:-auth_dev_pass}
       # Vide en développement : clé éphémère. Fichier PEM monté en production (docker-compose.prod.yml).
       JWT_PRIVATE_KEY_PATH: ${JWT_PRIVATE_KEY_PATH:-}
-      AUTH_DEMO_ACCOUNTS: ${AUTH_DEMO_ACCOUNTS:-true}
-      AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:-Demo2026!}
+      # Premier administrateur (créé s'il n'en existe aucun). Aucun compte de démonstration.
+      AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-}
       # « Mot de passe oublié » : e-mails visibles dans MailHog (http://localhost:8025).
       MAIL_HOST: mailhog
       MAIL_PORT: 1025

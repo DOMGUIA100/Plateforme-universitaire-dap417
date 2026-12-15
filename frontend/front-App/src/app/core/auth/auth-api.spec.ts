@@ -20,7 +20,7 @@ describe('sessionFromAuthResponse', () => {
     expect(session.displayName).toBe('amina.manga@univ.test');
   });
 
-  it("ne plante pas sur un jeton illisible", () => {
+  it('ne plante pas sur un jeton illisible', () => {
     expect(decodeJwtPayload('pas-un-jwt')).toEqual({});
     expect(decodeJwtPayload('a.%%%.c')).toEqual({});
     const session = sessionFromAuthResponse({ ...authResponse({}), accessToken: 'illisible' });

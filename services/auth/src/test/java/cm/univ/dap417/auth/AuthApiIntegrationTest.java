@@ -44,7 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Service Authentification contre un vrai PostgreSQL 16 (Testcontainers) et les migrations Flyway.
  * Chaque test cite l'exigence ou le test du catalogue (cahier §12.2) qu'il couvre.
  */
-@SpringBootTest(properties = {"auth.demo-accounts.enabled=true", "auth.demo-accounts.password=Demo2026!"})
+@SpringBootTest(properties = {"auth.test-accounts.enabled=true", "auth.test-accounts.password=Demo2026!"})
 @AutoConfigureMockMvc
 @Testcontainers
 class AuthApiIntegrationTest {

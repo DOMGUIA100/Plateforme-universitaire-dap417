@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../../app.routes';
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 
 describe('AccessDeniedPage', () => {
@@ -20,7 +20,7 @@ describe('AccessDeniedPage', () => {
     (harness.routeNativeElement?.textContent ?? '').replace(/\s+/g, ' ');
 
   it('explique la page refusée, les rôles requis, le rôle actuel et qui contacter', async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/agent/paiements');
 
@@ -39,7 +39,7 @@ describe('AccessDeniedPage', () => {
   }, 20_000);
 
   it("renvoie un agent vers la scolarité pour une page d'étudiant", async () => {
-    TestBed.inject(SessionService).start(demoSession('FINANCE_AGENT'));
+    TestBed.inject(SessionService).start(testSession('FINANCE_AGENT'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/etudiant/paiements');
     const content = text(harness);
@@ -53,7 +53,7 @@ describe('AccessDeniedPage', () => {
   }, 20_000);
 
   it('reste compréhensible quand la page est rechargée (contexte perdu)', async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     history.replaceState(null, '');
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/acces-refuse');
@@ -71,7 +71,7 @@ describe('AccessDeniedPage', () => {
 
   it('« Changer de compte » ferme la session et revient ensuite à la page demandée', async () => {
     const session = TestBed.inject(SessionService);
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/admin/comptes');
     harness

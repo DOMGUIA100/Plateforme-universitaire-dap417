@@ -96,13 +96,6 @@
         Pas encore de compte ?
         <a routerLink="/inscription" data-testid="go-register">Créer un compte étudiant</a>
       </p>
-
-      @if (devMode) {
-        <!-- Chargé à la demande : jamais téléchargé par le build de production. -->
-        @defer {
-          <app-demo-sign-in [returnUrl]="retour()" />
-        }
-      }
     </mat-card-content>
   </mat-card>
 </main>

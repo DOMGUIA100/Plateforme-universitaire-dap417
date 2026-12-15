@@ -14,6 +14,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID>,
 
     boolean existsByEmail(String email);
 
+    boolean existsByRole(Role role);
+
     static Specification<UserAccount> hasRole(Role role) {
         return (root, query, cb) -> role == null ? null : cb.equal(root.get("role"), role);
     }

@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { FormDrafts } from '../forms/drafts';
 import { authInterceptor } from './auth.interceptor';
-import { demoSession } from './demo-session';
+import { testSession } from './test-session';
 import { SessionService } from './session.service';
 
 describe('authInterceptor', () => {
@@ -28,10 +28,10 @@ describe('authInterceptor', () => {
   afterEach(() => backend.verify());
 
   it('ajoute le jeton aux appels /api/ quand une session existe', () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     http.get('/api/enrollments/my').subscribe();
     const request = backend.expectOne('/api/enrollments/my');
-    expect(request.request.headers.get('Authorization')).toBe('Bearer demo-student');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-student');
     request.flush({});
   });
 
@@ -43,7 +43,7 @@ describe('authInterceptor', () => {
   });
 
   it("n'envoie jamais le jeton à un autre domaine", () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     http.get('https://exemple.org/api/x').subscribe();
     const request = backend.expectOne('https://exemple.org/api/x');
     expect(request.request.headers.has('Authorization')).toBe(false);
@@ -63,7 +63,7 @@ describe('authInterceptor', () => {
 
   it('termine la session et renvoie vers la connexion sur 401', () => {
     const session = TestBed.inject(SessionService);
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     let failed = false;
     http.get('/api/enrollments/my').subscribe({ error: () => (failed = true) });
@@ -77,7 +77,7 @@ describe('authInterceptor', () => {
   });
 
   it('point 3 : sur 401, les saisies en cours sont enregistrées avant la fin de session', () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const drafts = TestBed.inject(FormDrafts);
     const saved: string[] = [];
     drafts.register(() => saved.push(TestBed.inject(SessionService).session()?.userId ?? 'aucune'));
@@ -86,13 +86,13 @@ describe('authInterceptor', () => {
       .expectOne('/api/enrollments/my')
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     // Enregistré pendant que la session existait encore (clé propre au compte).
-    expect(saved).toEqual([demoSession('STUDENT').userId]);
+    expect(saved).toEqual([testSession('STUDENT').userId]);
     expect(drafts.leavingForExpiry()).toBe(true);
   });
 
   it('laisse la page de connexion traiter un 401 (identifiants incorrects)', () => {
     const session = TestBed.inject(SessionService);
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
     http.post('/api/auth/login', {}).subscribe({ error: () => undefined });
     backend.expectOne('/api/auth/login').flush(null, { status: 401, statusText: 'Unauthorized' });

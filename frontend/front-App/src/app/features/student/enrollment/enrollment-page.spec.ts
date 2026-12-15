@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { Enrollment, Formation } from '../../../shared/domain/enrollments';
 import { EnrollmentPage } from './enrollment-page';
@@ -55,7 +55,7 @@ describe('EnrollmentPage', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     if (withSession) {
-      TestBed.inject(SessionService).start(demoSession('STUDENT'));
+      TestBed.inject(SessionService).start(testSession('STUDENT'));
     }
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(EnrollmentPage);

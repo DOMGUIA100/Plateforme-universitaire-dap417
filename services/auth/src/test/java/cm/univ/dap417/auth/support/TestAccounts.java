@@ -1,4 +1,8 @@
-package cm.univ.dap417.auth.user;
+package cm.univ.dap417.auth.support;
+
+import cm.univ.dap417.auth.user.Role;
+import cm.univ.dap417.auth.user.UserAccount;
+import cm.univ.dap417.auth.user.UserAccountRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,15 +19,15 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Comptes de test, un par rôle (cahier §13.3 : « README + comptes de test fournis »).
- * Activés par AUTH_DEMO_ACCOUNTS=true, jamais en production. Créés seulement s'ils n'existent pas.
- * Les identifiants sont ceux des exemples du contrat d'API et de l'interface.
+ * Jeu d'essai des tests d'intégration : un compte par rôle, créé dans la base de test seulement.
+ * Ces comptes ne sont plus livrés avec l'application (aucun compte de démonstration en service).
+ * Activé par la propriété de test {@code auth.test-accounts.enabled=true}.
  */
 @Component
-@ConditionalOnProperty(name = "auth.demo-accounts.enabled", havingValue = "true")
-public class DemoAccounts implements ApplicationRunner {
+@ConditionalOnProperty(name = "auth.test-accounts.enabled", havingValue = "true")
+public class TestAccounts implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(DemoAccounts.class);
+    private static final Logger log = LoggerFactory.getLogger(TestAccounts.class);
 
     record Demo(String id, String email, String firstName, String lastName, Role role) {
     }
@@ -40,8 +44,8 @@ public class DemoAccounts implements ApplicationRunner {
     private final Clock clock;
     private final String password;
 
-    public DemoAccounts(UserAccountRepository users, PasswordEncoder passwordEncoder, Clock clock,
-                        @Value("${auth.demo-accounts.password}") String password) {
+    public TestAccounts(UserAccountRepository users, PasswordEncoder passwordEncoder, Clock clock,
+                        @Value("${auth.test-accounts.password}") String password) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
@@ -62,7 +66,6 @@ public class DemoAccounts implements ApplicationRunner {
                     clock.instant()));
             created++;
         }
-        log.warn("Comptes de démonstration actifs ({} créé(s)) : à désactiver en production (AUTH_DEMO_ACCOUNTS=false).",
-                created);
+        log.info("Jeu d'essai des tests : {} compte(s) créé(s).", created);
     }
 }

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { demoSession } from '../../auth/demo-session';
+import { testSession } from '../../auth/test-session';
 import { SessionService } from '../../auth/session.service';
 import { Shell } from './shell';
 
@@ -51,7 +51,7 @@ describe('Shell', () => {
   });
 
   it("affiche le menu de l'étudiant et le lien vers ses notifications", async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const fixture = await renderShell();
     const root = fixture.nativeElement as HTMLElement;
 
@@ -63,7 +63,7 @@ describe('Shell', () => {
   });
 
   it("affiche le menu de l'administrateur sans lien de notifications", async () => {
-    TestBed.inject(SessionService).start(demoSession('ADMIN'));
+    TestBed.inject(SessionService).start(testSession('ADMIN'));
     const fixture = await renderShell();
     const root = fixture.nativeElement as HTMLElement;
 
@@ -81,7 +81,7 @@ describe('Shell', () => {
   });
 
   it('signale dans le menu les pièces refusées, le dossier à compléter et les notifications non lues', async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const fixture = await renderShell(
       2,
       [
@@ -127,7 +127,7 @@ describe('Shell', () => {
   });
 
   it('propose un lien d’évitement vers le contenu principal', async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const fixture = await renderShell();
     const root = fixture.nativeElement as HTMLElement;
 
@@ -139,7 +139,7 @@ describe('Shell', () => {
 
   it('déconnecte et renvoie vers la page de connexion', async () => {
     const session = TestBed.inject(SessionService);
-    session.start(demoSession('STUDENT'));
+    session.start(testSession('STUDENT'));
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const fixture = await renderShell();
@@ -151,7 +151,7 @@ describe('Shell', () => {
   });
 
   it('affiche le nombre de notifications non lues dans le libellé du lien', async () => {
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     const fixture = await renderShell(3);
     const link = (fixture.nativeElement as HTMLElement).querySelector(
       '[data-testid="notifications-link"]',

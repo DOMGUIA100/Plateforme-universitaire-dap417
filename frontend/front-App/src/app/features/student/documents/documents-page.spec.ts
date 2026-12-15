@@ -3,13 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { StudentDocument } from '../../../shared/domain/documents';
 import { DocumentsPage } from './documents-page';
 import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
 
-const session = demoSession('STUDENT');
+const session = testSession('STUDENT');
 const listUrl = `/api/students/${session.userId}/documents`;
 
 const DOCUMENTS: StudentDocument[] = [

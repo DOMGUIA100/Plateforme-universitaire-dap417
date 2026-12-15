@@ -17,7 +17,7 @@ docker compose up --build
 | PostgreSQL 16 (6 schémas, 6 utilisateurs) | `localhost:5432` | en place |
 | MailHog (e-mails de démonstration) | http://localhost:8025 | en place |
 | API Gateway (seul point d'entrée) | http://localhost:8080 | en place : [`services/gateway`](services/gateway/README.md) |
-| Service Authentification | réseau interne (et `127.0.0.1:8081` en développement) | en place : [`services/auth`](services/auth/README.md) ; comptes de test `admin@univ.test` … mot de passe `Demo2026!` |
+| Service Authentification | réseau interne (et `127.0.0.1:8081` en développement) | en place : [`services/auth`](services/auth/README.md) ; aucun compte de démonstration, premier administrateur par `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` |
 | Étudiants, Inscriptions (M2) | réseau interne, derrière la Gateway | en place : [`services/etudiants`](services/etudiants), [`services/inscriptions`](services/inscriptions) ; jeton RS256 vérifié par le JWKS ; documentation : [`docs/membre-2`](docs/membre-2/README.md) |
 | Paiements, Résultats, Notifications | réseau interne uniquement, derrière la Gateway | ajoutés à `docker-compose.yml` à leur arrivée dans `services/` ; d'ici là, la Gateway répond 503, et les appels internes de M2 vont au simulateur `mock-partners` |
 | Interface Angular | `frontend/front-App` : `npm start` (serveur simulé) ou `npm run start:gateway` (pile réelle) | voir son README |

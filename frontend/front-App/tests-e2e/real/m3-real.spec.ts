@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+import { signInAsAgent } from './accounts';
+
 /**
  * Lot M3 sur la vraie pile (Gateway, Résultats, Notifications) : la scolarité saisit une note en brouillon,
  * l'étudiant ne la voit pas, la scolarité publie, l'étudiant la voit et reçoit la notification (RG4, RG7).
  */
 test('résultats : brouillon invisible, publication, note visible et notification', async ({
   page,
+  request,
 }) => {
   test.setTimeout(120_000);
   const email = `resultats-${Date.now()}@univ.test`;
@@ -54,7 +57,7 @@ test('résultats : brouillon invisible, publication, note visible et notificatio
   await logout();
 
   // Scolarité : note en brouillon
-  await page.getByTestId('demo-login-ACADEMIC_AGENT').click();
+  await signInAsAgent(page, request, 'ACADEMIC_AGENT');
   await expect(page).toHaveURL(/\/agent\/notes$/);
   // Recherche par nom dans le service Étudiants (Résultats → Étudiants), puis choix dans la liste.
   await page.getByTestId('student-picker').fill('BELLO');
@@ -74,7 +77,7 @@ test('résultats : brouillon invisible, publication, note visible et notificatio
   await logout();
 
   // Scolarité : publication de cette UE seulement
-  await page.getByTestId('demo-login-ACADEMIC_AGENT').click();
+  await signInAsAgent(page, request, 'ACADEMIC_AGENT');
   await expect(page).toHaveURL(/\/agent\/notes$/);
   await page.goto('/agent/publication');
   await page.getByLabel('Année universitaire').fill('2026-2027');

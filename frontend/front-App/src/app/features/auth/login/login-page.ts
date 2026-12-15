@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, input, isDevMode, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,7 +14,6 @@ import { SessionService } from '../../../core/auth/session.service';
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import { homePathFor } from '../../../core/layout/navigation';
 import { APP_NAME } from '../../../core/layout/page-title.strategy';
-import { DemoSignIn } from '../demo-sign-in/demo-sign-in';
 import {
   EMAIL_PATTERN,
   applyServerFieldErrors,
@@ -40,7 +39,6 @@ import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    DemoSignIn,
   ],
   templateUrl: './login-page.html',
   styleUrl: '../auth-layout.scss',
@@ -59,7 +57,6 @@ export class LoginPage {
   readonly reinitialise = input<string>();
 
   protected readonly appName = APP_NAME;
-  protected readonly devMode = isDevMode();
   protected readonly submitting = signal(false);
   protected readonly passwordVisible = signal(false);
   protected readonly failure = signal<UserError | null>(null);

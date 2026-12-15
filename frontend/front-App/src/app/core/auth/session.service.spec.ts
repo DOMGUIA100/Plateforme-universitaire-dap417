@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { demoSession } from './demo-session';
+import { testSession } from './test-session';
 import { SessionService } from './session.service';
 
 describe('SessionService', () => {
@@ -14,7 +14,7 @@ describe('SessionService', () => {
 
   it('démarre, conserve puis termine une session', () => {
     const service = TestBed.inject(SessionService);
-    service.start(demoSession('STUDENT'));
+    service.start(testSession('STUDENT'));
 
     expect(service.isActive()).toBe(true);
     expect(service.role()).toBe('STUDENT');
@@ -28,13 +28,13 @@ describe('SessionService', () => {
 
   it('considère une session expirée comme inactive', () => {
     const service = TestBed.inject(SessionService);
-    const session = demoSession('ADMIN', 0);
+    const session = testSession('ADMIN', 0);
     service.start(session);
     expect(service.isActive(session.expiresAt + 1)).toBe(false);
   });
 
   it('restaure la session après un rechargement de page', () => {
-    sessionStorage.setItem('dap417.session', JSON.stringify(demoSession('FINANCE_AGENT')));
+    sessionStorage.setItem('dap417.session', JSON.stringify(testSession('FINANCE_AGENT')));
     const service = TestBed.inject(SessionService);
     expect(service.role()).toBe('FINANCE_AGENT');
   });
@@ -42,7 +42,7 @@ describe('SessionService', () => {
   it('ignore une session stockée illisible ou au rôle inconnu', () => {
     sessionStorage.setItem(
       'dap417.session',
-      JSON.stringify({ ...demoSession('STUDENT'), role: 'SUPER_ADMIN' }),
+      JSON.stringify({ ...testSession('STUDENT'), role: 'SUPER_ADMIN' }),
     );
     const service = TestBed.inject(SessionService);
     expect(service.role()).toBeNull();
@@ -51,7 +51,7 @@ describe('SessionService', () => {
 
   it('vérifie les rôles', () => {
     const service = TestBed.inject(SessionService);
-    service.start(demoSession('INSCRIPTION_AGENT'));
+    service.start(testSession('INSCRIPTION_AGENT'));
     expect(service.hasRole('INSCRIPTION_AGENT', 'ADMIN')).toBe(true);
     expect(service.hasRole('STUDENT')).toBe(false);
   });

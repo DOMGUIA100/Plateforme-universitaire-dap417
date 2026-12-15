@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+import { ADMIN, ensureAgent, requireAdmin, signInWith } from './accounts';
+
 /**
  * Parcours M1 sur la pile réelle (docker compose) : Gateway + service Authentification + PostgreSQL.
- * Les comptes de démonstration sont créés par le service (AUTH_DEMO_ACCOUNTS=true, mot de passe Demo2026!).
+ * Aucun compte de démonstration : l'administrateur est celui de la pile (REAL_ADMIN_EMAIL / REAL_ADMIN_PASSWORD).
  */
-declare const process: { env: Record<string, string | undefined> };
-
-const DEMO_PASSWORD = process.env['AUTH_DEMO_PASSWORD'] ?? 'Demo2026!';
 
 test("création d'un compte étudiant puis reconnexion avec ce compte", async ({ page }) => {
   const email = `e2e-${Date.now()}@univ.test`;
@@ -44,31 +43,42 @@ test("création d'un compte étudiant puis reconnexion avec ce compte", async ({
   await expect(page).toHaveURL(/\/etudiant$/);
 });
 
-test('mauvais mot de passe : message du vrai service, sans indiquer si le compte existe', async ({ page }) => {
+test('mauvais mot de passe : message du vrai service, sans indiquer si le compte existe', async ({
+  page,
+}) => {
   await page.goto('/connexion');
-  await page.getByLabel('Adresse e-mail').fill('admin@univ.test');
+  requireAdmin();
+  await page.getByLabel('Adresse e-mail').fill(ADMIN.email);
   await page.getByLabel('Mot de passe', { exact: true }).fill('mauvais-mot-de-passe');
   await page.getByRole('button', { name: 'Se connecter' }).click();
-  await expect(page.getByTestId('login-error')).toContainText('Adresse e-mail ou mot de passe incorrect.');
+  await expect(page.getByTestId('login-error')).toContainText(
+    'Adresse e-mail ou mot de passe incorrect.',
+  );
 });
 
-test("l'administrateur se connecte et voit la santé des services à travers la Gateway", async ({ page }) => {
-  await page.goto('/connexion');
-  await page.getByLabel('Adresse e-mail').fill('admin@univ.test');
-  await page.getByLabel('Mot de passe', { exact: true }).fill(DEMO_PASSWORD);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
+test("l'administrateur se connecte et voit la santé des services à travers la Gateway", async ({
+  page,
+  request,
+}) => {
+  requireAdmin();
+  const finance = await ensureAgent(request, 'FINANCE_AGENT');
+  await signInWith(page, ADMIN.email, ADMIN.password);
   await expect(page).toHaveURL(/\/agent\/inscriptions$/);
 
   await page.goto('/admin/sante');
   // Les six services sont déployés : UP avec un temps de réponse.
   const services = page.getByTestId('service');
   await expect(services).toHaveCount(6);
-  await expect(services.filter({ hasText: 'Authentification' })).toHaveAttribute('data-status', 'UP');
+  await expect(services.filter({ hasText: 'Authentification' })).toHaveAttribute(
+    'data-status',
+    'UP',
+  );
   await expect(services.filter({ hasText: 'Authentification' })).toContainText('Temps de réponse');
   await expect(services.filter({ hasText: 'Paiements' })).toHaveAttribute('data-status', 'UP');
   await expect(services.filter({ hasText: 'Résultats' })).toHaveAttribute('data-status', 'UP');
 
   // La liste des comptes vient du vrai service (rôle ADMIN vérifié par la Gateway puis par le service).
   await page.goto('/admin/comptes');
-  await expect(page.getByText('agent.finances@univ.test')).toBeVisible();
+  await page.getByTestId('search').fill(finance.email);
+  await expect(page.getByText(finance.email)).toBeVisible();
 });

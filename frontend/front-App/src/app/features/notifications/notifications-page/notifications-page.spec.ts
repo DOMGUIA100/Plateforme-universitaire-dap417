@@ -10,7 +10,7 @@ import {
 import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { MARK_ALL_UNDO_MS, NotificationsPage } from './notifications-page';
 
@@ -40,7 +40,7 @@ describe('NotificationsPage', () => {
       imports: [NotificationsPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(NotificationsPage);
     root = fixture.nativeElement;

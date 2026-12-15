@@ -1,5 +1,7 @@
 import { Locator, Page } from '@playwright/test';
 
+import { HOME, testSession } from './test-session';
+
 /**
  * Page Objects : ils savent OÙ cliquer et QUOI lire, jamais ce qui est attendu.
  * Les assertions restent dans les fichiers de test.
@@ -22,10 +24,23 @@ export class LoginPage {
   readonly submitButton = () => this.page.getByRole('button', { name: 'Se connecter' });
   readonly error = () => this.page.getByTestId('login-error');
 
-  /** Connexion de démonstration (développement) : une session par rôle sans service Authentification. */
+  /**
+   * Session de test du rôle (serveur simulé), posée dans l'onglet ; puis, comme après une vraie
+   * connexion, retour à la page demandée (`?retour=`) ou à l'accueil du rôle. À appeler depuis une
+   * page de l'application (la connexion, en général).
+   */
   async signInAs(role: Role): Promise<void> {
-    await this.page.getByTestId(`demo-login-${role}`).click();
+    await this.page.evaluate(
+      (session) => sessionStorage.setItem('dap417.session', JSON.stringify(session)),
+      testSession(role),
+    );
+    const retour = new URL(this.page.url()).searchParams.get('retour');
+    const target =
+      retour && retour.startsWith('/') && !retour.startsWith('//') ? retour : HOME[role];
+    await this.page.goto(target);
     await this.page.waitForURL((url) => !url.pathname.startsWith('/connexion'));
+    // Comme après une vraie connexion : l'en-tête de l'application est affiché.
+    await this.page.getByTestId('user-menu').waitFor();
   }
 
   /** Vrai formulaire de connexion (POST /api/auth/login). */
@@ -46,7 +61,13 @@ export class RegisterPage {
     await this.page.goto('/inscription');
   }
 
-  async fill(values: { firstName: string; lastName: string; email: string; password: string; confirm?: string }) {
+  async fill(values: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    confirm?: string;
+  }) {
     await this.page.getByLabel('Prénom').fill(values.firstName);
     await this.page.getByLabel('Nom', { exact: true }).fill(values.lastName);
     await this.page.getByLabel('Adresse e-mail').fill(values.email);

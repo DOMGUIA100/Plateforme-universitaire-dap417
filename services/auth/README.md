@@ -35,18 +35,13 @@ Comptes, mots de passe BCrypt, rôles, émission du JWT (cahier §5 et §9). Con
 | `DB_USERNAME`, `DB_PASSWORD` | `auth_user`, `auth_dev_pass` | Utilisateur SQL du schéma `schema_auth` |
 | `JWT_PRIVATE_KEY_PATH` | vide | Clé RSA PEM PKCS#8. Si la variable est vide, une clé éphémère est générée au démarrage (développement seulement) |
 | `JWT_TTL` | `PT15M` | Durée de vie du jeton |
-| `AUTH_DEMO_ACCOUNTS` | `false` (`true` dans `docker-compose.yml`) | Crée les comptes de test |
-| `AUTH_DEMO_PASSWORD` | `Demo2026!` | Leur mot de passe |
+| `AUTH_ADMIN_EMAIL` | vide | Adresse du premier administrateur |
+| `AUTH_ADMIN_PASSWORD` | vide | Son mot de passe initial (12 caractères au moins) |
+| `AUTH_ADMIN_FIRST_NAME`, `AUTH_ADMIN_LAST_NAME` | `Administrateur`, `PLATEFORME` | Son nom affiché |
 
-Comptes de test, créés seulement si `AUTH_DEMO_ACCOUNTS=true`. Leurs identifiants sont ceux des exemples du contrat :
+Aucun compte de démonstration n'est livré. Au démarrage, s'il n'existe encore **aucun** administrateur, le service crée celui de `AUTH_ADMIN_EMAIL` (ou donne le rôle ADMIN au compte existant de cette adresse). Ensuite, la variable n'a plus d'effet : un redémarrage ne recrée rien et ne remet pas le mot de passe à zéro. Les étudiants s'inscrivent eux-mêmes ; l'administrateur attribue les rôles d'agent dans « Comptes et rôles ».
 
-| E-mail | Rôle |
-|---|---|
-| `amina.manga@univ.test` | STUDENT |
-| `agent.inscriptions@univ.test` | INSCRIPTION_AGENT |
-| `agent.finances@univ.test` | FINANCE_AGENT |
-| `agent.scolarite@univ.test` | ACADEMIC_AGENT |
-| `admin@univ.test` | ADMIN |
+Les tests d'intégration créent leur propre jeu d'essai, un compte par rôle, dans la base de test (`src/test/.../support/TestAccounts.java`).
 
 ## Tests
 

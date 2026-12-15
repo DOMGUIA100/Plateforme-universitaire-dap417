@@ -64,9 +64,13 @@ auth:
   # Adresse de l'interface, utilisée dans le lien envoyé par e-mail.
   frontend-url: ${FRONTEND_URL:http://localhost:4200}
   mail-from: ${MAIL_FROM:no-reply@univ.test}
-  demo-accounts:
-    enabled: ${AUTH_DEMO_ACCOUNTS:false}
-    password: ${AUTH_DEMO_PASSWORD:Demo2026!}
+  # Premier administrateur, créé au démarrage s'il n'en existe aucun (jamais écrasé ensuite).
+  # Aucun compte de démonstration n'est livré.
+  initial-admin:
+    email: ${AUTH_ADMIN_EMAIL:}
+    password: ${AUTH_ADMIN_PASSWORD:}
+    first-name: ${AUTH_ADMIN_FIRST_NAME:Administrateur}
+    last-name: ${AUTH_ADMIN_LAST_NAME:PLATEFORME}
 
 logging:
   pattern:

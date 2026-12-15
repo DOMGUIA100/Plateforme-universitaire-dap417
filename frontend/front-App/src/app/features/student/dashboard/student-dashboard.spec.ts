@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { StudentDashboard } from './student-dashboard';
 
@@ -38,7 +38,7 @@ describe('StudentDashboard', () => {
       imports: [StudentDashboard],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    TestBed.inject(SessionService).start(testSession('STUDENT'));
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(StudentDashboard);
     root = fixture.nativeElement;

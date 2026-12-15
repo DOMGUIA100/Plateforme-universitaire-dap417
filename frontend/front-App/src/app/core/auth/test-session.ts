@@ -1,14 +1,12 @@
-import { Role, ROLE_LABELS } from './role';
+import { Role } from './role';
 import { Session } from './session.service';
 
 /**
- * Sessions de démonstration pour développer avec le serveur simulé (Prism),
- * en attendant la page de connexion de M1. Prism vérifie seulement la présence
- * de l'en-tête Authorization, pas la validité du jeton.
- *
- * Les identifiants reprennent ceux des exemples du contrat d'API.
+ * Sessions fictives pour les tests unitaires (aucun compte, aucun mot de passe : l'application
+ * n'a plus de comptes de démonstration). Les identifiants reprennent les exemples du contrat d'API,
+ * que renvoie aussi le serveur simulé (Prism).
  */
-const DEMO_USERS: Record<Role, { userId: string; email: string; displayName: string }> = {
+const TEST_USERS: Record<Role, { userId: string; email: string; displayName: string }> = {
   STUDENT: {
     userId: '5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f',
     email: 'amina.manga@univ.test',
@@ -36,18 +34,14 @@ const DEMO_USERS: Record<Role, { userId: string; email: string; displayName: str
   },
 };
 
-const DEMO_DURATION_MS = 8 * 60 * 60 * 1000;
+const TEST_DURATION_MS = 8 * 60 * 60 * 1000;
 
-export function demoSession(role: Role, now: number = Date.now()): Session {
-  const user = DEMO_USERS[role];
+export function testSession(role: Role, now: number = Date.now()): Session {
+  const user = TEST_USERS[role];
   return {
     ...user,
     role,
-    accessToken: `demo-${role.toLowerCase()}`,
-    expiresAt: now + DEMO_DURATION_MS,
+    accessToken: `test-${role.toLowerCase()}`,
+    expiresAt: now + TEST_DURATION_MS,
   };
-}
-
-export function demoUserLabel(role: Role): string {
-  return `${DEMO_USERS[role].displayName} — ${ROLE_LABELS[role]}`;
 }

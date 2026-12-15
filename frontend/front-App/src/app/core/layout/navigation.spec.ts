@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../app.routes';
-import { demoSession } from '../auth/demo-session';
+import { testSession } from '../auth/test-session';
 import { ROLES } from '../auth/role';
 import { SessionService } from '../auth/session.service';
 import { NAV_ITEMS, homePathFor, navigationFor } from './navigation';
@@ -46,7 +46,7 @@ describe('navigation et gardes de route', () => {
 
   for (const role of ROLES) {
     it(`respecte les droits du rôle ${role}`, async () => {
-      TestBed.inject(SessionService).start(demoSession(role));
+      TestBed.inject(SessionService).start(testSession(role));
       const harness = await RouterTestingHarness.create();
       const router = TestBed.inject(Router);
 
@@ -66,7 +66,7 @@ describe('navigation et gardes de route', () => {
   });
 
   it("redirige l'accueil vers la page du rôle", async () => {
-    TestBed.inject(SessionService).start(demoSession('ACADEMIC_AGENT'));
+    TestBed.inject(SessionService).start(testSession('ACADEMIC_AGENT'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
     expect(TestBed.inject(Router).url).toBe('/agent/notes');

@@ -39,8 +39,9 @@ services:
     environment:
       DB_PASSWORD: ${AUTH_DB_PASS:?AUTH_DB_PASS manquant dans .env.prod}
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt_private_key
-      AUTH_DEMO_ACCOUNTS: ${AUTH_DEMO_ACCOUNTS:-false}
-      AUTH_DEMO_PASSWORD: ${AUTH_DEMO_PASSWORD:?AUTH_DEMO_PASSWORD manquant dans .env.prod}
+      # Premier administrateur : à définir dans .env.prod pour la première mise en service.
+      AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-}
       # « Mot de passe oublié » : serveur SMTP de l'université (MailHog n'existe pas en production).
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}

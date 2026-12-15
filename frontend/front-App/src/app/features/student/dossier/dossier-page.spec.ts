@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { StudentDocument } from '../../../shared/domain/documents';
 import { Enrollment, EnrollmentHistory } from '../../../shared/domain/enrollments';
@@ -135,7 +135,7 @@ describe('DossierPage', () => {
 });
 
 describe('DossierPage — pièces à corriger', () => {
-  const session = demoSession('STUDENT');
+  const session = testSession('STUDENT');
   const documentsUrl = `/api/students/${session.userId}/documents`;
   let fixture: ComponentFixture<DossierPage>;
   let http: HttpTestingController;

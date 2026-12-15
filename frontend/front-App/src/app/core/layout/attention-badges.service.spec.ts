@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { ApiMutations } from '../api/api-mutations';
-import { demoSession } from '../auth/demo-session';
+import { testSession } from '../auth/test-session';
 import { Role } from '../auth/role';
 import { SessionService } from '../auth/session.service';
 import { AttentionBadgesService } from './attention-badges.service';
@@ -26,7 +26,7 @@ describe('AttentionBadgesService — agents (point 18)', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    TestBed.inject(SessionService).start(demoSession(role));
+    TestBed.inject(SessionService).start(testSession(role));
     http = TestBed.inject(HttpTestingController);
     const service = TestBed.inject(AttentionBadgesService);
     TestBed.tick();

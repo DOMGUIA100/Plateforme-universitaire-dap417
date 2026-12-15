@@ -2,12 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { demoSession } from '../../../core/auth/demo-session';
+import { testSession } from '../../../core/auth/test-session';
 import { SessionService } from '../../../core/auth/session.service';
 import { AccountsPage, SEARCH_DEBOUNCE_MS } from './accounts-page';
 import { User } from './role-change-dialog';
 
-const admin = demoSession('ADMIN');
+const admin = testSession('ADMIN');
 
 const USERS: User[] = [
   {
