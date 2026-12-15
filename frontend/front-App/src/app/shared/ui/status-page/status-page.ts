@@ -1,7 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
+
+import { SessionService } from '../../../core/auth/session.service';
 
 /** Page pleine (accès refusé, page introuvable), hors du shell. Données fournies par la route. */
 @Component({
@@ -12,7 +14,9 @@ import { RouterLink } from '@angular/router';
       <mat-icon class="icon" aria-hidden="true">{{ icon() }}</mat-icon>
       <h1>{{ heading() }}</h1>
       <p>{{ message() }}</p>
-      <a mat-flat-button routerLink="/">Retour à l'accueil</a>
+      <a mat-flat-button routerLink="/" data-testid="status-home">
+        {{ signedIn() ? 'Retour à mon espace' : 'Aller à la connexion' }}
+      </a>
     </main>
   `,
   styles: `
@@ -46,4 +50,8 @@ export class StatusPage {
   readonly icon = input('info');
   readonly heading = input('');
   readonly message = input('');
+  private readonly session = inject(SessionService);
+  protected readonly signedIn = computed(
+    () => this.session.session() !== null && this.session.isActive(),
+  );
 }

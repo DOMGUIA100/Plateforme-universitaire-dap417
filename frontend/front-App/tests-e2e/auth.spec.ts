@@ -27,6 +27,12 @@ test.describe('Accès et session', () => {
     await page.goto('/admin/comptes');
     await expect(page).toHaveURL(/\/acces-refuse$/);
     await expect(page.getByRole('heading', { name: 'Accès refusé' })).toBeVisible();
+    // La page dit quoi, pour qui, et propose une sortie (amélioration : accès refusé explicite).
+    await expect(page.getByTestId('denied-page')).toContainText('Comptes et rôles');
+    await expect(page.getByTestId('denied-page')).toContainText('Administrateur');
+    await expect(page.getByTestId('denied-role')).toContainText('Étudiant');
+    await page.getByTestId('denied-home').click();
+    await expect(page).toHaveURL(/\/etudiant$/);
   });
 
   test('scénario 8 : un 403 du service est affiché sans proposer de réessayer', async ({
@@ -75,19 +81,28 @@ test.describe('Accès et session', () => {
     await expect(page).toHaveURL(/\/etudiant$/);
   });
 
-  test('mot de passe oublié : lien demandé, nouveau mot de passe, retour à la connexion', async ({ page }) => {
+  test('mot de passe oublié : lien demandé, nouveau mot de passe, retour à la connexion', async ({
+    page,
+  }) => {
     await page.goto('/connexion');
     await page.getByTestId('go-forgot').click();
     await page.getByTestId('forgot-email').fill('amina.manga@univ.test');
     await page.getByTestId('forgot-submit').click();
-    await expect(page.getByTestId('forgot-sent')).toContainText('Si un compte existe pour amina.manga@univ.test');
+    await expect(page.getByTestId('forgot-sent')).toContainText(
+      'Si un compte existe pour amina.manga@univ.test',
+    );
 
     await page.goto('/mot-de-passe/nouveau?token=jeton-de-test');
     await page.getByTestId('reset-password').fill('Nouveau2026!');
     await page.getByTestId('reset-confirm').fill('Nouveau2026!');
-    const reset = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/auth/password/reset'));
+    const reset = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/auth/password/reset'),
+    );
     await page.getByTestId('reset-submit').click();
-    expect((await reset).postDataJSON()).toEqual({ token: 'jeton-de-test', newPassword: 'Nouveau2026!' });
+    expect((await reset).postDataJSON()).toEqual({
+      token: 'jeton-de-test',
+      newPassword: 'Nouveau2026!',
+    });
     await expect(page).toHaveURL(/\/connexion\?reinitialise=1$/);
     await expect(page.getByTestId('password-reset-done')).toBeVisible();
   });
@@ -100,13 +115,21 @@ test.describe('Accès et session', () => {
     await page.getByTestId('password-current').fill('Demo2026!');
     await page.getByTestId('password-new').fill('Nouveau2026!');
     await page.getByTestId('password-confirm').fill('Nouveau2026!');
-    const change = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/auth/password'));
+    const change = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/auth/password'),
+    );
     await page.getByTestId('password-submit').click();
-    expect((await change).postDataJSON()).toEqual({ currentPassword: 'Demo2026!', newPassword: 'Nouveau2026!' });
+    expect((await change).postDataJSON()).toEqual({
+      currentPassword: 'Demo2026!',
+      newPassword: 'Nouveau2026!',
+    });
     await expect(page.getByText('Mot de passe changé.')).toBeVisible();
   });
 
-  test('session bientôt expirée : bandeau d’avertissement et « Rester connecté »', async ({ page, signIn }) => {
+  test('session bientôt expirée : bandeau d’avertissement et « Rester connecté »', async ({
+    page,
+    signIn,
+  }) => {
     await signIn('STUDENT');
     await page.evaluate(() => {
       const key = 'dap417.session';
@@ -116,7 +139,9 @@ test.describe('Accès et session', () => {
     await page.reload();
     const banner = page.getByTestId('session-expiry');
     await expect(banner).toContainText('Votre session expire dans');
-    const refresh = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/auth/refresh'));
+    const refresh = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/auth/refresh'),
+    );
     await banner.getByTestId('session-stay').click();
     await refresh;
     await expect(banner).toBeHidden();
@@ -131,7 +156,10 @@ test.describe('Accès et session', () => {
   });
 });
 
-test('amélioration 26 : une coupure réseau est signalée, puis le retour de la connexion', async ({ page, context }) => {
+test('amélioration 26 : une coupure réseau est signalée, puis le retour de la connexion', async ({
+  page,
+  context,
+}) => {
   await page.goto('/connexion');
   await context.setOffline(true);
   await expect(page.getByTestId('offline-banner')).toContainText('Vous êtes hors connexion');
@@ -140,10 +168,14 @@ test('amélioration 26 : une coupure réseau est signalée, puis le retour de la
   await expect(page.getByTestId('online-banner')).toBeHidden({ timeout: 8000 });
 });
 
-test('amélioration 36 : thème sombre et texte agrandi depuis le menu, mémorisés', async ({ page, signIn }) => {
+test('amélioration 36 : thème sombre et texte agrandi depuis le menu, mémorisés', async ({
+  page,
+  signIn,
+}) => {
   await signIn('STUDENT');
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const fontSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const fontSize = () =>
+    page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   const light = await background();
   const normal = await fontSize();
 

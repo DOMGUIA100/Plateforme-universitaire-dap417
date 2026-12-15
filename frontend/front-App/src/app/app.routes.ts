@@ -39,12 +39,8 @@ export const routes: Routes = [
   {
     path: 'acces-refuse',
     title: 'Accès refusé',
-    component: StatusPage,
-    data: {
-      icon: 'block',
-      heading: 'Accès refusé',
-      message: "Votre profil ne permet pas d'ouvrir cette page.",
-    },
+    loadComponent: () =>
+      import('./shared/ui/access-denied/access-denied-page').then((m) => m.AccessDeniedPage),
   },
   {
     path: '',

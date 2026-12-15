@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router } from '@angular/router';
+import { CanMatchFn, RedirectCommand, Router } from '@angular/router';
 
 import { Role } from './role';
 import { SessionService } from './session.service';
@@ -26,6 +26,14 @@ export function roleGuard(...roles: Role[]): CanMatchFn {
     if (!session.isActive()) {
       return router.createUrlTree(['/connexion']);
     }
-    return session.hasRole(...roles) ? true : router.createUrlTree(['/acces-refuse']);
+    if (session.hasRole(...roles)) {
+      return true;
+    }
+    // La page refusée explique quelle page, pour quels rôles, et qui contacter (l'adresse reste /acces-refuse).
+    const navigation = router.getCurrentNavigation();
+    const attempted = (navigation?.finalUrl ?? navigation?.extractedUrl)?.toString() ?? router.url;
+    return new RedirectCommand(router.createUrlTree(['/acces-refuse']), {
+      state: { denied: { attempted, required: roles } },
+    });
   };
 }
