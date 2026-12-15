@@ -90,6 +90,22 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@univ.test}
       FRONTEND_URL: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN manquant dans .env.prod}
 
+  # Services de M3.
+  payment-service:
+    ports: !reset []
+    logging: *logging
+    environment:
+      DB_PASSWORD: ${PAYMENT_DB_PASS:?PAYMENT_DB_PASS manquant dans .env.prod}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN manquant dans .env.prod}
+      PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET:?PAYMENT_CALLBACK_SECRET manquant dans .env.prod}
+
+  result-service:
+    ports: !reset []
+    logging: *logging
+    environment:
+      DB_PASSWORD: ${RESULT_DB_PASS:?RESULT_DB_PASS manquant dans .env.prod}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN manquant dans .env.prod}
+
   mock-partners:
     logging: *logging
 

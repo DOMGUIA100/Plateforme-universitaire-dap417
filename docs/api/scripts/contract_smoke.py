@@ -41,6 +41,7 @@ SERVICES = [
     ("/api/admin", "gateway", 8080),
     ("/api/auth", "auth", 8081),
     ("/api/payments", "payments", 8084),
+    ("/api/results", "results", 8085),
     ("/api/notifications", "notifications", 8086),
     ("/api/students", "students", 8082),
     ("/api/formations", "enrollments", 8083),
@@ -443,8 +444,14 @@ def gateway_scenario(run: Runner, demo_password: str):
     run.call("[S04] Route interne déguisée (%69nternal), sans jeton", "GET",
              f"/api/payments/%69nternal/by-enrollment/{uuid.uuid4()}",
              "/api/payments/internal/by-enrollment/{enrollmentId}", {403})
-    run.call("[§10] Service non déployé : 503 et non 500", "GET", "/api/payments/my", "/api/payments/my", {503},
-             token=student)
+    run.call("[BF09] Mes paiements à travers la Gateway (service Paiements déployé)", "GET", "/api/payments/my",
+             "/api/payments/my", {200}, token=student)
+    run.call("[BF11] Mes résultats à travers la Gateway (service Résultats déployé)", "GET", "/api/results/my",
+             "/api/results/my", {200}, token=student)
+    run.call("[RG4] Saisie de note refusée à un étudiant", "POST", "/api/results", "/api/results", {403},
+             token=student, body={"studentUserId": str(uuid.uuid4()), "academicYear": "2026-2027", "semester": "S1",
+                                  "ueCode": "INF411", "ueTitle": "Architecture orientée services", "credits": 6,
+                                  "grade": 20})
     run.call("[BF13] Santé des services (ADMIN)", "GET", "/api/admin/services/health",
              "/api/admin/services/health", {200}, token=admin)
     run.call("[S02] Santé des services refusée à un étudiant", "GET", "/api/admin/services/health",
@@ -469,7 +476,7 @@ def main():
 
     bases = {"auth": args.auth, "students": args.students, "enrollments": args.enrollments,
              "gateway": args.gateway or "http://localhost:8080", "payments": "http://localhost:8084",
-             "notifications": "http://localhost:8086"}
+             "results": "http://localhost:8085", "notifications": "http://localhost:8086"}
     if args.gateway:
         bases = {name: args.gateway for name in bases}
     run = Runner(Contract(CONTRACT), bases, args.secret)

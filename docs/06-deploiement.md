@@ -11,7 +11,9 @@ Ce document décrit comment mettre la plateforme en service sur une machine avec
 | `auth-service` | `dap417/auth-service:<version>` | non |
 | `student-service`, `enrollment-service` | `dap417/student-service:<version>`, `dap417/enrollment-service:<version>` | non |
 | `notification-service` : notifications et e-mails (SMTP : `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` dans `.env.prod`) | `dap417/notification-service:<version>` | non |
-| `mock-partners` : Paiements simulé (en attendant M3) | `wiremock/wiremock:3.13.1` | non |
+| `payment-service` : paiements, opérateur simulé, rappels signés HMAC (`PAYMENT_CALLBACK_SECRET` dans `.env.prod`) | `dap417/payment-service:<version>` | non |
+| `result-service` : notes, import CSV, publication | `dap417/result-service:<version>` | non |
+| `mock-partners` : partenaires simulés, pour les démonstrations de panne seulement (`PAYMENT_PARTNER_URL`) | `wiremock/wiremock:3.13.1` | non |
 | `postgres` : une base, 6 schémas | `postgres:16` | non |
 
 Fichiers : [`docker-compose.yml`](../docker-compose.yml) + [`docker-compose.prod.yml`](../docker-compose.prod.yml) (projet Docker `dap417-prod`, distinct de la pile de développement). Configuration Nginx : [`infra/nginx/default.conf.template`](../infra/nginx/default.conf.template). Mesures de sécurité : [03-securite.md](03-securite.md).

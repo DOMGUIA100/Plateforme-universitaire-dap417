@@ -1,7 +1,7 @@
 ﻿<#
   Pile complète de bout en bout (lot M1, étape 5) :
-    interface -> API Gateway -> Authentification (RS256), Étudiants et Inscriptions (M2) -> PostgreSQL,
-    avec Paiements et Notifications simulés (mock-partners) pour les appels internes de M2.
+    interface -> API Gateway -> Authentification (RS256), Étudiants et Inscriptions (M2), Paiements et
+    Résultats (M3), Notifications (M1) -> PostgreSQL. L'opérateur de paiement est simulé dans le service Paiements.
 
   Lance docker-compose.yml : un seul jeton, celui de POST /api/auth/login, sert partout. Attend ensuite que la
   Gateway et les services de M2 répondent.
@@ -36,7 +36,8 @@ if ($Down) {
 if ($NoBuild) {
   # Aucun accès réseau : aucun téléchargement Maven. Les images doivent déjà exister sur la machine.
   $tag = if ($env:IMAGE_TAG) { $env:IMAGE_TAG } else { 'dev' }
-  $missing = @('api-gateway', 'auth-service', 'student-service', 'enrollment-service') |
+  $missing = @('api-gateway', 'auth-service', 'student-service', 'enrollment-service', 'payment-service',
+                'result-service', 'notification-service') |
     Where-Object { -not (docker images -q "dap417/${_}:$tag") }
   if ($missing) {
     throw "Images absentes ($($missing -join ', ') en version $tag) : lancer une fois start.ps1 sans -NoBuild."

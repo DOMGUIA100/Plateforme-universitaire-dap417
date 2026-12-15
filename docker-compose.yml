@@ -5,7 +5,7 @@
 # Les services s'ajoutent ici au fur et à mesure qu'ils arrivent dans services/ :
 #   Gateway (8080) et Authentification (8081) : lot M1 ;
 #   Étudiants (8082) et Inscriptions (8083) : lot M2 ;
-#   Paiements (8084) et Résultats (8085) : lot M3, simulés pour l'instant par mock-partners ;
+#   Paiements (8084) et Résultats (8085) : lot M3 (repris par M4), avec un opérateur de paiement simulé ;
 #   Notifications (8086) : lot M1, e-mails envoyés à MailHog en développement.
 # Seule la Gateway sera publiée sur la machine : les services ne sont joignables que sur le réseau interne.
 
@@ -135,10 +135,11 @@ services:
       JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
       STUDENT_SERVICE_URL: http://student-service:8082
-      PAYMENT_SERVICE_URL: ${PAYMENT_PARTNER_URL:-http://mock-partners:8080}
+      PAYMENT_SERVICE_URL: ${PAYMENT_PARTNER_URL:-http://payment-service:8084}
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://notification-service:8086}
-      # Réponse du Paiements simulé : CONFIRME, EN_ATTENTE, DOWN (503) ou SLOW (4,5 s). Vide avec le vrai service.
-      DEMO_PAYMENT_MODE: ${DEMO_PAYMENT_MODE:-CONFIRME}
+      # Seulement avec PAYMENT_PARTNER_URL=http://mock-partners:8080 : réponse du Paiements simulé
+      # (CONFIRME, EN_ATTENTE, DOWN en 503 ou SLOW en 4,5 s). Vide avec le vrai service Paiements.
+      DEMO_PAYMENT_MODE: ${DEMO_PAYMENT_MODE:-}
       # Destinataire des alertes « rejet après paiement » : compte de démonstration « agent financier ».
       FINANCE_AGENT_USER_ID: ${FINANCE_AGENT_USER_ID:-6d5c4b3a-2918-4f7e-8d6c-5b4a39281706}
       # Récapitulatif quotidien des demandes en attente (amélioration 21) : compte « agent des inscriptions ».
@@ -177,9 +178,57 @@ services:
       auth-service:
         condition: service_healthy
 
-  # Paiements simulé pour les appels internes de M2, en attendant le vrai service (M3 : payment-service:8084).
-  # Réponses au format du contrat : infra/mock-partners/mappings. Pour brancher le vrai service : PAYMENT_PARTNER_URL.
-  # NOTIFICATION_PARTNER_URL=http://mock-partners:8080 remet l'ancien simulateur de Notifications si besoin.
+  # Service Paiements (M3) : paiement des frais (BF08), idempotence (Idempotency-Key), confirmation hors ligne,
+  # alertes financières, rappels signés HMAC de l'opérateur. L'opérateur est simulé dans le service (cahier §7.4) :
+  # montants 50000 succès, 50001 refus, 50002 lenteur, 50003 panne, 50004 rappel en double.
+  payment-service:
+    build: ./services/paiements
+    image: dap417/payment-service:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USERNAME: payment_user
+      DB_PASSWORD: ${PAYMENT_DB_PASS:-payment_dev_pass}
+      JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
+      PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET:-dev-callback-secret-change-me-32chars}
+      PAYMENT_OPERATOR_ENABLED: ${PAYMENT_OPERATOR_ENABLED:-true}
+      PAYMENT_OPERATOR_CALLBACK_URL: http://payment-service:8084/api/payments/callback
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://notification-service:8086}
+    ports:
+      - "127.0.0.1:${PAYMENT_PORT:-8084}:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+
+  # Service Résultats (M3) : notes en brouillon, import CSV, publication par semestre (BF10, RG4, RG5),
+  # consultation par l'étudiant (BF11) et notification de chaque étudiant à la publication (RG7).
+  result-service:
+    build: ./services/resultats
+    image: dap417/result-service:${IMAGE_TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USERNAME: result_user
+      DB_PASSWORD: ${RESULT_DB_PASS:-result_dev_pass}
+      JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-dev-internal-token-change-me-32chars}
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_PARTNER_URL:-http://notification-service:8086}
+      # Adresse e-mail de l'étudiant pour la notification « Résultats publiés ».
+      STUDENT_SERVICE_URL: http://student-service:8082
+    ports:
+      - "127.0.0.1:${RESULT_PORT:-8085}:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+
+  # Partenaires simulés (WireMock, infra/mock-partners/mappings), gardés pour les démonstrations de panne :
+  # PAYMENT_PARTNER_URL=http://mock-partners:8080 avec DEMO_PAYMENT_MODE remplace le vrai service Paiements,
+  # NOTIFICATION_PARTNER_URL=http://mock-partners:8080 remet l'ancien simulateur de Notifications.
   mock-partners:
     image: wiremock/wiremock:3.13.1
     restart: unless-stopped

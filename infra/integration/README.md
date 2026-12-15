@@ -45,7 +45,9 @@ cd frontend/front-App ; $env:GATEWAY_URL='http://localhost:8090' ; npm run start
 
 Il lance [`docker-compose.yml`](../../docker-compose.yml), qui contient tous les services livrés : les services de M2 utilisent la base, les schémas et les utilisateurs de `infra/postgres/init-schemas.sql`, et vérifient le jeton RS256 par `http://auth-service:8081/.well-known/jwks.json` (émetteur `dap417-auth`). Il attend ensuite que la Gateway et les services de M2 répondent.
 
-Le simulateur `mock-partners` répond aux appels internes de M2 vers Paiements, au format du contrat ([`infra/mock-partners/mappings`](../mock-partners/mappings)). `DEMO_PAYMENT_MODE` choisit la réponse de Paiements : `CONFIRME` (par défaut), `EN_ATTENTE`, `DOWN` (503) ou `SLOW` (4,5 s, au-delà du délai de 1 s d'Inscriptions).
+Inscriptions interroge le vrai service Paiements (`payment-service:8084`). L'opérateur de paiement y est simulé (cahier §7.4) : avec des frais de 50000 le paiement est confirmé, 50001 refusé, 50002 lent, 50003 en panne (503), 50004 rappelé deux fois.
+
+Pour une démonstration de panne de Paiements, le simulateur `mock-partners` peut le remplacer ([`infra/mock-partners/mappings`](../mock-partners/mappings)) : `PAYMENT_PARTNER_URL=http://mock-partners:8080` et `DEMO_PAYMENT_MODE` = `CONFIRME`, `EN_ATTENTE`, `DOWN` (503) ou `SLOW` (4,5 s, au-delà du délai de 1 s d'Inscriptions).
 
 ## Vérifier
 
