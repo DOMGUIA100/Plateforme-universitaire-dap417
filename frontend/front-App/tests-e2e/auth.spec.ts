@@ -231,3 +231,16 @@ test('point 10 : visite guidée proposée une fois aux agents, rouvrable depuis 
   await page.getByTestId('tour-skip').click();
   await expect(page.getByTestId('tour-text')).toBeHidden();
 });
+
+test('point 18 : le menu des agents compte ce qui reste à traiter', async ({
+  page,
+  signIn,
+  shell,
+}) => {
+  await signIn('ADMIN');
+  await shell.openMenuIfCollapsed();
+  const badgeOf = (label: string) =>
+    page.getByRole('link', { name: new RegExp(label) }).getByTestId('nav-badge');
+  await expect(badgeOf("Demandes d'inscription")).toContainText(/\d+ à traiter/);
+  await expect(badgeOf('Paiements')).toContainText(/\d+ en attente/);
+});

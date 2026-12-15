@@ -30,6 +30,13 @@ async function renderShell(unread = 0, documents: unknown[] = [], status: string
         page: { size: 1, number: 0, totalElements: status ? 1 : 0, totalPages: status ? 1 : 0 },
       }),
     );
+  // Compteurs des agents (point 18) : rien à traiter.
+  http.match('/api/enrollments/stats').forEach((request) => request.flush({ counts: {} }));
+  http
+    .match((r) => r.url === '/api/payments' || r.url === '/api/payments/alerts')
+    .forEach((request) =>
+      request.flush({ content: [], page: { size: 1, number: 0, totalElements: 0, totalPages: 0 } }),
+    );
   await fixture.whenStable();
   return fixture;
 }
