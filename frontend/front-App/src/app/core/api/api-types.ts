@@ -3332,7 +3332,10 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description L'inscription a déjà un paiement confirmé. */
+            /**
+             * @description `ALREADY_PAID` : l'inscription a déjà un paiement confirmé.
+             *     `PAYMENT_IN_PROGRESS` : un paiement de cette inscription est encore `EN_ATTENTE` (attendre sa réponse ou le faire confirmer à la caisse).
+             */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -157,6 +157,8 @@ M2-1 à M2-4, M2-7 et M2-8 ont été **constatés sur les services en marche** l
 | M3-10 | Route `…/internal/by-enrollment/{id}` sans contrôle de `X-Internal-Service-Token` | Vérifier le jeton interne (comparaison en temps constant), 403 sinon |
 | M3-11 | Service Résultats absent (`services/resultats/` vide) | Les 5 routes `/api/results/**` du contrat, import CSV et publication (RG7) |
 
+**15/12/2026** : M3-1 à M3-11 traités sur la branche `membre-4` (reprise du travail de M3, fusionné avec son historique) : Paiements et Résultats suivent le contrat (UUID, `sub` du JWT RS256, `Idempotency-Key`, montant entier, pages, `ProblemDetail`, jeton interne comparé en temps constant, Spring Boot 3.5.16, PostgreSQL + Flyway). Les deux services sont dans `docker-compose.yml` ; Inscriptions interroge le vrai service Paiements. Codes de refus propres à Paiements : 409 `ALREADY_PAID`, 409 `PAYMENT_IN_PROGRESS` (un paiement de la même demande est encore EN_ATTENTE), 503 `PAYMENT_PROVIDER_UNAVAILABLE`, 401 `INVALID_SIGNATURE` (rappel).
+
 ### M1 — Gateway, Authentification, Notifications
 
 | # | Point | Action |
