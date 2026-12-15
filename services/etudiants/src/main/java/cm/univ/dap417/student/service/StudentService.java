@@ -55,6 +55,21 @@ public class StudentService {
 
     @Transactional(readOnly=true)
     public StudentResponse getMyProfile(AppPrincipal principal){requireStudent(principal);return StudentResponse.from(findByUserId(principal.userId()));}
+    /**
+     * Recherche d'un étudiant par matricule ou par nom (personnel des inscriptions, de la scolarité, administrateur) :
+     * évite de recopier un identifiant technique. Au moins 2 caractères ; 10 résultats au plus.
+     */
+    @Transactional(readOnly=true)
+    public List<StudentSummary> search(String query,AppPrincipal principal){
+        if(principal==null || !(principal.isStaff() || principal.hasRole("ROLE_ACADEMIC_AGENT")))
+            throw ApiException.forbidden("La recherche d'étudiants est réservée au personnel des inscriptions et de la scolarité.");
+        String q=query==null?"":query.strip().toLowerCase(java.util.Locale.ROOT);
+        if(q.length()<2)
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,"VALIDATION_ERROR","Saisissez au moins 2 caractères du matricule ou du nom.");
+        if(q.length()>100) q=q.substring(0,100);
+        String escaped=q.replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
+        return students.search("%"+escaped+"%",org.springframework.data.domain.PageRequest.of(0,10)).stream().map(StudentSummary::from).toList();
+    }
     @Transactional(readOnly=true)
     public StudentResponse getProfile(UUID userId,AppPrincipal principal){
         if(!principal.userId().equals(userId) && !principal.isStaff()) throw ApiException.forbidden("Vous ne pouvez consulter que votre propre profil.");

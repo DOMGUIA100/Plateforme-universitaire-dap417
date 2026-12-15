@@ -40,6 +40,12 @@ public class StudentController {
         return service.updateContact(request, principal);
     }
 
+    @GetMapping("/search")
+    public java.util.List<cm.univ.dap417.student.dto.StudentSummary> search(@RequestParam(name = "q", required = false) String q,
+            @AuthenticationPrincipal AppPrincipal principal) {
+        return service.search(q, principal);
+    }
+
     @GetMapping("/{userId}")
     public StudentResponse byUser(@PathVariable UUID userId, @AuthenticationPrincipal AppPrincipal principal) {
         return service.getProfile(userId, principal);

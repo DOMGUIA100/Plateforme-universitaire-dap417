@@ -44,6 +44,37 @@ class StudentServiceTest {
 
 
     @Test
+    void searchFindsStudentsByMatriculeOrNameForStaffOnly() {
+        Student amina = new Student();
+        amina.setUserId(UUID.randomUUID());
+        amina.setMatricule("ETU-2026-AB12C345");
+        amina.setFirstName("Amina");
+        amina.setLastName("MANGA");
+        amina.setEmail("amina@univ.test");
+        when(students.search(eq("%ab12%"), any())).thenReturn(java.util.List.of(amina));
+        AppPrincipal academic = new AppPrincipal(UUID.randomUUID(), "scolarite@univ.test", Set.of("ROLE_ACADEMIC_AGENT"));
+
+        var found = service.search("  AB12 ", academic);
+        assertThat(found).singleElement().satisfies(s -> {
+            assertThat(s.fullName()).isEqualTo("Amina MANGA");
+            assertThat(s.matricule()).isEqualTo("ETU-2026-AB12C345");
+        });
+
+        // Les jokers SQL saisis sont cherchés tels quels, jamais interprétés.
+        service.search("50%_x", academic);
+        verify(students).search(eq("%50\\%\\_x%"), any());
+
+        assertThatThrownBy(() -> service.search("a", academic))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+        AppPrincipal student = new AppPrincipal(UUID.randomUUID(), "x@univ.test", Set.of("ROLE_STUDENT"));
+        AppPrincipal finance = new AppPrincipal(UUID.randomUUID(), "f@univ.test", Set.of("ROLE_FINANCE_AGENT"));
+        for (AppPrincipal refused : java.util.List.of(student, finance)) {
+            assertThatThrownBy(() -> service.search("amina", refused))
+                    .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        }
+    }
+
+    @Test
     void createsStudentProfileAndGeneratesMatriculeOnServer() {
         UUID userId = UUID.randomUUID();
         when(students.existsByUserId(userId)).thenReturn(false);

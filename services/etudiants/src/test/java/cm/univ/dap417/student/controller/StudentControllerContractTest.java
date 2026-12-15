@@ -61,6 +61,16 @@ class StudentControllerContractTest {
     }
 
     @Test
+    void searchRouteIsNotMistakenForAUserId() throws Exception {
+        when(service.search(eq("manga"), any())).thenReturn(java.util.List.of(new cm.univ.dap417.student.dto.StudentSummary(
+                UUID.fromString(USER_ID.toString()), "ETU-2026-AB12C345", "Amina MANGA", "amina@univ.test")));
+        mvc.perform(get("/api/students/search").param("q", "manga").with(bearer(USER_ID, "ACADEMIC_AGENT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].matricule").value("ETU-2026-AB12C345"))
+                .andExpect(jsonPath("$[0].fullName").value("Amina MANGA"));
+    }
+
+    @Test
     void missingAuthenticationReturns401ProblemDetail() throws Exception {
         mvc.perform(get("/api/students/me"))
                 .andExpect(status().isUnauthorized())
