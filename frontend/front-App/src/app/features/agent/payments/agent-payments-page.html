@@ -1,0 +1,84 @@
+<header class="page-header">
+  <h1>Paiements</h1>
+</header>
+<p class="intro">
+  Les paiements en ligne sont confirmés automatiquement par l'opérateur. Les paiements en espèces ou
+  par virement attendent votre confirmation, une fois l'argent reçu.
+</p>
+
+<div class="filters" role="search" aria-label="Filtrer les paiements">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Statut</mat-label>
+    <mat-select
+      [value]="status()"
+      (valueChange)="onStatus($event)"
+      data-testid="payment-status-filter"
+    >
+      <mat-option [value]="null">Tous les statuts</mat-option>
+      @for (option of statuses; track option) {
+        <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="button" (click)="payments.reload()">
+    <mat-icon>refresh</mat-icon>
+    Actualiser
+  </button>
+</div>
+
+<app-async-state
+  [resource]="payments"
+  loadingLabel="Chargement des paiements…"
+  emptyIcon="receipt_long"
+  emptyTitle="Aucun paiement"
+  emptyMessage="Aucun paiement ne correspond à ce filtre."
+>
+  <ng-template [appAsyncData]="payments" let-page>
+    <app-responsive-table
+      caption="Paiements"
+      [rows]="page.content"
+      [page]="page.page"
+      [trackBy]="trackPayment"
+      (pageChange)="pageIndex.set($event)"
+    >
+      <ng-template appColumn="Référence" [appColumnOf]="page.content" primary let-item>
+        {{ item.paymentRef }}
+      </ng-template>
+      <ng-template appColumn="Montant" [appColumnOf]="page.content" let-item>
+        {{ formatXaf(item.amount) }}
+      </ng-template>
+      <ng-template appColumn="Moyen" [appColumnOf]="page.content" let-item>
+        <span class="channel">
+          <mat-icon aria-hidden="true">{{ channels[item.channel].icon }}</mat-icon>
+          {{ channels[item.channel].label }}
+        </span>
+      </ng-template>
+      <ng-template appColumn="Statut" [appColumnOf]="page.content" let-item>
+        <app-status-badge [status]="item.status" />
+        @if (item.confirmedBy) {
+          <span class="small muted">confirmé à la caisse</span>
+        }
+      </ng-template>
+      <ng-template appColumn="Créé le" [appColumnOf]="page.content" let-item>
+        {{ item.createdAt | date: 'd MMM y à HH:mm' }}
+      </ng-template>
+      <ng-template appColumn="Action" [appColumnOf]="page.content" let-item>
+        @if (item.status === 'EN_ATTENTE') {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="confirming() === item.id"
+            (click)="confirm(item)"
+            [attr.aria-label]="'Confirmer la réception du paiement ' + item.paymentRef"
+            data-testid="confirm-offline"
+          >
+            <mat-icon>task_alt</mat-icon>
+            Confirmer la réception
+          </button>
+        } @else {
+          <span class="muted">—</span>
+        }
+      </ng-template>
+    </app-responsive-table>
+  </ng-template>
+</app-async-state>

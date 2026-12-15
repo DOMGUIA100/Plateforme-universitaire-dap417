@@ -1,0 +1,41 @@
+.publish-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  max-width: 720px;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--app-success-container);
+  color: var(--app-on-success-container);
+}
+
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+@media (max-width: 599.98px) {
+  .publish-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

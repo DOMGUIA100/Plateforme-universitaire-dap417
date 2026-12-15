@@ -1,0 +1,112 @@
+<header class="page-header">
+  <h1>Publication des notes</h1>
+</header>
+<p class="intro">
+  La publication rend visibles aux étudiants les notes en brouillon d'un semestre. Chaque étudiant
+  concerné reçoit une notification. Une note publiée ne peut plus être modifiée.
+</p>
+
+<section class="card" aria-labelledby="publish-title">
+  <h2 id="publish-title">
+    <mat-icon aria-hidden="true">publish</mat-icon>
+    Que publier ?
+  </h2>
+  <form [formGroup]="form" (ngSubmit)="askConfirmation()" novalidate class="publish-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Année universitaire</mat-label>
+      <input
+        matInput
+        formControlName="academicYear"
+        placeholder="2026-2027"
+        [readonly]="confirming()"
+      />
+      <mat-error>Format attendu : 2026-2027.</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Semestre</mat-label>
+      <mat-select formControlName="semester">
+        @for (option of semesters; track option) {
+          <mat-option [value]="option">{{ semesterLabels[option] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="wide">
+      <mat-label>UE à publier (facultatif)</mat-label>
+      <input
+        matInput
+        formControlName="ueCodes"
+        placeholder="INF411, DAP417"
+        [readonly]="confirming()"
+        data-testid="ue-codes"
+      />
+      <mat-hint>Vide : toutes les UE du semestre. Séparez les codes par des virgules.</mat-hint>
+    </mat-form-field>
+
+    @if (!confirming()) {
+      <div class="actions wide">
+        <button mat-flat-button type="submit" data-testid="publish-start">
+          <mat-icon>publish</mat-icon>
+          Publier…
+        </button>
+      </div>
+    } @else {
+      <div
+        class="notice wide confirm"
+        role="alertdialog"
+        aria-labelledby="confirm-text"
+        data-testid="publish-confirm"
+      >
+        <p id="confirm-text">
+          Publier les notes en brouillon du
+          <strong>{{ semesterLabels[form.controls.semester.value] }}</strong>
+          {{ form.controls.academicYear.value }}
+          @if (codes().length > 0) {
+            pour {{ codes().length > 1 ? 'les UE' : "l'UE" }}
+            <strong>{{ codes().join(', ') }}</strong>
+          } @else {
+            pour <strong>toutes les UE</strong>
+          }
+          ? Les étudiants seront notifiés et ces notes ne pourront plus être modifiées.
+        </p>
+        <div class="actions">
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="publishing()"
+            (click)="publish()"
+            cdkFocusInitial
+            data-testid="publish-confirm-button"
+          >
+            <mat-icon>done_all</mat-icon>
+            {{ publishing() ? 'Publication…' : 'Confirmer la publication' }}
+          </button>
+          <button mat-button type="button" [disabled]="publishing()" (click)="cancel()">
+            Annuler
+          </button>
+        </div>
+      </div>
+    }
+  </form>
+
+  <div tabindex="-1" #result>
+    @if (report(); as report) {
+      @if (report.published > 0) {
+        <p class="done" role="status" data-testid="publish-report">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          {{ report.published }} note(s) publiée(s) pour le {{ semesterLabels[report.semester] }}
+          {{ report.academicYear }}. Les étudiants concernés sont prévenus.
+        </p>
+      } @else {
+        <p class="notice" role="status" data-testid="publish-report">
+          Aucune note en brouillon pour ce choix : rien n'a été publié. Vérifiez l'année, le
+          semestre et les codes d'UE, ou saisissez d'abord les notes.
+        </p>
+      }
+    }
+    @if (failure(); as failure) {
+      <p class="alert" role="alert" data-testid="publish-error">
+        <strong>{{ failure.title }}</strong> : {{ failure.message }}
+      </p>
+    }
+  </div>
+</section>

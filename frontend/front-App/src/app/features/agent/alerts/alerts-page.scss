@@ -1,0 +1,17 @@
+.tabs {
+  margin-bottom: 16px;
+}
+
+.alerts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-card {
+  border-left: 4px solid var(--mat-sys-error);
+
+  p {
+    margin: 0;
+  }
+}

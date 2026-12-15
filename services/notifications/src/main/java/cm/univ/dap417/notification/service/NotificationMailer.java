@@ -59,7 +59,9 @@ public class NotificationMailer {
             case ENROLLMENT_REJECTED -> new Link("/etudiant/dossier", "Voir le motif");
             case ENROLLMENT_MESSAGE -> new Link("/etudiant/dossier", "Lire le message");
             case DOCUMENT_REVIEWED -> new Link("/etudiant/pieces", "Voir mes pièces");
-            case PAYMENT_CONFIRMED, FINANCIAL_ALERT -> new Link("/etudiant/paiements", "Voir mes paiements");
+            case PAYMENT_CONFIRMED -> new Link("/etudiant/paiements", "Voir mes paiements");
+            // Destinée à l'agent financier (scénario 4).
+            case FINANCIAL_ALERT -> new Link("/agent/alertes", "Voir les alertes financières");
             case PAYMENT_FAILED -> new Link("/etudiant/paiements", "Réessayer le paiement");
             case RESULTS_PUBLISHED -> new Link("/etudiant/resultats", "Voir mes résultats");
             case ENROLLMENT_REMINDER -> new Link("/etudiant/dossier", "Compléter mon dossier");

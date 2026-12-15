@@ -1,0 +1,225 @@
+<header class="page-header">
+  <h1>Saisie des notes</h1>
+</header>
+<p class="intro">
+  Les notes sont enregistrées en <strong>brouillon</strong> : l'étudiant ne les voit qu'après leur
+  publication (écran « Publication des notes »). Une nouvelle saisie remplace le brouillon de la
+  même UE.
+</p>
+
+<div class="columns">
+  <section class="card" aria-labelledby="import-title">
+    <h2 id="import-title">
+      <mat-icon aria-hidden="true">upload_file</mat-icon>
+      Importer un fichier CSV
+    </h2>
+    <p class="small muted">
+      Une note par ligne, séparateur « ; », première ligne :
+      <code class="header">{{ csvHeader }}</code>
+      Les notes peuvent avoir une virgule (14,5). Les lignes valides sont enregistrées, les autres
+      sont listées ci-dessous avec leur numéro.
+    </p>
+    <input
+      #csvInput
+      type="file"
+      accept=".csv,text/csv"
+      class="visually-hidden"
+      (change)="onFile(csvInput)"
+      data-testid="csv-input"
+      aria-label="Fichier CSV des notes"
+    />
+    <div class="actions">
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="importing()"
+        (click)="chooseFile()"
+        data-testid="csv-choose"
+      >
+        <mat-icon>upload</mat-icon>
+        Choisir le fichier…
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="downloadTemplate()"
+        data-testid="csv-template"
+      >
+        <mat-icon>download</mat-icon>
+        Télécharger le modèle
+      </button>
+    </div>
+    @if (importing()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Import de ' + fileName()" />
+    }
+    @if (importError(); as error) {
+      <p class="alert" role="alert" data-testid="import-error">{{ error }}</p>
+    }
+    @if (report(); as report) {
+      <div class="report" role="status" data-testid="import-report">
+        <p>
+          <strong>{{ fileName() }}</strong> :
+          <span class="ok">{{ report.imported }} note(s) enregistrée(s) en brouillon</span>,
+          <span [class.ko]="report.rejected > 0">{{ report.rejected }} ligne(s) rejetée(s)</span>.
+        </p>
+        @if (report.errors.length > 0) {
+          <table class="errors">
+            <caption>
+              Lignes à corriger puis à importer de nouveau
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Ligne</th>
+                <th scope="col">Problème</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (error of report.errors; track error.line) {
+                <tr data-testid="import-error-row">
+                  <td>{{ error.line }}</td>
+                  <td>{{ error.message }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="draft-title">
+    <h2 id="draft-title">
+      <mat-icon aria-hidden="true">edit_note</mat-icon>
+      Saisir une note
+    </h2>
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+      class="draft-form"
+      data-testid="draft-form"
+    >
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Identifiant de l'étudiant</mat-label>
+        <input matInput formControlName="studentUserId" autocomplete="off" spellcheck="false" />
+        <mat-hint>Identifiant du compte (UUID), comme dans le fichier d'import.</mat-hint>
+        <mat-error>{{ message('studentUserId') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Année universitaire</mat-label>
+        <input matInput formControlName="academicYear" placeholder="2026-2027" />
+        <mat-error>{{ message('academicYear') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Semestre</mat-label>
+        <mat-select formControlName="semester">
+          @for (option of semesters; track option) {
+            <mat-option [value]="option">{{ semesterLabels[option] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Code de l'UE</mat-label>
+        <input matInput formControlName="ueCode" maxlength="20" placeholder="INF411" />
+        <mat-error>{{ message('ueCode') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="wide">
+        <mat-label>Intitulé de l'UE</mat-label>
+        <input matInput formControlName="ueTitle" maxlength="200" />
+        <mat-error>{{ message('ueTitle') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Crédits</mat-label>
+        <input matInput type="number" formControlName="credits" min="1" max="30" />
+        <mat-error>{{ message('credits') }}</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Note / 20</mat-label>
+        <input
+          matInput
+          formControlName="grade"
+          inputmode="decimal"
+          placeholder="14,5"
+          data-testid="grade-input"
+        />
+        <mat-error>{{ message('grade') }}</mat-error>
+      </mat-form-field>
+      @if (saveError(); as failure) {
+        <div class="alert wide" role="alert" data-testid="draft-error">
+          <p>
+            <strong>{{ failure.title }}</strong> : {{ failure.message }}
+          </p>
+          @for (field of failure.fieldErrors; track field.field) {
+            <p class="small">{{ field.message }}</p>
+          }
+        </div>
+      }
+      <div class="actions wide">
+        <button mat-flat-button type="submit" [disabled]="saving()" data-testid="draft-save">
+          <mat-icon>save</mat-icon>
+          Enregistrer en brouillon
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="student-title">
+  <h2 id="student-title">
+    <mat-icon aria-hidden="true">person_search</mat-icon>
+    Notes d'un étudiant
+  </h2>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="lookup">
+    <mat-label>Identifiant de l'étudiant</mat-label>
+    <input
+      matInput
+      #lookupInput
+      [value]="lookup()"
+      (change)="onLookup(lookupInput.value)"
+      (keyup.enter)="onLookup(lookupInput.value)"
+      spellcheck="false"
+      data-testid="lookup-input"
+    />
+  </mat-form-field>
+  @if (lookup() && !isUuid(lookup())) {
+    <p class="small muted">Identifiant incomplet : collez l'identifiant entier de l'étudiant.</p>
+  }
+  @if (isUuid(lookup())) {
+    <app-async-state
+      [resource]="studentResults"
+      loadingLabel="Chargement des notes…"
+      emptyIcon="grading"
+      emptyTitle="Aucune note pour cet étudiant"
+    >
+      <ng-template [appAsyncData]="studentResults" let-results>
+        <table class="grades" data-testid="student-results">
+          <caption class="visually-hidden">
+            Notes de l'étudiant, brouillons compris
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Année</th>
+              <th scope="col">Semestre</th>
+              <th scope="col">UE</th>
+              <th scope="col" class="num">Crédits</th>
+              <th scope="col" class="num">Note</th>
+              <th scope="col">Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (result of results; track result.id) {
+              <tr>
+                <td>{{ result.academicYear }}</td>
+                <td>{{ result.semester }}</td>
+                <td>{{ result.ueCode }} · {{ result.ueTitle }}</td>
+                <td class="num">{{ result.credits }}</td>
+                <td class="num">{{ formatGrade(result.grade) }}</td>
+                <td><app-status-badge [status]="result.status" domain="result" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ng-template>
+    </app-async-state>
+  }
+</section>

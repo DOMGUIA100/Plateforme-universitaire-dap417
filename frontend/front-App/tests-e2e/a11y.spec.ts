@@ -107,6 +107,38 @@ const SCREENS: { name: string; role: Role | null; path: string; ready: string }[
     ready: 'Pièces justificatives',
   },
   { name: 'accès refusé', role: 'STUDENT', path: '/acces-refuse', ready: 'Accès refusé' },
+  // Écrans du lot M3 (Paiements, Résultats).
+  {
+    name: 'paiements (étudiant)',
+    role: 'STUDENT',
+    path: '/etudiant/paiements',
+    ready: 'Frais payés',
+  },
+  { name: 'mes résultats', role: 'STUDENT', path: '/etudiant/resultats', ready: 'Moyenne' },
+  {
+    name: 'paiements (agent financier)',
+    role: 'FINANCE_AGENT',
+    path: '/agent/paiements',
+    ready: 'PAY-2026-',
+  },
+  {
+    name: 'alertes financières',
+    role: 'FINANCE_AGENT',
+    path: '/agent/alertes',
+    ready: 'Dossier rejeté après paiement',
+  },
+  {
+    name: 'saisie des notes',
+    role: 'ACADEMIC_AGENT',
+    path: '/agent/notes',
+    ready: 'Importer un fichier CSV',
+  },
+  {
+    name: 'publication des notes',
+    role: 'ACADEMIC_AGENT',
+    path: '/agent/publication',
+    ready: 'Que publier ?',
+  },
 ];
 
 test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {

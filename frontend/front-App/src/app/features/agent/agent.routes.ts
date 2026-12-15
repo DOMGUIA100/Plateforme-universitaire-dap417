@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 import { roleGuard } from '../../core/auth/auth.guards';
-import { placeholderRoute } from '../../shared/ui/page-placeholder/placeholder-route';
 import { unsavedChangesGuard } from '../../core/forms/unsaved-changes';
 
 /** Espaces des agents : chaque écran a ses propres rôles (mêmes règles que le contrat d'API). */
@@ -26,38 +25,28 @@ export const AGENT_ROUTES: Routes = [
       },
     ],
   },
-  placeholderRoute({
+  {
     path: 'paiements',
     title: 'Paiements',
-    owner: 'M3',
-    message:
-      'Le suivi des paiements arrive bientôt. En attendant, enregistrez les paiements à la caisse comme d’habitude.',
     canMatch: [roleGuard('FINANCE_AGENT', 'ADMIN')],
-    apis: ['GET /api/payments', 'PATCH /api/payments/{id}/offline-confirmation'],
-  }),
-  placeholderRoute({
+    loadComponent: () => import('./payments/agent-payments-page').then((m) => m.AgentPaymentsPage),
+  },
+  {
     path: 'alertes',
     title: 'Alertes financières',
-    owner: 'M3',
-    message:
-      'Les alertes (remboursements après rejet, paiements en double) seront listées ici prochainement.',
     canMatch: [roleGuard('FINANCE_AGENT', 'ADMIN')],
-    apis: ['GET /api/payments/alerts'],
-  }),
-  placeholderRoute({
+    loadComponent: () => import('./alerts/alerts-page').then((m) => m.AlertsPage),
+  },
+  {
     path: 'notes',
     title: 'Saisie des notes',
-    owner: 'M3',
-    message: 'La saisie et l’import des notes arrivent bientôt.',
     canMatch: [roleGuard('ACADEMIC_AGENT')],
-    apis: ['POST /api/results', 'POST /api/results/import', 'GET /api/results/student/{userId}'],
-  }),
-  placeholderRoute({
+    loadComponent: () => import('./grades/grades-page').then((m) => m.GradesPage),
+  },
+  {
     path: 'publication',
     title: 'Publication des notes',
-    owner: 'M3',
-    message: 'La publication des notes aux étudiants arrive bientôt.',
     canMatch: [roleGuard('ACADEMIC_AGENT')],
-    apis: ['PATCH /api/results/publication'],
-  }),
+    loadComponent: () => import('./publication/publication-page').then((m) => m.PublicationPage),
+  },
 ];

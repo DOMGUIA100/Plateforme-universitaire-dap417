@@ -1,0 +1,68 @@
+<header class="page-header">
+  <h1>Alertes financières</h1>
+  <button mat-stroked-button type="button" (click)="alerts.reload()">
+    <mat-icon>refresh</mat-icon>
+    Actualiser
+  </button>
+</header>
+
+<mat-button-toggle-group
+  class="tabs"
+  [value]="resolved()"
+  (change)="onResolved($event.value)"
+  aria-label="Alertes à afficher"
+  data-testid="alerts-tabs"
+>
+  <mat-button-toggle [value]="false">À traiter</mat-button-toggle>
+  <mat-button-toggle [value]="true">Traitées</mat-button-toggle>
+</mat-button-toggle-group>
+
+<app-async-state
+  [resource]="alerts"
+  [isEmpty]="isEmpty"
+  loadingLabel="Chargement des alertes…"
+  emptyIcon="verified"
+  [emptyTitle]="resolved() ? 'Aucune alerte traitée' : 'Aucune alerte à traiter'"
+  [emptyMessage]="
+    resolved()
+      ? ''
+      : 'Tout est en ordre : aucun dossier rejeté après paiement n\'attend de remboursement.'
+  "
+>
+  <ng-template [appAsyncData]="alerts" let-page>
+    <ul class="alerts" role="list">
+      @for (alert of page.content; track alert.id) {
+        <li class="card alert-card" data-testid="financial-alert">
+          <h2>
+            <mat-icon aria-hidden="true">report</mat-icon>
+            {{ types[alert.type].title }}
+          </h2>
+          <p>{{ alert.message }}</p>
+          <dl class="details">
+            <dt>Paiement</dt>
+            <dd>{{ alert.paymentRef }}</dd>
+            <dt>Montant</dt>
+            <dd>
+              <strong>{{ formatXaf(alert.amount) }}</strong>
+            </dd>
+            <dt>Signalée le</dt>
+            <dd>{{ alert.createdAt | date: 'd MMMM y à HH:mm' }}</dd>
+          </dl>
+          @if (!alert.resolved) {
+            <p class="notice">{{ types[alert.type].action }}</p>
+          }
+        </li>
+      }
+    </ul>
+    @if (page.page.totalPages > 1) {
+      <mat-paginator
+        [length]="page.page.totalElements"
+        [pageSize]="page.page.size"
+        [pageIndex]="page.page.number"
+        [hidePageSize]="true"
+        (page)="onPage($event)"
+        aria-label="Pages d'alertes"
+      />
+    }
+  </ng-template>
+</app-async-state>

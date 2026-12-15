@@ -31,7 +31,6 @@ import {
   formatXaf,
 } from '../../../shared/domain/payments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
-import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { ResponsiveTable, TableColumn } from '../../../shared/ui/responsive-table/responsive-table';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
@@ -56,7 +55,6 @@ export const POLL_MAX_ATTEMPTS = 40;
     MatRadioModule,
     AsyncState,
     AsyncData,
-    EmptyState,
     ErrorReference,
     ResponsiveTable,
     TableColumn,

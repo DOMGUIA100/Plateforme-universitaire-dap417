@@ -66,8 +66,8 @@ describe('Shell', () => {
       'Santé des services',
     ]);
     expect(root.querySelector('[data-testid="notifications-link"]')).toBeNull();
-    // Écrans pas encore livrés : marqués « Bientôt ».
-    expect(root.querySelectorAll('[data-testid="nav-soon"]').length).toBe(2);
+    // Tous les écrans de l'administrateur sont livrés : plus aucun « Bientôt ».
+    expect(root.querySelectorAll('[data-testid="nav-soon"]').length).toBe(0);
   });
 
   it('signale dans le menu les pièces refusées, le dossier à compléter et les notifications non lues', async () => {

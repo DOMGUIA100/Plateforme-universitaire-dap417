@@ -46,7 +46,7 @@ const EVENT_STYLES: Record<NotificationEventType, EventStyle> = {
     link: '/etudiant/resultats',
     linkLabel: 'Voir mes résultats',
   },
-  FINANCIAL_ALERT: { icon: 'report', link: '/etudiant/paiements', linkLabel: 'Voir mes paiements' },
+  FINANCIAL_ALERT: { icon: 'report', link: '/agent/alertes', linkLabel: 'Voir les alertes' },
   ENROLLMENT_REMINDER: {
     icon: 'alarm',
     link: '/etudiant/dossier',

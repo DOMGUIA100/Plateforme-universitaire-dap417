@@ -62,3 +62,23 @@ export function groupBySemester(results: readonly Result[]): SemesterGroup[] {
 export function formatGrade(grade: number): string {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(grade);
 }
+
+export type ResultImportReport = Schemas['ResultImportReport'];
+export type ResultPublicationReport = Schemas['ResultPublicationReport'];
+
+/** Format de l'année universitaire du contrat. */
+export const ACADEMIC_YEAR_PATTERN = /^20\d{2}-20\d{2}$/;
+
+/** Année universitaire en cours : elle commence en septembre (« 2026-2027 » de septembre 2026 à août 2027). */
+export function currentAcademicYear(now: Date = new Date()): string {
+  const start = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  return `${start}-${start + 1}`;
+}
+
+/** En-tête obligatoire du fichier d'import (séparateur « ; »). */
+export const CSV_HEADER = 'studentUserId;academicYear;semester;ueCode;ueTitle;credits;grade';
+
+/** Modèle à télécharger : en-tête et une ligne d'exemple. */
+export const CSV_TEMPLATE =
+  `${CSV_HEADER}\n` +
+  '5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f;2026-2027;S1;INF411;Architecture orientée services;6;14,5\n';
