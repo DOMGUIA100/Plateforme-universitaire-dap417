@@ -3,7 +3,9 @@ package cm.univ.resultats;
 import cm.univ.resultats.domain.ResultStatus;
 import cm.univ.resultats.repository.ResultPublicationRepository;
 import cm.univ.resultats.repository.ResultRepository;
+import cm.univ.resultats.common.ApiException;
 import cm.univ.resultats.service.NotificationClient;
+import cm.univ.resultats.service.StudentDirectory;
 import cm.univ.resultats.service.ResultsPublished;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -63,11 +65,39 @@ class ResultFlowTest {
     @Autowired ResultPublicationRepository publications;
     @MockitoBean JwtDecoder jwtDecoder;
     @MockitoBean NotificationClient notifications;
+    @MockitoBean StudentDirectory directory;
 
     @BeforeEach
     void clean() {
         publications.deleteAll();
         results.deleteAll();
+        when(directory.exists(any())).thenReturn(true);
+    }
+
+    @Test
+    void notesAreOnlyRecordedForStudentsKnownToTheStudentService() throws Exception {
+        UUID unknown = UUID.randomUUID();
+        when(directory.exists(unknown)).thenReturn(false);
+        draft(unknown, "INF301", "12", "S1").andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.title").value("UNKNOWN_STUDENT"));
+
+        UUID known = UUID.randomUUID();
+        String csv = "studentUserId;academicYear;semester;ueCode;ueTitle;credits;grade\n"
+                + unknown + ";2026-2027;S1;INF301;Réseaux;6;12\n"
+                + known + ";2026-2027;S1;INF301;Réseaux;6;14\n"
+                + unknown + ";2026-2027;S1;INF302;Systèmes;6;11\n";
+        JsonNode report = json(mvc.perform(as(multipart("/api/results/import")
+                        .file(new org.springframework.mock.web.MockMultipartFile("file", "notes.csv", "text/csv",
+                                csv.getBytes(StandardCharsets.UTF_8))), agent, "ACADEMIC_AGENT"))
+                .andExpect(status().isCreated()));
+        assertThat(report.get("imported").asInt()).isEqualTo(1);
+        assertThat(report.get("errors").get(0).get("message").asText()).contains("Aucun dossier étudiant");
+        // Une vérification pour la saisie, une seule pour les deux lignes de l'import (mémorisée).
+        verify(directory, times(2)).exists(unknown);
+
+        when(directory.exists(known)).thenThrow(ApiException.unavailable("Étudiants injoignable."));
+        draft(known, "INF303", "15", "S1").andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value("DEPENDENCY_UNAVAILABLE"));
     }
 
     private MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder request, UUID user, String role) {

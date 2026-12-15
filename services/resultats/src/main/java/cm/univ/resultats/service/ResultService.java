@@ -44,10 +44,12 @@ public class ResultService {
     private final Validator validator;
     private final Clock clock;
     private final int maxImportLines;
+    private final StudentDirectory students;
 
     public ResultService(ResultRepository results, ResultPublicationRepository publications,
-                         ApplicationEventPublisher events, Validator validator,
+                         ApplicationEventPublisher events, Validator validator, StudentDirectory students,
                          @Value("${results.import.max-lines:5000}") int maxImportLines) {
+        this.students = students;
         this.results = results;
         this.publications = publications;
         this.events = events;
@@ -77,6 +79,7 @@ public class ResultService {
     @Transactional
     public ResultResponse draft(AppPrincipal principal, ResultDraftRequest request) {
         requireAcademic(principal, false);
+        if (!students.exists(request.studentUserId())) throw unknownStudent();
         return ResultResponse.of(upsert(principal.userId(), request));
     }
 
@@ -90,6 +93,11 @@ public class ResultService {
         }
         result.draft(r.ueTitle().trim(), r.credits(), r.grade(), agent);
         return results.save(result);
+    }
+
+    private static ApiException unknownStudent() {
+        return ApiException.unprocessable("UNKNOWN_STUDENT", "Aucun dossier étudiant ne correspond à cet identifiant : "
+                + "vérifiez-le (l'étudiant doit avoir créé son profil) avant de saisir sa note.");
     }
 
     private static String normalizeCode(String code) { return code.trim().toUpperCase(Locale.ROOT); }
@@ -116,6 +124,7 @@ public class ResultService {
         int imported = 0;
         List<ImportError> errors = new ArrayList<>();
         Map<String, Integer> seen = new HashMap<>();
+        Map<UUID, Boolean> known = new HashMap<>();
         for (int i = 1; i < lines.size(); i++) {
             int lineNumber = i + 1;
             String line = lines.get(i);
@@ -128,6 +137,8 @@ public class ResultService {
                 Integer first = seen.putIfAbsent(key, lineNumber);
                 if (first != null) {
                     error = "Doublon : cette note figure déjà à la ligne " + first + ".";
+                } else if (!known.computeIfAbsent(request.studentUserId(), students::exists)) {
+                    error = unknownStudent().getMessage();
                 } else {
                     upsert(principal.userId(), request);
                     imported++;
@@ -136,6 +147,8 @@ public class ResultService {
             } catch (LineException e) {
                 error = e.getMessage();
             } catch (ApiException e) {
+                // Étudiants injoignable : tout l'import est annulé, rien n'est enregistré à moitié.
+                if (e.getStatus() == HttpStatus.SERVICE_UNAVAILABLE) throw e;
                 error = e.getMessage();
             }
             errors.add(new ImportError(lineNumber, error));
