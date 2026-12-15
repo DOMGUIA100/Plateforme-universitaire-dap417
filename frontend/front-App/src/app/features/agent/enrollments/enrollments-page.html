@@ -102,6 +102,16 @@
             Nouveau
           </span>
         }
+        @if (item.paymentRef) {
+          <span
+            class="tag paid"
+            data-testid="paid-tag"
+            [attr.title]="'Paiement confirmé : ' + item.paymentRef"
+          >
+            <mat-icon aria-hidden="true">paid</mat-icon>
+            Frais payés
+          </span>
+        }
         @if (item.studentRepliedAt) {
           <span
             class="tag reply"

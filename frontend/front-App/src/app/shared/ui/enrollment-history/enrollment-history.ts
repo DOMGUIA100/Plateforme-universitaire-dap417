@@ -19,6 +19,7 @@ import { StatusBadge } from '../status-badge/status-badge';
           data-testid="history-entry"
           [class.message]="entry.kind === 'MESSAGE'"
           [class.reply]="entry.kind === 'REPLY'"
+          [class.payment]="entry.kind === 'PAYMENT'"
         >
           <time [attr.datetime]="entry.createdAt">{{
             entry.createdAt | date: 'd MMM y, HH:mm'
@@ -34,6 +35,11 @@ import { StatusBadge } from '../status-badge/status-badge';
               <strong>{{
                 audience() === 'student' ? 'Votre réponse' : "Réponse de l'étudiant"
               }}</strong>
+            </span>
+          } @else if (entry.kind === 'PAYMENT') {
+            <span class="change" data-testid="history-payment">
+              <mat-icon aria-hidden="true">paid</mat-icon>
+              <strong>Frais d'inscription payés</strong>
             </span>
           } @else {
             <span class="change">
@@ -83,6 +89,9 @@ import { StatusBadge } from '../status-badge/status-badge';
       border-left: 3px solid var(--mat-sys-tertiary);
       background: var(--mat-sys-surface-container-low);
       white-space: pre-line;
+    }
+    li.payment .change mat-icon {
+      color: var(--mat-sys-primary);
     }
     li.message .comment {
       padding: 8px 12px;

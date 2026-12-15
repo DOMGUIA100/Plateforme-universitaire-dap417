@@ -58,6 +58,7 @@ describe('AgentEnrollmentsPage', () => {
           id: 'e2',
           matricule: 'ETU-2026-ZZ99Y888',
           resubmittedAt: '2026-12-05T09:00:00Z',
+          paymentRef: 'PAY-2026-00042',
         },
       ]),
     );
@@ -78,6 +79,14 @@ describe('AgentEnrollmentsPage', () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector('[data-testid="new-tag"]')?.textContent).toContain('Nouveau');
     expect(root.querySelector('[data-testid="revised-tag"]')?.textContent).toContain('Révisé le 5');
+  });
+
+  it('signale les dossiers dont les frais sont déjà payés', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const tags = root.querySelectorAll('[data-testid="paid-tag"]');
+    expect(tags.length).toBe(1);
+    expect(tags[0].textContent).toContain('Frais payés');
+    expect(tags[0].getAttribute('title')).toContain('PAY-2026-00042');
   });
 
   it('filtre par statut en repartant de la première page', async () => {

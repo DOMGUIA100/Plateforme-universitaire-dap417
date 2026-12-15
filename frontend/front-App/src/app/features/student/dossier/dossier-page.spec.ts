@@ -339,6 +339,22 @@ describe('DossierPage — réponse au service des inscriptions (amélioration 20
     expect(textarea.value).toBe('');
   });
 
+  it("montre dans l'historique le paiement signalé par le service Paiements", async () => {
+    await open('SOUMIS', [
+      ...HISTORY,
+      {
+        ...MESSAGE,
+        id: 'h9',
+        kind: 'PAYMENT',
+        actorUserId: null,
+        comment: "Frais d'inscription payés : paiement PAY-2026-00042 confirmé.",
+      },
+    ]);
+    const entry = root.querySelector('[data-testid="history-payment"]');
+    expect(entry?.textContent).toContain("Frais d'inscription payés");
+    expect(root.textContent).toContain('PAY-2026-00042');
+  });
+
   it('affiche le refus du service sous le formulaire', async () => {
     await open('SOUMIS', [...HISTORY, MESSAGE]);
     const textarea = root.querySelector<HTMLTextAreaElement>('[data-testid="reply-text"]')!;

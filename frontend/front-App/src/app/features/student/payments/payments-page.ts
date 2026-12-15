@@ -271,6 +271,15 @@ export class PaymentsPage {
       if (failure.code === 'ALREADY_PAID' || failure.code === 'PAYMENT_IN_PROGRESS') {
         this.payments.reload();
       }
+      // La demande a changé entre-temps (validée, rejetée, frais modifiés) : l'écran se remet à jour.
+      if (
+        failure.code === 'ENROLLMENT_CLOSED' ||
+        failure.code === 'ENROLLMENT_NOT_FOUND' ||
+        failure.code === 'AMOUNT_MISMATCH'
+      ) {
+        this.enrollments.reload();
+        this.formations.reload();
+      }
       this.failure.set(failure);
       setTimeout(() => this.alertBox()?.nativeElement.focus());
     } finally {
