@@ -401,6 +401,36 @@ paths:
         '422': { $ref: '#/components/responses/Unprocessable' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /api/students/search:
+    get:
+      tags: [Students]
+      operationId: searchStudents
+      summary: Rechercher un étudiant par matricule ou par nom — INSCRIPTION_AGENT, ACADEMIC_AGENT, ADMIN
+      description: |
+        Évite de recopier un identifiant technique (saisie des notes, examen d'un dossier).
+        Cherche dans le matricule, le prénom, le nom et le nom complet (dans les deux ordres), sans tenir compte
+        de la casse ; `%` et `_` sont cherchés tels quels. Au moins 2 caractères (sinon 422) ; 10 résultats au plus.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100 }
+          example: manga
+      responses:
+        '200':
+          description: Étudiants trouvés (liste vide si aucun).
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items: { $ref: '#/components/schemas/StudentSummary' }
+              example:
+                - { userId: 5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f, matricule: ETU-2026-AB12C345, fullName: Amina MANGA, email: amina.manga@univ.test }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /api/students/{userId}:
     get:
       tags: [Students]
@@ -2171,6 +2201,14 @@ components:
         birthDate: { type: string, format: date, description: Date passée. }
         phone: { type: string, pattern: '^[+0-9() .-]{6,30}$' }
         address: { type: string, maxLength: 500 }
+    StudentSummary:
+      type: object
+      required: [userId, matricule, fullName]
+      properties:
+        userId: { type: string, format: uuid }
+        matricule: { type: string }
+        fullName: { type: string }
+        email: { type: [string, 'null'] }
     Student:
       type: object
       required: [id, userId, matricule, firstName, lastName, fullName, email]

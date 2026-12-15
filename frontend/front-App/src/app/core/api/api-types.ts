@@ -209,6 +209,28 @@ export interface paths {
         patch: operations["updateMyContact"];
         trace?: never;
     };
+    "/api/students/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rechercher un étudiant par matricule ou par nom — INSCRIPTION_AGENT, ACADEMIC_AGENT, ADMIN
+         * @description Évite de recopier un identifiant technique (saisie des notes, examen d'un dossier).
+         *     Cherche dans le matricule, le prénom, le nom et le nom complet (dans les deux ordres), sans tenir compte
+         *     de la casse ; `%` et `_` sont cherchés tels quels. Au moins 2 caractères (sinon 422) ; 10 résultats au plus.
+         */
+        get: operations["searchStudents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/students/{userId}": {
         parameters: {
             query?: never;
@@ -1113,6 +1135,13 @@ export interface components {
             birthDate?: string;
             phone?: string;
             address?: string;
+        };
+        StudentSummary: {
+            /** Format: uuid */
+            userId: string;
+            matricule: string;
+            fullName: string;
+            email?: string | null;
         };
         Student: {
             /** Format: uuid */
@@ -2307,6 +2336,42 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    searchStudents: {
+        parameters: {
+            query: {
+                /** @example manga */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Étudiants trouvés (liste vide si aucun). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "userId": "5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f",
+                     *         "matricule": "ETU-2026-AB12C345",
+                     *         "fullName": "Amina MANGA",
+                     *         "email": "amina.manga@univ.test"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["StudentSummary"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     getStudentProfile: {

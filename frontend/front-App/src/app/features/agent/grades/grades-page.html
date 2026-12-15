@@ -105,12 +105,13 @@
         [labels]="summaryLabels"
         [messageOf]="summaryMessage"
       />
-      <mat-form-field appearance="outline" class="wide">
-        <mat-label>Identifiant de l'étudiant</mat-label>
-        <input matInput formControlName="studentUserId" autocomplete="off" spellcheck="false" />
-        <mat-hint>Identifiant du compte (UUID), comme dans le fichier d'import.</mat-hint>
-        <mat-error>{{ message('studentUserId') }}</mat-error>
-      </mat-form-field>
+      <app-student-picker
+        class="wide"
+        formControlName="studentUserId"
+        name="studentUserId"
+        testId="student-picker"
+        [errorText]="message('studentUserId')"
+      />
       <mat-form-field appearance="outline">
         <mat-label>Année universitaire</mat-label>
         <input matInput formControlName="academicYear" placeholder="2026-2027" />
@@ -179,21 +180,12 @@
     <mat-icon aria-hidden="true">person_search</mat-icon>
     Notes d'un étudiant
   </h2>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="lookup">
-    <mat-label>Identifiant de l'étudiant</mat-label>
-    <input
-      matInput
-      #lookupInput
-      [value]="lookup()"
-      (change)="onLookup(lookupInput.value)"
-      (keyup.enter)="onLookup(lookupInput.value)"
-      spellcheck="false"
-      data-testid="lookup-input"
-    />
-  </mat-form-field>
-  @if (lookup() && !isUuid(lookup())) {
-    <p class="small muted">Identifiant incomplet : collez l'identifiant entier de l'étudiant.</p>
-  }
+  <app-student-picker
+    class="lookup"
+    [formControl]="lookupControl"
+    label="Étudiant à consulter (nom, matricule ou identifiant)"
+    testId="lookup-input"
+  />
   @if (isUuid(lookup())) {
     <app-async-state
       [resource]="studentResults"

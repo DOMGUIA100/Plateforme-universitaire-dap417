@@ -1,6 +1,11 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +32,8 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
+import { StudentPicker } from '../../../shared/ui/student-picker/student-picker';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Taille maximale acceptée par le service (1 Mo). */
@@ -39,6 +46,7 @@ export const MAX_CSV_BYTES = 1024 * 1024;
 @Component({
   selector: 'app-grades-page',
   imports: [
+    StudentPicker,
     FormErrorSummary,
     ErrorNextStep,
     ErrorReference,
@@ -62,7 +70,7 @@ export class GradesPage {
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('csvInput');
   private readonly summary = viewChild(FormErrorSummary);
   protected readonly summaryLabels = {
-    studentUserId: "Identifiant de l'étudiant",
+    studentUserId: 'Étudiant',
     academicYear: 'Année universitaire',
     semester: 'Semestre',
     ueCode: "Code de l'UE",
@@ -105,7 +113,7 @@ export class GradesPage {
     }
     switch (field) {
       case 'studentUserId':
-        return "Identifiant de l'étudiant invalide (format 5b1e8c62-3f4a-…).";
+        return 'Choisissez un étudiant dans la liste : tapez son nom ou son matricule.';
       case 'academicYear':
         return 'Format attendu : 2026-2027.';
       case 'credits':
@@ -152,8 +160,12 @@ export class GradesPage {
       this.form.patchValue({ ueCode: '', ueTitle: '', grade: '' });
       this.form.markAsPristine();
       this.form.markAsUntouched();
-      this.lookup.set(saved.studentUserId);
-      this.studentResults.reload();
+      // Les notes de cet étudiant s'affichent dessous (même requête si c'était déjà lui).
+      if (this.lookup() === saved.studentUserId) {
+        this.studentResults.reload();
+      } else {
+        this.lookupControl.setValue(saved.studentUserId);
+      }
     } catch (error) {
       this.saveError.set(toUserError(error));
     } finally {
@@ -237,8 +249,13 @@ export class GradesPage {
     UUID.test(this.lookup()) ? `/api/results/student/${this.lookup()}` : undefined,
   );
 
-  protected onLookup(value: string): void {
-    this.lookup.set(value.trim());
+  /** Champ « Étudiant à consulter » : l'identifiant choisi (ou collé) alimente la liste des notes. */
+  protected readonly lookupControl = new FormControl('', { nonNullable: true });
+
+  constructor() {
+    this.lookupControl.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((value) => this.lookup.set(value.trim()));
   }
 
   protected readonly isUuid = (value: string) => UUID.test(value.trim());

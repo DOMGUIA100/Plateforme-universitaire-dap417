@@ -79,10 +79,12 @@ test.describe('Scolarité : saisie, import et publication des notes', () => {
 
   test('BF10 : une note saisie à la main part en brouillon', async ({ page }) => {
     await page.goto('/agent/notes');
-    await page
-      .getByLabel("Identifiant de l'étudiant")
-      .first()
-      .fill('5b1e8c62-3f4a-4d2b-9c1e-7a6b5c4d3e2f');
+    // Amélioration : l'étudiant se cherche par son nom, plus besoin de recopier un identifiant.
+    await page.getByTestId('student-picker').fill('manga');
+    await page.getByTestId('student-option').filter({ hasText: 'Amina MANGA' }).click();
+    await expect(page.getByTestId('student-picker-hint').first()).toContainText(
+      'Étudiant choisi : Amina MANGA',
+    );
     await page.getByLabel("Code de l'UE").fill('INF411');
     await page.getByLabel("Intitulé de l'UE").fill('Architecture orientée services');
     await page.getByTestId('grade-input').fill('14,5');

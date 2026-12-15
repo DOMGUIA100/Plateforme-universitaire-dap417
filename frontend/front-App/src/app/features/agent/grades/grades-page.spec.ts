@@ -140,16 +140,14 @@ describe('GradesPage', () => {
 
   it('en-tête invalide : message du service', async () => {
     const done = page.importCsv(new File(['a;b'], 'notes.csv'));
-    http
-      .expectOne('/api/results/import')
-      .flush(
-        {
-          title: 'INVALID_CSV',
-          status: 422,
-          detail: "La première ligne doit être exactement l'en-tête.",
-        },
-        { status: 422, statusText: 'Unprocessable' },
-      );
+    http.expectOne('/api/results/import').flush(
+      {
+        title: 'INVALID_CSV',
+        status: 422,
+        detail: "La première ligne doit être exactement l'en-tête.",
+      },
+      { status: 422, statusText: 'Unprocessable' },
+    );
     await done;
     await settle();
     expect(page['importError']()).toContain("l'en-tête");
