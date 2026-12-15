@@ -148,6 +148,8 @@ test("parcours complet : de la création du compte à l'inscription validée", a
 
   // 4. L'agent prend en charge ; la validation est refusée tant que les pièces ne sont pas vérifiées (RG2)
   await openRequestAsAgent(matricule);
+  // Paiements a prévenu Inscriptions : le paiement figure déjà dans l'historique du dossier.
+  await expect(page.getByTestId('history-payment')).toContainText("Frais d'inscription payés");
   await page.getByTestId('take').click();
   await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
   await page.getByTestId('validate').click();

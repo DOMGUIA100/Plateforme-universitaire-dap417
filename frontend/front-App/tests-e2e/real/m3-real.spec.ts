@@ -34,6 +34,21 @@ test('résultats : brouillon invisible, publication, note visible et notificatio
     () => JSON.parse(sessionStorage.getItem('dap417.session') ?? '{}').userId,
   );
   expect(userId).toMatch(/^[0-9a-f-]{36}$/);
+  // Résultats vérifie le dossier auprès d'Étudiants : sans profil, la note serait refusée (UNKNOWN_STUDENT).
+  const token: string = await page.evaluate(
+    () => JSON.parse(sessionStorage.getItem('dap417.session') ?? '{}').accessToken,
+  );
+  const profile = await page.request.post('/api/students/profile', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: {
+      firstName: 'Ibrahim',
+      lastName: 'BELLO',
+      birthDate: '2003-09-21',
+      phone: '+237 6 91 00 00 00',
+      address: 'Bonapriso, Douala',
+    },
+  });
+  expect(profile.status()).toBe(201);
   await logout();
 
   // Scolarité : note en brouillon
