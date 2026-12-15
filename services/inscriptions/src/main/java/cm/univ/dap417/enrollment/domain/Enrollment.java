@@ -21,14 +21,17 @@ public class Enrollment {
     @Column(name="student_replied_at") private Instant studentRepliedAt;
     @Column(name="created_at",nullable=false) private Instant createdAt;
     @Column(name="updated_at",nullable=false) private Instant updatedAt;
-    @PrePersist void create(){Instant now=Instant.now();createdAt=now;updatedAt=now;}
+    @Column(name="status_changed_at",nullable=false) private Instant statusChangedAt;
+    @PrePersist void create(){Instant now=Instant.now();createdAt=now;updatedAt=now;if(statusChangedAt==null)statusChangedAt=now.truncatedTo(java.time.temporal.ChronoUnit.MICROS);}
     @PreUpdate void update(){updatedAt=Instant.now();}
     public UUID getId(){return id;} public UUID getStudentUserId(){return studentUserId;} public void setStudentUserId(UUID v){studentUserId=v;}
     public String getMatricule(){return matricule;} public void setMatricule(String v){matricule=v;}
     public Formation getFormation(){return formation;} public void setFormation(Formation v){formation=v;}
     public String getAcademicYear(){return academicYear;} public void setAcademicYear(String v){academicYear=v;}
     public EnrollmentType getType(){return type;} public void setType(EnrollmentType v){type=v;}
-    public EnrollmentStatus getStatus(){return status;} public void setStatus(EnrollmentStatus v){status=v;}
+    public EnrollmentStatus getStatus(){return status;} public void setStatus(EnrollmentStatus v){if(v!=status)statusChangedAt=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);status=v;}
+    /** Entrée dans le statut actuel (updatedAt bouge à chaque enregistrement). */
+    public Instant getStatusChangedAt(){return statusChangedAt;}
     public String getPaymentRef(){return paymentRef;} public void setPaymentRef(String v){paymentRef=v;}
     public String getRejectionReason(){return rejectionReason;} public void setRejectionReason(String v){rejectionReason=v;}
     public UUID getDecidedBy(){return decidedBy;} public void setDecidedBy(UUID v){decidedBy=v;}

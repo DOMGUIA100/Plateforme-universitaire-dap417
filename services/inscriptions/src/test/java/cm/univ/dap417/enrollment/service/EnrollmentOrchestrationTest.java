@@ -314,7 +314,10 @@ class EnrollmentOrchestrationTest {
         assertThat(reply.kind()).isEqualTo("REPLY");
         assertThat(reply.comment()).isEqualTo("Je passe demain matin.");
         assertThat(reply.actorUserId()).isEqualTo(studentId);
-        assertThat(service.getById(submitted.id(), agent).studentRepliedAt()).isNotNull();
+        EnrollmentResponse afterReply = service.getById(submitted.id(), agent);
+        assertThat(afterReply.studentRepliedAt()).isNotNull();
+        // La réponse ne change pas la date d'entrée dans le statut (utilisée par « Mon dossier » et les relances).
+        assertThat(afterReply.statusChangedAt()).isEqualTo(submitted.statusChangedAt());
         assertThat(service.history(submitted.id(), student)).extracting(EnrollmentHistoryResponse::kind)
                 .containsExactly("TRANSITION", "MESSAGE", "REPLY");
         assertThatThrownBy(() -> service.reply(submitted.id(), new StudentMessageRequest("Bonjour"), agent))
@@ -324,7 +327,9 @@ class EnrollmentOrchestrationTest {
                 .isInstanceOf(ApiException.class).hasMessageContaining("ne vous appartient pas");
 
         // L'agent prend la demande : la réponse n'est plus signalée comme à lire.
-        assertThat(service.takeForReview(submitted.id(), agent).studentRepliedAt()).isNull();
+        EnrollmentResponse taken = service.takeForReview(submitted.id(), agent);
+        assertThat(taken.studentRepliedAt()).isNull();
+        assertThat(taken.statusChangedAt()).isAfter(submitted.statusChangedAt());
     }
 
     @Test

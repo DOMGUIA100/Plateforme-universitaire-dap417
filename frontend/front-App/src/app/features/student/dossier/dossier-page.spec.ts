@@ -163,7 +163,7 @@ describe('DossierPage — pièces à corriger', () => {
     doc('RELEVE_NOTES', 'CONFORME'),
   ];
 
-  async function open(documents: StudentDocument[]) {
+  async function open(documents: StudentDocument[], enrollment: Enrollment = ENROLLMENT) {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [DossierPage],
@@ -180,7 +180,7 @@ describe('DossierPage — pièces à corriger', () => {
     fixture = TestBed.createComponent(DossierPage);
     root = fixture.nativeElement;
     TestBed.tick();
-    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([ENROLLMENT]));
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([enrollment]));
     await settle();
     http.expectOne('/api/enrollments/e1/history').flush(HISTORY);
     http.expectOne(documentsUrl).flush(documents);
@@ -205,6 +205,20 @@ describe('DossierPage — pièces à corriger', () => {
     expect(root.querySelector('[data-testid="upload-tips"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="resubmit-hint"]')).not.toBeNull();
     expect(root.querySelector<HTMLButtonElement>('[data-testid="resubmit"]')?.disabled).toBe(true);
+  });
+
+  it("une pièce remplacée reste « en attente » même si la demande a été enregistrée depuis (réponse de l'étudiant)", async () => {
+    // Entrée en INCOMPLET le 3, photo déposée le 5, demande enregistrée le 6 (réponse au message de l'agent).
+    await open([...REFUSED, doc('PHOTO', 'EN_ATTENTE', { uploadedAt: '2026-12-05T08:00:00Z' })], {
+      ...ENROLLMENT,
+      statusChangedAt: '2026-12-03T08:00:00Z',
+      updatedAt: '2026-12-06T08:00:00Z',
+    });
+    expect(fixture.componentInstance['toFix']()).toContainEqual({
+      type: 'PHOTO',
+      state: 'pending',
+      reason: null,
+    });
   });
 
   it('remplace la pièce refusée depuis le dossier, puis propose la nouvelle soumission', async () => {
@@ -331,16 +345,14 @@ describe('DossierPage — réponse au service des inscriptions (amélioration 20
     textarea.value = 'Bonjour';
     textarea.dispatchEvent(new Event('input'));
     const sending = fixture.componentInstance.sendReply();
-    http
-      .expectOne('/api/enrollments/e1/replies')
-      .flush(
-        {
-          title: 'FINAL_STATE',
-          status: 409,
-          detail: 'Une demande déjà VALIDE ou REJETE ne peut plus être modifiée.',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    http.expectOne('/api/enrollments/e1/replies').flush(
+      {
+        title: 'FINAL_STATE',
+        status: 409,
+        detail: 'Une demande déjà VALIDE ou REJETE ne peut plus être modifiée.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     await sending;
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="reply-error"]')?.textContent).toContain(

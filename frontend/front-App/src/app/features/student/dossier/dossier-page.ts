@@ -108,8 +108,11 @@ export class DossierPage {
       return [];
     }
     const latest = latestByType(this.documents.value());
-    // La demande est mise à jour quand elle devient INCOMPLET : une pièce déposée après est un remplacement.
-    const incompleteSince = Date.parse(this.latest()?.updatedAt ?? '');
+    // Une pièce déposée après l'entrée en INCOMPLET est un remplacement (updatedAt pour les anciennes réponses).
+    const latestEnrollment = this.latest();
+    const incompleteSince = Date.parse(
+      latestEnrollment?.statusChangedAt ?? latestEnrollment?.updatedAt ?? '',
+    );
     const items: DocumentToFix[] = [];
     for (const type of DOCUMENT_TYPES) {
       const document = latest.get(type);

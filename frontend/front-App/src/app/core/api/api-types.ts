@@ -1156,6 +1156,11 @@ export interface components {
              * @description Réponse de l'étudiant pas encore traitée (amélioration 20) ; remis à `null` dès que l'agent écrit ou change le statut.
              */
             studentRepliedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Entrée dans le statut actuel. Contrairement à `updatedAt`, ne bouge pas quand l'étudiant répond ou qu'un agent prend la demande.
+             */
+            statusChangedAt?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
