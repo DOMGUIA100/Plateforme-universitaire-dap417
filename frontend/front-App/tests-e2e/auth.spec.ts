@@ -208,3 +208,26 @@ test('service lent : bandeau « patientez », retiré à la réponse', async ({ 
   await expect(banner).toContainText('Le chargement continue');
   await expect(banner).toBeHidden({ timeout: 15_000 });
 });
+
+test('point 10 : visite guidée proposée une fois aux agents, rouvrable depuis le menu', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('FINANCE_AGENT');
+  await expect(page.getByTestId('tour-banner')).toBeVisible();
+  await page.getByTestId('tour-start').click();
+  await expect(page.getByTestId('tour-text')).toBeVisible();
+  while (await page.getByTestId('tour-next').isVisible()) {
+    await page.getByTestId('tour-next').click();
+  }
+  await page.getByTestId('tour-finish').click();
+  await expect(page.getByTestId('tour-text')).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId('user-menu')).toBeVisible();
+  await expect(page.getByTestId('tour-banner')).toBeHidden();
+  await page.getByTestId('user-menu').click();
+  await page.getByTestId('open-tour').click();
+  await expect(page.getByTestId('tour-text')).toBeVisible();
+  await page.getByTestId('tour-skip').click();
+  await expect(page.getByTestId('tour-text')).toBeHidden();
+});

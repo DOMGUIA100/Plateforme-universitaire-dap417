@@ -80,6 +80,10 @@
       <mat-icon>{{ display.largeText() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
       <span>Texte plus grand</span>
     </button>
+    <button mat-menu-item type="button" (click)="tour.open()" data-testid="open-tour">
+      <mat-icon>tour</mat-icon>
+      <span>Visite guidée</span>
+    </button>
     <a mat-menu-item routerLink="/compte/mot-de-passe" data-testid="change-password">
       <mat-icon>key</mat-icon>
       <span>Changer mon mot de passe</span>
@@ -138,6 +142,7 @@
 
   <mat-sidenav-content>
     <main id="contenu" #main tabindex="-1" class="content">
+      <app-welcome-banner />
       @if (showJourney()) {
         <app-student-journey />
       }

@@ -21,6 +21,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 
 import { ROLE_LABELS } from '../../auth/role';
+import { WelcomeBanner, WelcomeTourLauncher } from '../welcome/welcome-tour';
 import { StudentJourney } from '../../../features/student/journey/student-journey';
 import { SessionExpiry } from '../../auth/session-expiry';
 import { SessionService } from '../../auth/session.service';
@@ -39,6 +40,7 @@ export const UNREAD_POLL_MS = 60_000;
 @Component({
   selector: 'app-shell',
   imports: [
+    WelcomeBanner,
     SessionExpiry,
     StudentJourney,
     RouterOutlet,
@@ -63,6 +65,7 @@ export class Shell {
     { value: 'dark', label: 'Thème sombre' },
   ];
   private readonly router = inject(Router);
+  protected readonly tour = inject(WelcomeTourLauncher);
   private readonly session = inject(SessionService);
   private readonly unread = inject(UnreadCountService);
   private readonly attention = inject(AttentionBadgesService);

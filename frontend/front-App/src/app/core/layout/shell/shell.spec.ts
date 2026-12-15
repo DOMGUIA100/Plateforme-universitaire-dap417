@@ -18,7 +18,9 @@ async function renderShell(unread = 0, documents: unknown[] = [], status: string
   const fixture = TestBed.createComponent(Shell);
   TestBed.tick();
   const http = TestBed.inject(HttpTestingController);
-  http.match('/api/notifications/my/unread-count').forEach((request) => request.flush({ count: unread }));
+  http
+    .match('/api/notifications/my/unread-count')
+    .forEach((request) => request.flush({ count: unread }));
   http.match((r) => r.url.endsWith('/documents')).forEach((request) => request.flush(documents));
   http
     .match((r) => r.url === '/api/enrollments/my')
@@ -75,11 +77,31 @@ describe('Shell', () => {
     const fixture = await renderShell(
       2,
       [
-        { id: 'd1', docType: 'PHOTO', complianceStatus: 'NON_CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
-        { id: 'd2', docType: 'CNI', complianceStatus: 'CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
+        {
+          id: 'd1',
+          docType: 'PHOTO',
+          complianceStatus: 'NON_CONFORME',
+          uploadedAt: '2026-12-01T08:00:00Z',
+        },
+        {
+          id: 'd2',
+          docType: 'CNI',
+          complianceStatus: 'CONFORME',
+          uploadedAt: '2026-12-01T08:00:00Z',
+        },
         // Ancienne version refusée puis remplacée : ne compte plus.
-        { id: 'd3', docType: 'BACCALAUREAT', complianceStatus: 'NON_CONFORME', uploadedAt: '2026-11-01T08:00:00Z' },
-        { id: 'd4', docType: 'BACCALAUREAT', complianceStatus: 'EN_ATTENTE', uploadedAt: '2026-12-02T08:00:00Z' },
+        {
+          id: 'd3',
+          docType: 'BACCALAUREAT',
+          complianceStatus: 'NON_CONFORME',
+          uploadedAt: '2026-11-01T08:00:00Z',
+        },
+        {
+          id: 'd4',
+          docType: 'BACCALAUREAT',
+          complianceStatus: 'EN_ATTENTE',
+          uploadedAt: '2026-12-02T08:00:00Z',
+        },
       ],
       'INCOMPLET',
     );
