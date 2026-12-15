@@ -8,6 +8,9 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment,UUID>, Jp
  @Query("select e.status, count(e) from Enrollment e group by e.status")
  java.util.List<Object[]> countByStatus();
  java.util.Optional<Enrollment> findFirstByStudentUserIdAndStatusNotInOrderByCreatedAtDesc(UUID studentUserId,java.util.Collection<EnrollmentStatus> finalStatuses);
+    /** Amélioration 22 : dossiers d'un statut dont la formation ferme entre deux dates, pas encore relancés. */
+    java.util.List<Enrollment> findByStatusAndClosingReminderSentFalseAndFormationClosesOnBetween(
+            EnrollmentStatus status, java.time.LocalDate from, java.time.LocalDate to);
     /** Amélioration 21 : demandes entrées dans un statut avant une date (relances, récapitulatif de l'agent). */
     java.util.List<Enrollment> findByStatusInAndStatusChangedAtBeforeOrderByStatusChangedAtAsc(
             java.util.Collection<EnrollmentStatus> statuses, java.time.Instant before);

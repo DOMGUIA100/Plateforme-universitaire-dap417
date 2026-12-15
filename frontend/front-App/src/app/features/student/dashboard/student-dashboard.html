@@ -17,14 +17,54 @@
     <p>Votre inscription se fait entièrement en ligne, en quatre temps :</p>
     <ol>
       <li><strong>Créez votre profil</strong> : vous recevez votre matricule.</li>
-      <li><strong>Déposez vos 4 pièces</strong> : CNI, baccalauréat, relevé de notes et photo (PDF, JPEG ou PNG, 5 Mo au plus).</li>
+      <li>
+        <strong>Déposez vos 4 pièces</strong> : CNI, baccalauréat, relevé de notes et photo (PDF,
+        JPEG ou PNG, 5 Mo au plus).
+      </li>
       <li><strong>Envoyez votre demande</strong> pour la formation choisie.</li>
-      <li><strong>Suivez votre dossier</strong> : chaque décision vous est notifiée ici et par e-mail.</li>
+      <li>
+        <strong>Suivez votre dossier</strong> : chaque décision vous est notifiée ici et par e-mail.
+      </li>
     </ol>
     <p class="muted">« Vos étapes », ci-dessous, vous indique toujours ce qu'il reste à faire.</p>
     <div class="welcome-actions">
-      <button mat-flat-button type="button" (click)="dismissWelcome()" data-testid="welcome-dismiss">J'ai compris</button>
+      <button
+        mat-flat-button
+        type="button"
+        (click)="dismissWelcome()"
+        data-testid="welcome-dismiss"
+      >
+        J'ai compris
+      </button>
       <a mat-button routerLink="/etudiant/aide">Lire l'aide</a>
+    </div>
+  </section>
+}
+
+@if (deadline(); as notice) {
+  <section
+    class="card deadline"
+    [class.soon]="notice.days <= closingSoon"
+    aria-labelledby="titre-date-limite"
+    data-testid="deadline-card"
+  >
+    <mat-icon aria-hidden="true">event</mat-icon>
+    <div>
+      <h2 id="titre-date-limite">Clôture des inscriptions {{ closing(notice.days) }}</h2>
+      @if (notice.incomplete) {
+        <p>
+          Votre dossier en {{ notice.formation.title }} est encore incomplet : complétez-le avant le
+          <strong>{{ notice.formation.closesOn | date: 'd MMMM y' }}</strong> (inclus).
+        </p>
+        <a mat-button routerLink="/etudiant/dossier">Compléter mon dossier</a>
+      } @else {
+        <p>
+          Les inscriptions {{ notice.formation.academicYear }} en {{ notice.formation.title }} sont
+          ouvertes jusqu'au
+          <strong>{{ notice.formation.closesOn | date: 'd MMMM y' }}</strong> (inclus).
+        </p>
+        <a mat-button routerLink="/etudiant/inscription">Faire ma demande</a>
+      }
     </div>
   </section>
 }
@@ -37,15 +77,35 @@
     </h2>
     <ol class="progress-steps">
       @for (step of list; track step.label) {
-        <li [class]="'progress-' + step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null" data-testid="progress-step">
-          <mat-icon aria-hidden="true">{{ step.state === 'done' ? 'check_circle' : step.state === 'current' ? 'arrow_circle_right' : 'radio_button_unchecked' }}</mat-icon>
+        <li
+          [class]="'progress-' + step.state"
+          [attr.aria-current]="step.state === 'current' ? 'step' : null"
+          data-testid="progress-step"
+        >
+          <mat-icon aria-hidden="true">{{
+            step.state === 'done'
+              ? 'check_circle'
+              : step.state === 'current'
+                ? 'arrow_circle_right'
+                : 'radio_button_unchecked'
+          }}</mat-icon>
           <span class="progress-text">
             @if (step.state === 'current') {
-              <a [routerLink]="step.link"><strong>{{ step.label }}</strong></a>
+              <a [routerLink]="step.link"
+                ><strong>{{ step.label }}</strong></a
+              >
             } @else {
               <span>{{ step.label }}</span>
             }
-            <span class="visually-hidden">({{ step.state === 'done' ? 'terminée' : step.state === 'current' ? 'à faire maintenant' : 'à venir' }})</span>
+            <span class="visually-hidden"
+              >({{
+                step.state === 'done'
+                  ? 'terminée'
+                  : step.state === 'current'
+                    ? 'à faire maintenant'
+                    : 'à venir'
+              }})</span
+            >
             @if (step.detail) {
               <span class="muted small"> — {{ step.detail }}</span>
             }
@@ -57,7 +117,11 @@
 }
 
 <div class="grid">
-  <section class="card enrollment" aria-labelledby="titre-inscription" data-testid="card-enrollment">
+  <section
+    class="card enrollment"
+    aria-labelledby="titre-inscription"
+    data-testid="card-enrollment"
+  >
     <h2 id="titre-inscription">Mon inscription</h2>
     <app-async-state
       [resource]="enrollments"
@@ -157,7 +221,9 @@
         <ul class="rows">
           @for (item of page.content; track item.id) {
             <li>
-              <mat-icon class="event-icon" aria-hidden="true">{{ style(item.eventType).icon }}</mat-icon>
+              <mat-icon class="event-icon" aria-hidden="true">{{
+                style(item.eventType).icon
+              }}</mat-icon>
               <span class="row-main">
                 <strong>{{ item.title }}</strong>
                 <span class="muted small">{{ ago(item.createdAt) }}</span>

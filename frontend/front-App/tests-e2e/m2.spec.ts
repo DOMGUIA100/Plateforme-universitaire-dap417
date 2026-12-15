@@ -242,6 +242,22 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     await expect(page).toHaveURL(/\/etudiant\/dossier$/);
   });
 
+  test('amélioration 22 : date limite sur la page d’inscription et compte à rebours au tableau de bord', async ({
+    page,
+  }) => {
+    await page.route('**/api/enrollments/my?*', (route) =>
+      route.fulfill({ contentType: 'application/json', body: emptyPage }),
+    );
+    await page.goto('/etudiant');
+    await expect(page.getByTestId('deadline-card')).toContainText('Clôture des inscriptions');
+    await expect(page.getByTestId('deadline-card')).toContainText('28 février 2027');
+    await page.getByTestId('deadline-card').getByRole('link', { name: 'Faire ma demande' }).click();
+    await expect(page).toHaveURL(/\/etudiant\/inscription$/);
+    await expect(page.getByTestId('formation-closing').first()).toContainText(
+      "Inscriptions jusqu'au 28 février 2027",
+    );
+  });
+
   test('BF5 : le refus du service est affiché sans quitter le formulaire', async ({ page }) => {
     await page.route('**/api/enrollments/my**', (route) =>
       route.fulfill({ contentType: 'application/json', body: emptyPage }),

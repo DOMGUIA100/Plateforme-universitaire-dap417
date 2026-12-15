@@ -9,7 +9,8 @@
       <app-status-badge [status]="current.status" />
     </h2>
     <p class="muted">
-      {{ current.formationTitle }} ({{ current.formationCode }}). Une seule demande est possible par année universitaire.
+      {{ current.formationTitle }} ({{ current.formationCode }}). Une seule demande est possible par
+      année universitaire.
     </p>
     <div class="actions">
       <a mat-flat-button routerLink="/etudiant/dossier">
@@ -20,8 +21,9 @@
   </section>
 } @else if (mine.hasValue() || mine.status() === 'error') {
   <p class="intro">
-    Choisissez votre formation. Vos pièces sont vérifiées à l'envoi : si l'une d'elles manque ou n'est pas encore
-    conforme, la demande est enregistrée comme « Incomplet » et vous pourrez la compléter ensuite.
+    Choisissez votre formation. Vos pièces sont vérifiées à l'envoi : si l'une d'elles manque ou
+    n'est pas encore conforme, la demande est enregistrée comme « Incomplet » et vous pourrez la
+    compléter ensuite.
   </p>
 
   <section class="card" aria-labelledby="titre-formations" data-testid="formations-card">
@@ -45,9 +47,23 @@
               <span class="formation">
                 <strong>{{ formation.title }}</strong>
                 <span class="muted">
-                  {{ formation.code }} · {{ formation.academicYear }} ·
-                  frais : {{ formation.tuitionFee | currency: 'XAF' : 'symbol' : '1.0-0' }}
+                  {{ formation.code }} · {{ formation.academicYear }} · frais :
+                  {{ formation.tuitionFee | currency: 'XAF' : 'symbol' : '1.0-0' }}
                 </span>
+                @if (formation.closesOn; as closesOn) {
+                  @let days = daysLeft(closesOn);
+                  <span
+                    class="closing"
+                    [class.soon]="days <= closingSoon"
+                    data-testid="formation-closing"
+                  >
+                    <mat-icon aria-hidden="true">event</mat-icon>
+                    Inscriptions jusqu'au {{ closesOn | date: 'd MMMM y' }}
+                    @if (days <= closingSoon) {
+                      — clôture {{ closing(days) }}
+                    }
+                  </span>
+                }
               </span>
             </mat-radio-button>
           }
@@ -58,7 +74,11 @@
 
         <fieldset class="type">
           <legend>Type de demande</legend>
-          <mat-radio-group [value]="type()" (change)="type.set($event.value)" aria-label="Type de demande">
+          <mat-radio-group
+            [value]="type()"
+            (change)="type.set($event.value)"
+            aria-label="Type de demande"
+          >
             @for (option of types; track option) {
               <mat-radio-button [value]="option">{{ typeLabels[option] }}</mat-radio-button>
             }
@@ -81,9 +101,9 @@
                 <p class="warn" data-testid="recap-missing">
                   <mat-icon aria-hidden="true">warning</mat-icon>
                   <span>
-                    Pièces manquantes ou refusées : {{ missing.join(', ') }}. Votre demande sera enregistrée comme
-                    « Incomplet » : vous pourrez la compléter ensuite, mais il est plus rapide de
-                    <a routerLink="/etudiant/pieces">déposer vos pièces d'abord</a>.
+                    Pièces manquantes ou refusées : {{ missing.join(', ') }}. Votre demande sera
+                    enregistrée comme « Incomplet » : vous pourrez la compléter ensuite, mais il est
+                    plus rapide de <a routerLink="/etudiant/pieces">déposer vos pièces d'abord</a>.
                   </span>
                 </p>
               } @else {
@@ -98,7 +118,9 @@
 
         @if (failure(); as failure) {
           <div class="alert" role="alert" tabindex="-1" #alert data-testid="enrollment-error">
-            <p><strong>{{ failure.title }}</strong> : {{ failure.message }}</p>
+            <p>
+              <strong>{{ failure.title }}</strong> : {{ failure.message }}
+            </p>
             @if (failure.correlationId) {
               <app-error-reference [id]="failure.correlationId" />
             }
@@ -106,9 +128,21 @@
         }
 
         <div class="actions">
-          <button mat-flat-button type="button" (click)="submit()" [disabled]="submitting()" data-testid="enrollment-submit">
+          <button
+            mat-flat-button
+            type="button"
+            (click)="submit()"
+            [disabled]="submitting()"
+            data-testid="enrollment-submit"
+          >
             <mat-icon>send</mat-icon>
-            {{ submitting() ? 'Envoi…' : selected() ? 'Confirmer et envoyer ma demande' : 'Envoyer ma demande' }}
+            {{
+              submitting()
+                ? 'Envoi…'
+                : selected()
+                  ? 'Confirmer et envoyer ma demande'
+                  : 'Envoyer ma demande'
+            }}
           </button>
           <a mat-button routerLink="/etudiant/pieces">Vérifier mes pièces</a>
         </div>

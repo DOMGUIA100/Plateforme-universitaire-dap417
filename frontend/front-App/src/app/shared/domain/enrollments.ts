@@ -50,3 +50,53 @@ export function reviewerLabel(item: Enrollment, currentUserId: string | null | u
     ? 'vous'
     : shortName(item.reviewerName);
 }
+
+/**
+ * Amélioration 22 : jours de calendrier restants jusqu'à la date limite (incluse) ; 0 le dernier jour,
+ * négatif une fois passée.
+ */
+export function daysUntil(day: string, now: Date = new Date()): number {
+  const [year, month, date] = day.split('-').map(Number);
+  const target = Date.UTC(year, month - 1, date);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target - today) / (24 * 3600 * 1000));
+}
+
+/** « aujourd'hui », « demain », « dans 12 jours ». */
+export function closingLabel(days: number): string {
+  return days <= 0 ? "aujourd'hui" : days === 1 ? 'demain' : `dans ${days} jours`;
+}
+
+/** À partir de quand la clôture est mise en avant. */
+export const CLOSING_SOON_DAYS = 7;
+
+export interface DeadlineNotice {
+  formation: Formation;
+  days: number;
+  /** Dossier incomplet : il faut le compléter avant la clôture ; sinon il reste à s'inscrire. */
+  incomplete: boolean;
+}
+
+/**
+ * Carte « Date limite » du tableau de bord : sans demande (ou après un rejet), la clôture la plus proche
+ * parmi les formations ouvertes ; dossier INCOMPLET, la clôture de sa formation. Rien dans les autres cas.
+ */
+export function deadlineNotice(
+  formations: readonly Formation[],
+  latest: Enrollment | null,
+  now: Date = new Date(),
+): DeadlineNotice | null {
+  const open = formations
+    .filter((formation) => !!formation.closesOn)
+    .map((formation) => ({ formation, days: daysUntil(formation.closesOn!, now) }))
+    .filter((item) => item.days >= 0)
+    .sort((a, b) => a.days - b.days);
+  if (latest && latest.status === 'INCOMPLET') {
+    const own = open.find((item) => item.formation.id === latest.formationId);
+    return own ? { ...own, incomplete: true } : null;
+  }
+  if (!latest || latest.status === 'REJETE') {
+    return open.length ? { ...open[0], incomplete: false } : null;
+  }
+  return null;
+}

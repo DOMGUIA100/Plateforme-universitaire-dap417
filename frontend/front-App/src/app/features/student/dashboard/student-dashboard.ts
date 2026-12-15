@@ -19,6 +19,12 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import type { StudentDocument } from '../../../shared/domain/documents';
 import { Enrollment, Payment, nextAction } from './next-action';
 import { progressSteps } from './progress';
+import {
+  CLOSING_SOON_DAYS,
+  Formation,
+  closingLabel,
+  deadlineNotice,
+} from '../../../shared/domain/enrollments';
 
 /**
  * Tableau de bord étudiant (cahier §11.3) : demande en cours, paiements, notifications.
@@ -111,6 +117,17 @@ export class StudentDashboard {
     const latest = this.enrollments.value()?.content[0] ?? null;
     const payments = this.payments.hasValue() ? (this.payments.value()?.content ?? []) : null;
     return nextAction(latest, payments);
+  });
+
+  /** Amélioration 22 : formations ouvertes, pour la carte « Clôture des inscriptions ». */
+  protected readonly formations = httpResource<Formation[]>(() => '/api/formations');
+  protected readonly closingSoon = CLOSING_SOON_DAYS;
+  protected readonly closing = closingLabel;
+  protected readonly deadline = computed(() => {
+    if (!this.formations.hasValue() || !this.enrollments.hasValue()) {
+      return null;
+    }
+    return deadlineNotice(this.formations.value(), this.enrollments.value()?.content[0] ?? null);
   });
 
   protected readonly style = eventStyle;

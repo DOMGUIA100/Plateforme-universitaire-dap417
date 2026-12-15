@@ -26,7 +26,8 @@ import java.util.UUID;
  * Amélioration 21 : relances automatiques, une fois par jour.
  * <ul>
  *   <li>l'étudiant dont le dossier est INCOMPLET depuis 3 jours, puis 7 jours, reçoit un rappel (e-mail et application) ;</li>
- *   <li>l'agent des inscriptions reçoit le nombre de demandes qui attendent une action depuis plus de 3 jours.</li>
+ *   <li>l'agent des inscriptions reçoit le nombre de demandes qui attendent une action depuis plus de 3 jours ;</li>
+ *   <li>amélioration 22 : l'étudiant dont le dossier est encore incomplet 3 jours avant la clôture de sa formation est prévenu.</li>
  * </ul>
  * Les envois passent par le service Notifications, après validation de la transaction (best effort).
  */
@@ -37,6 +38,8 @@ public class ReminderService {
     static final Duration SECOND_REMINDER = Duration.ofDays(7);
     /** Même seuil que l'étiquette « ancienne » de la file (OLD_AFTER_DAYS côté front). */
     static final Duration WAITING_TOO_LONG = Duration.ofDays(3);
+    /** Amélioration 22 : prévenir quand la clôture est dans 3 jours ou moins. */
+    static final int CLOSING_NOTICE_DAYS = 3;
     private static final List<EnrollmentStatus> AGENT_TODO =
             List.of(EnrollmentStatus.SOUMIS, EnrollmentStatus.EN_COURS_VERIFICATION, EnrollmentStatus.A_VERIFIER);
     private static final Map<EnrollmentStatus, String> TODO_LABELS = Map.of(
@@ -70,17 +73,18 @@ public class ReminderService {
     public void daily() {
         if (enabled) {
             Report report = run(Instant.now());
-            log.info("Relances : {} étudiant(s) relancé(s), {} demande(s) en attente signalée(s) à l'agent.",
-                    report.studentReminders(), report.waitingForAgent());
+            log.info("Relances : {} étudiant(s) relancé(s), {} demande(s) en attente signalée(s) à l'agent, {} avant clôture.",
+                    report.studentReminders(), report.waitingForAgent(), report.closingReminders());
         }
     }
 
-    public record Report(int studentReminders, int waitingForAgent) { }
+    public record Report(int studentReminders, int waitingForAgent, int closingReminders) { }
 
     @Transactional
     public Report run(Instant now) {
         String correlationId = "reminder-" + UUID.randomUUID();
-        return new Report(remindStudents(now, correlationId), digestForAgent(now, correlationId));
+        return new Report(remindStudents(now, correlationId), digestForAgent(now, correlationId),
+                remindBeforeClosing(now, correlationId));
     }
 
     private int remindStudents(Instant now, String correlationId) {
@@ -130,6 +134,27 @@ public class ReminderService {
         events.publishEvent(new EnrollmentNotificationRequested(UUID.fromString(agentUserId), agentEmail,
                 "AGENT_DIGEST", "Demandes d'inscription en attente", message, correlationId));
         return waiting.size();
+    }
+
+    private int remindBeforeClosing(Instant now, String correlationId) {
+        java.time.LocalDate today = java.time.LocalDate.ofInstant(now, ZoneId.of("Africa/Douala"));
+        int sent = 0;
+        for (Enrollment enrollment : enrollments.findByStatusAndClosingReminderSentFalseAndFormationClosesOnBetween(
+                EnrollmentStatus.INCOMPLET, today, today.plusDays(CLOSING_NOTICE_DAYS))) {
+            java.time.LocalDate closesOn = enrollment.getFormation().getClosesOn();
+            long days = java.time.temporal.ChronoUnit.DAYS.between(today, closesOn);
+            String when = days == 0 ? "aujourd'hui" : days == 1 ? "demain" : "dans " + days + " jours";
+            String message = "Les inscriptions en " + enrollment.getFormation().getTitle() + " ferment " + when
+                    + " (" + DAY.format(closesOn) + " inclus) et votre dossier est encore incomplet. "
+                    + "Remplacez les pièces demandées et soumettez-le à nouveau avant cette date.";
+            events.publishEvent(new EnrollmentNotificationRequested(enrollment.getStudentUserId(),
+                    studentEmail(enrollment, correlationId), "ENROLLMENT_REMINDER",
+                    "Clôture des inscriptions " + when, message, correlationId));
+            enrollment.setClosingReminderSent(true);
+            enrollments.save(enrollment);
+            sent++;
+        }
+        return sent;
     }
 
     private String studentEmail(Enrollment enrollment, String correlationId) {

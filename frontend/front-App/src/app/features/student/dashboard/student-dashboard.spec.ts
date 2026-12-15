@@ -63,6 +63,7 @@ describe('StudentDashboard', () => {
         { status: 503, statusText: 'Service Unavailable' },
       );
     http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    http.expectOne('/api/formations').flush([]);
     await fixture.whenStable();
 
     expect(card('enrollment').textContent).toContain('Master 1 Informatique');
@@ -78,6 +79,7 @@ describe('StudentDashboard', () => {
     http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([]));
     http.expectOne((r) => r.url === '/api/payments/my').flush(page([]));
     http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    http.expectOne('/api/formations').flush([]);
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="welcome-card"]')?.textContent).toContain(
       'quatre temps',
@@ -92,7 +94,11 @@ describe('StudentDashboard', () => {
     http
       .match(() => true)
       .forEach((request) =>
-        request.flush(request.request.url.endsWith('/documents') ? [] : page([])),
+        request.flush(
+          request.request.url.endsWith('/documents') || request.request.url === '/api/formations'
+            ? []
+            : page([]),
+        ),
       );
     await again.whenStable();
     expect(again.nativeElement.querySelector('[data-testid="welcome-card"]')).toBeNull();
@@ -102,6 +108,7 @@ describe('StudentDashboard', () => {
     http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([]));
     http.expectOne((r) => r.url === '/api/payments/my').flush(page([]));
     http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    http.expectOne('/api/formations').flush([]);
     await fixture.whenStable();
 
     expect(card('enrollment').querySelector('[data-testid="state-empty"]')).not.toBeNull();
@@ -114,6 +121,7 @@ describe('StudentDashboard', () => {
     http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([]));
     http.expectOne((r) => r.url === '/api/payments/my').flush(page([]));
     http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    http.expectOne('/api/formations').flush([]);
     await fixture.whenStable();
 
     const progress = card('progress');
@@ -121,5 +129,29 @@ describe('StudentDashboard', () => {
     const current = progress.querySelector('[aria-current="step"]');
     expect(current?.textContent).toContain('Déposer mes 4 pièces');
     expect(current?.querySelector('a')?.getAttribute('href')).toBe('/etudiant/pieces');
+  });
+
+  it('amélioration 22 : annonce la clôture des inscriptions quand il n’y a pas encore de demande', async () => {
+    const closesOn = new Date(Date.now() + 3 * 24 * 3600 * 1000);
+    const day = `${closesOn.getFullYear()}-${String(closesOn.getMonth() + 1).padStart(2, '0')}-${String(closesOn.getDate()).padStart(2, '0')}`;
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([]));
+    http.expectOne((r) => r.url === '/api/payments/my').flush(page([]));
+    http.expectOne((r) => r.url === '/api/notifications/my').flush(page([]));
+    http.expectOne('/api/formations').flush([
+      {
+        id: 'f1',
+        code: 'INFO-M1',
+        title: 'Informatique — Master 1',
+        academicYear: '2026-2027',
+        tuitionFee: 350000,
+        closesOn: day,
+      },
+    ]);
+    await fixture.whenStable();
+
+    const deadline = root.querySelector('[data-testid="deadline-card"]');
+    expect(deadline?.textContent).toContain('Clôture des inscriptions dans 3 jours');
+    expect(deadline?.textContent).toContain('Informatique — Master 1');
+    expect(deadline?.classList).toContain('soon');
   });
 });

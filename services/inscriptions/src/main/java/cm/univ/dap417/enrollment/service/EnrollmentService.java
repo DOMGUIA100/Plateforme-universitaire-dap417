@@ -51,6 +51,10 @@ public class EnrollmentService {
 
         Formation formation = formations.findById(request.formationId()).filter(Formation::isActive)
                 .orElseThrow(() -> ApiException.notFound("Formation introuvable ou inactive."));
+        if (!formation.isOpenOn(today())) {
+            throw ApiException.unprocessable("ENROLLMENT_CLOSED", "Les inscriptions en " + formation.getTitle()
+                    + " sont closes depuis le " + CLOSING_DAY.format(formation.getClosesOn()) + ".");
+        }
         DossierSummary dossier = students.getDossierSummary(principal.userId(), MDC.get("correlationId"));
 
         Enrollment enrollment = new Enrollment();
@@ -307,7 +311,19 @@ public class EnrollmentService {
     @Transactional(readOnly = true)
     public List<FormationResponse> formations(AppPrincipal principal) {
         // Catalogue public : aucun rôle ni authentification ne sont requis.
-        return formations.findByActiveTrueOrderByCodeAsc().stream().map(FormationResponse::from).toList();
+        // Amélioration 22 : les formations dont la date limite est passée ne sont plus proposées.
+        java.time.LocalDate today = today();
+        return formations.findByActiveTrueOrderByCodeAsc().stream().filter(f -> f.isOpenOn(today))
+                .map(FormationResponse::from).toList();
+    }
+
+    /** Jour courant à Douala : la date limite est un jour du calendrier local. */
+    static final java.time.ZoneId ZONE = java.time.ZoneId.of("Africa/Douala");
+    private static final java.time.format.DateTimeFormatter CLOSING_DAY =
+            java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.FRENCH);
+
+    private static java.time.LocalDate today() {
+        return java.time.LocalDate.now(ZONE);
     }
 
     private Enrollment find(UUID id) {

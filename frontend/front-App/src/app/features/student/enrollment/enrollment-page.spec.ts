@@ -9,8 +9,20 @@ import { Enrollment, Formation } from '../../../shared/domain/enrollments';
 import { EnrollmentPage } from './enrollment-page';
 
 const FORMATIONS: Formation[] = [
-  { id: 'f1', code: 'M1-INFO', title: 'Master 1 Informatique', academicYear: '2026-2027', tuitionFee: 50000 },
-  { id: 'f2', code: 'L3-MATH', title: 'Licence 3 Mathématiques', academicYear: '2026-2027', tuitionFee: 50001 },
+  {
+    id: 'f1',
+    code: 'M1-INFO',
+    title: 'Master 1 Informatique',
+    academicYear: '2026-2027',
+    tuitionFee: 50000,
+  },
+  {
+    id: 'f2',
+    code: 'L3-MATH',
+    title: 'Licence 3 Mathématiques',
+    academicYear: '2026-2027',
+    tuitionFee: 50001,
+  },
 ];
 
 const ENROLLMENT: Enrollment = {
@@ -63,7 +75,9 @@ describe('EnrollmentPage', () => {
 
   it('une demande en cours remplace le formulaire par son suivi (RG6)', async () => {
     await open([ENROLLMENT]);
-    expect(root.querySelector('[data-testid="enrollment-active"]')?.textContent).toContain('2026-2027');
+    expect(root.querySelector('[data-testid="enrollment-active"]')?.textContent).toContain(
+      '2026-2027',
+    );
     expect(root.querySelector('[data-testid="formation-option"]')).toBeNull();
   });
 
@@ -80,14 +94,18 @@ describe('EnrollmentPage', () => {
     expect(root.querySelector('[data-testid="choose-formation"]')).not.toBeNull();
   });
 
-  it("envoie la formation, son année et le type, puis ouvre le suivi du dossier", async () => {
+  it('envoie la formation, son année et le type, puis ouvre le suivi du dossier', async () => {
     await open([]);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     fixture.componentInstance['select']('f2');
     fixture.componentInstance['type'].set('REINSCRIPTION');
     fixture.componentInstance.submit();
     const post = http.expectOne('/api/enrollments');
-    expect(post.request.body).toEqual({ formationId: 'f2', academicYear: '2026-2027', type: 'REINSCRIPTION' });
+    expect(post.request.body).toEqual({
+      formationId: 'f2',
+      academicYear: '2026-2027',
+      type: 'REINSCRIPTION',
+    });
     post.flush({ ...ENROLLMENT, status: 'INCOMPLET' }, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
     expect(navigate).toHaveBeenCalledWith('/etudiant/dossier');
@@ -97,10 +115,16 @@ describe('EnrollmentPage', () => {
     await open([]);
     fixture.componentInstance['select']('f1');
     fixture.componentInstance.submit();
-    http.expectOne('/api/enrollments').flush(
-      { title: 'ACTIVE_ENROLLMENT_EXISTS', status: 409, detail: 'Une demande active existe déjà pour cette année.' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne('/api/enrollments')
+      .flush(
+        {
+          title: 'ACTIVE_ENROLLMENT_EXISTS',
+          status: 409,
+          detail: 'Une demande active existe déjà pour cette année.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="enrollment-error"]')?.textContent).toContain(
       'Une demande active existe déjà pour cette année.',
@@ -114,15 +138,29 @@ describe('EnrollmentPage', () => {
     http
       .expectOne((r) => r.url.endsWith('/documents'))
       .flush([
-        { id: 'd1', docType: 'CNI', complianceStatus: 'CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
-        { id: 'd2', docType: 'PHOTO', complianceStatus: 'NON_CONFORME', uploadedAt: '2026-12-01T08:00:00Z' },
+        {
+          id: 'd1',
+          docType: 'CNI',
+          complianceStatus: 'CONFORME',
+          uploadedAt: '2026-12-01T08:00:00Z',
+        },
+        {
+          id: 'd2',
+          docType: 'PHOTO',
+          complianceStatus: 'NON_CONFORME',
+          uploadedAt: '2026-12-01T08:00:00Z',
+        },
       ]);
     await fixture.whenStable();
 
     const recap = root.querySelector('[data-testid="enrollment-recap"]')!;
     expect(recap.textContent).toContain('Master 1 Informatique');
     expect(recap.querySelector('[data-testid="recap-missing"]')?.textContent).toContain('Photo');
-    expect(recap.querySelector('[data-testid="recap-missing"]')?.textContent).not.toContain("Carte nationale");
-    expect(root.querySelector('[data-testid="enrollment-submit"]')?.textContent).toContain('Confirmer et envoyer');
+    expect(recap.querySelector('[data-testid="recap-missing"]')?.textContent).not.toContain(
+      'Carte nationale',
+    );
+    expect(root.querySelector('[data-testid="enrollment-submit"]')?.textContent).toContain(
+      'Confirmer et envoyer',
+    );
   });
 });

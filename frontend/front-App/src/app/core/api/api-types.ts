@@ -349,6 +349,7 @@ export interface paths {
          * Soumettre une inscription ou réinscription (BF5) — STUDENT
          * @description Inscriptions appelle Étudiants (`dossier-summary`, 3 s). Dossier complet → `SOUMIS` ;
          *     sinon → `INCOMPLET`. Une seule demande active par étudiant et par année (RG6).
+         *     Après la date limite de la formation (`closesOn`, amélioration 22) : 422 `ENROLLMENT_CLOSED`.
          */
         post: operations["submitEnrollment"];
         delete?: never;
@@ -1102,6 +1103,11 @@ export interface components {
             title: string;
             academicYear: components["schemas"]["AcademicYear"];
             tuitionFee: components["schemas"]["AmountXaf"];
+            /**
+             * Format: date
+             * @description Dernier jour pour s'inscrire, inclus (amélioration 22) ; `null` sans date limite. Les formations closes ne sont plus listées.
+             */
+            closesOn?: string | null;
         };
         /**
          * @description `SOUMIS` → `EN_COURS_VERIFICATION` → `VALIDE` | `REJETE` (finals).
@@ -2497,14 +2503,16 @@ export interface operations {
                      *         "code": "M1-INFO",
                      *         "title": "Master 1 Informatique",
                      *         "academicYear": "2026-2027",
-                     *         "tuitionFee": 50000
+                     *         "tuitionFee": 50000,
+                     *         "closesOn": "2027-02-28"
                      *       },
                      *       {
                      *         "id": "22222222-2222-4222-8222-222222222222",
                      *         "code": "L3-MATH",
                      *         "title": "Licence 3 Mathématiques",
                      *         "academicYear": "2026-2027",
-                     *         "tuitionFee": 50001
+                     *         "tuitionFee": 50001,
+                     *         "closesOn": null
                      *       }
                      *     ]
                      */

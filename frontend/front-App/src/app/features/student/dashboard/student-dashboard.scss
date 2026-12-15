@@ -210,3 +210,30 @@
     margin-top: 8px;
   }
 }
+
+/* Amélioration 22 : clôture des inscriptions. */
+.deadline {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  > mat-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--mat-sys-primary);
+  }
+  h2 {
+    margin: 0 0 4px;
+  }
+  p {
+    margin: 0 0 8px;
+  }
+  &.soon {
+    border-left: 4px solid var(--mat-sys-error);
+
+    > mat-icon {
+      color: var(--mat-sys-error);
+    }
+  }
+}

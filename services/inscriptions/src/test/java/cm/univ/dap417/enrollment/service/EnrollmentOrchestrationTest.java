@@ -307,6 +307,39 @@ class EnrollmentOrchestrationTest {
     }
 
     @Test
+    void closedFormationIsHiddenAndRefusedAndIncompleteDossiersAreWarned3DaysBefore() {
+        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.of("Africa/Douala"));
+        Formation formation = formations.findById(formationId).orElseThrow();
+        formation.setClosesOn(today.plusDays(2));
+        formations.save(formation);
+        assertThat(service.formations(student)).filteredOn(f -> f.id().equals(formationId))
+                .extracting(FormationResponse::closesOn).containsExactly(today.plusDays(2));
+
+        when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
+                new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local",
+                        java.util.List.of("CNI"), false));
+        EnrollmentResponse submitted = service.submit(request(), student);
+        assertThat(submitted.status()).isEqualTo(EnrollmentStatus.INCOMPLET);
+
+        java.time.Instant now = java.time.Instant.now();
+        assertThat(reminders.run(now).closingReminders()).isEqualTo(1);
+        assertThat(reminders.run(now).closingReminders()).isZero();
+        org.mockito.ArgumentCaptor<String> message = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(notifications).notifyStudent(eq(studentId), eq("student@test.local"), eq("ENROLLMENT_REMINDER"),
+                eq("Clôture des inscriptions dans 2 jours"), message.capture(), anyString());
+        assertThat(message.getValue()).contains("ferment dans 2 jours").contains("encore incomplet");
+
+        // Date limite passée : la formation n'est plus proposée et une nouvelle demande est refusée.
+        formation.setClosesOn(today.minusDays(1));
+        formations.save(formation);
+        assertThat(service.formations(student)).extracting(FormationResponse::id).doesNotContain(formationId);
+        history.deleteAll();
+        enrollments.deleteAll();
+        assertThatThrownBy(() -> service.submit(request(), student))
+                .isInstanceOf(ApiException.class).hasMessageContaining("sont closes depuis le");
+    }
+
+    @Test
     void incompleteDossierIsRemindedAfter3Then7DaysOnlyOnceEach() {
         when(students.getDossierSummary(eq(studentId), nullable(String.class))).thenReturn(
                 new DossierSummary(UUID.randomUUID(), studentId, "ETU-2026-ABC12345", "Amina MANGA", "student@test.local",

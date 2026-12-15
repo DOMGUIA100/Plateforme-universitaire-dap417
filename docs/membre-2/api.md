@@ -24,7 +24,7 @@ Le POST multipart utilise `docType` (CNI, BACCALAUREAT, RELEVE_NOTES, PHOTO) et 
 
 | Méthode | Chemin canonique | Accès | Résultat principal |
 |---|---|---|---|
-| GET | `/api/formations` | public (sans jeton) | 200 + formations actives |
+| GET | `/api/formations` | public (sans jeton) | 200 + formations actives et ouvertes : celles dont la date limite `closesOn` (incluse, heure de Douala) est passée ne sont plus listées, et `POST /api/enrollments` les refuse (422 `ENROLLMENT_CLOSED`) |
 | POST | `/api/enrollments` | STUDENT | 201 + statut initial |
 | GET | `/api/enrollments` | INSCRIPTION_AGENT / ADMIN | 200 + page filtrée (`status`, `academicYear`, `q` matricule/formation, `sort=oldest` par défaut ou `newest`) |
 | GET | `/api/enrollments/stats` | INSCRIPTION_AGENT / ADMIN | 200 + nombre de demandes par statut |
@@ -70,6 +70,8 @@ Chaque matin à 8 h (heure de Douala), `ReminderService` envoie par le service N
 
 - à l'étudiant dont le dossier est `INCOMPLET` depuis 3 jours, puis 7 jours, un rappel `ENROLLMENT_REMINDER` (application et e-mail). Il y a une seule relance par palier. Le compteur `incomplete_reminders` est remis à 0 à chaque changement de statut.
 - à l'agent des inscriptions, un récapitulatif `AGENT_DIGEST` : nombre de demandes `SOUMIS`, `EN_COURS_VERIFICATION` ou `A_VERIFIER` depuis plus de 3 jours, par statut, avec la plus ancienne.
+
+Amélioration 22 : l'étudiant dont le dossier est encore `INCOMPLET` 3 jours avant la clôture de sa formation reçoit aussi un rappel, une seule fois (`closing_reminder_sent`). Les formations de démonstration 2026-2027 ferment le 28 février 2027 (migration V11).
 
 La date de référence est `statusChangedAt`, l'entrée dans le statut actuel. Variables : `REMINDERS_ENABLED` (vrai par défaut), `REMINDERS_CRON` (`0 0 8 * * *`), `REMINDERS_ZONE`, `ENROLLMENT_AGENT_USER_ID` et `ENROLLMENT_AGENT_EMAIL`, qui désignent le destinataire du récapitulatif. Sans `ENROLLMENT_AGENT_USER_ID`, le récapitulatif est seulement journalisé.
 

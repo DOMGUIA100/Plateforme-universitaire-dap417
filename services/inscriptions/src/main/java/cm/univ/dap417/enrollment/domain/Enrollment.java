@@ -23,6 +23,7 @@ public class Enrollment {
     @Column(name="updated_at",nullable=false) private Instant updatedAt;
     @Column(name="status_changed_at",nullable=false) private Instant statusChangedAt;
     @Column(name="incomplete_reminders",nullable=false) private short incompleteReminders;
+    @Column(name="closing_reminder_sent",nullable=false) private boolean closingReminderSent;
     @PrePersist void create(){Instant now=Instant.now();createdAt=now;updatedAt=now;if(statusChangedAt==null)statusChangedAt=now.truncatedTo(java.time.temporal.ChronoUnit.MICROS);}
     @PreUpdate void update(){updatedAt=Instant.now();}
     public UUID getId(){return id;} public UUID getStudentUserId(){return studentUserId;} public void setStudentUserId(UUID v){studentUserId=v;}
@@ -32,6 +33,8 @@ public class Enrollment {
     public EnrollmentType getType(){return type;} public void setType(EnrollmentType v){type=v;}
     public EnrollmentStatus getStatus(){return status;} public void setStatus(EnrollmentStatus v){if(v!=status){statusChangedAt=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);incompleteReminders=0;}status=v;}
     /** Amélioration 21 : relances envoyées pour le dossier INCOMPLET actuel. */
+    /** Amélioration 22 : relance « clôture dans 3 jours » envoyée. */
+    public boolean isClosingReminderSent(){return closingReminderSent;} public void setClosingReminderSent(boolean v){closingReminderSent=v;}
     public int getIncompleteReminders(){return incompleteReminders;} public void setIncompleteReminders(int v){incompleteReminders=(short)v;}
     /** Entrée dans le statut actuel (updatedAt bouge à chaque enregistrement). */
     public Instant getStatusChangedAt(){return statusChangedAt;}

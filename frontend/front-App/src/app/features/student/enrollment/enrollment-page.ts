@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,6 +26,7 @@ import {
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
+import { CLOSING_SOON_DAYS, closingLabel, daysUntil } from '../../../shared/domain/enrollments';
 
 /**
  * Demande d'inscription ou de réinscription (BF5). Une seule demande active par étudiant et par année (RG6) :
@@ -37,6 +38,7 @@ import { ErrorReference } from '../../../shared/ui/error-reference/error-referen
   imports: [
     ErrorReference,
     CurrencyPipe,
+    DatePipe,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -49,6 +51,11 @@ import { ErrorReference } from '../../../shared/ui/error-reference/error-referen
   styleUrls: ['../../../shared/ui/page.scss', './enrollment-page.scss'],
 })
 export class EnrollmentPage {
+  /** Amélioration 22 : date limite de chaque formation, mise en avant dans les derniers jours. */
+  protected readonly daysLeft = (day: string) => daysUntil(day);
+  protected readonly closing = closingLabel;
+  protected readonly closingSoon = CLOSING_SOON_DAYS;
+
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
