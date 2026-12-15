@@ -190,6 +190,54 @@ test.describe('Accessibilité (axe-core, WCAG 2.1 AA)', () => {
     await audit(page, testInfo);
   });
 
+  test('point 20 : bandeau et visite guidée (agent)', async ({ page, signIn }, testInfo) => {
+    await signIn('FINANCE_AGENT');
+    await expect(page.getByTestId('tour-banner')).toBeVisible();
+    await audit(page, testInfo);
+    await page.getByTestId('tour-start').click();
+    await expect(page.getByTestId('tour-text')).toBeVisible();
+    await audit(page, testInfo);
+  });
+
+  test('point 20 : confirmation de la validation d’une inscription', async ({
+    page,
+    signIn,
+  }, testInfo) => {
+    await signIn('INSCRIPTION_AGENT');
+    await page.route('**/api/enrollments/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), status: 'EN_COURS_VERIFICATION' },
+      });
+    });
+    await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    await page.getByTestId('validate').click();
+    await expect(page.getByTestId('confirm-notified')).toBeVisible();
+    await audit(page, testInfo);
+  });
+
+  test('point 20 : service lent et infobulle d’un statut', async ({ page, signIn }, testInfo) => {
+    test.setTimeout(60_000);
+    await signIn('STUDENT');
+    await page.goto('/etudiant/paiements');
+    const badge = page.locator('app-status-badge[data-status="CONFIRME"]').first();
+    await badge.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.mat-mdc-tooltip')).toBeVisible();
+    await audit(page, testInfo);
+    await page.route('**/api/payments/my**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 9_000));
+      await route.fallback();
+    });
+    await page.getByTestId('user-menu').focus();
+    await page.reload();
+    await expect(page.getByTestId('slow-banner')).toBeVisible({ timeout: 12_000 });
+    await audit(page, testInfo);
+  });
+
   test('boîte de dialogue de changement de rôle', async ({ page, signIn, accounts }, testInfo) => {
     await signIn('ADMIN');
     await accounts.open();
