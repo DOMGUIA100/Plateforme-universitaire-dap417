@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError, timeout } from 'rxjs';
 
+import { FormDrafts } from '../forms/drafts';
 import { SessionService } from './session.service';
 
 /** Au-delà, l'appel est abandonné et l'écran propose « Réessayer » (la Gateway coupe avant : 504). */
@@ -23,6 +24,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   }
   const sessionService = inject(SessionService);
   const router = inject(Router);
+  const drafts = inject(FormDrafts);
   const session = sessionService.session();
 
   const headers: Record<string, string> = { 'X-Correlation-Id': crypto.randomUUID() };
@@ -35,11 +37,18 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       const isPublic = PUBLIC_AUTH_PATHS.some((path) => request.url.startsWith(path));
       if (error instanceof HttpErrorResponse && error.status === 401 && !isPublic && session) {
+        // Point 3 : la saisie en cours est gardée, puis rendue après reconnexion.
+        drafts.saveAllForExpiry();
         sessionService.end();
         const returnUrl = router.url;
-        void router.navigate(['/connexion'], {
-          queryParams: { expiree: 1, retour: returnUrl !== '/' ? returnUrl : null },
-        });
+        void router
+          .navigate(['/connexion'], {
+            queryParams: { expiree: 1, retour: returnUrl !== '/' ? returnUrl : null },
+          })
+          .then(
+            () => drafts.expiryHandled(),
+            () => drafts.expiryHandled(),
+          );
       }
       return throwError(() => error);
     }),

@@ -44,6 +44,7 @@ import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
+import { keepDraftOnExpiry } from '../../../core/forms/keep-draft';
 import {
   KeyboardShortcuts,
   Shortcut,
@@ -178,6 +179,17 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
     return this.message().trim().length > 0;
   }
+
+  /** Point 3 : message commencé, gardé si la session expire, rendu sur la même demande. */
+  protected readonly messageRestored = keepDraftOnExpiry<{ id: string; text: string }>(
+    'enrollment-message',
+    () => (this.hasUnsavedChanges() ? { id: this.id(), text: this.message() } : null),
+    (draft) => {
+      if (draft.id !== this.id()) return false;
+      this.message.set(draft.text);
+      return true;
+    },
+  );
 
   async sendMessage(): Promise<void> {
     const text = this.message().trim();

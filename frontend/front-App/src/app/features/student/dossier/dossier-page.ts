@@ -29,6 +29,7 @@ import {
   isFinal,
 } from '../../../shared/domain/enrollments';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
+import { keepDraftOnExpiry } from '../../../core/forms/keep-draft';
 import { EnrollmentHistoryList } from '../../../shared/ui/enrollment-history/enrollment-history';
 import { EnrollmentTimeline } from '../../../shared/ui/enrollment-timeline/enrollment-timeline';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
@@ -220,6 +221,12 @@ export class DossierPage {
 
   /** Amélioration 20 : l'étudiant répond à un message de l'agent, tant que la demande n'est pas décidée. */
   protected readonly reply = signal('');
+  /** Point 3 : réponse à l'agent commencée, gardée si la session expire. */
+  protected readonly replyRestored = keepDraftOnExpiry<string>(
+    'dossier-reply',
+    () => (this.reply().trim() ? this.reply() : null),
+    (text) => this.reply.set(text),
+  );
   protected readonly replyMax = 1000;
   protected readonly replying = signal(false);
   protected readonly replyError = signal<string | null>(null);

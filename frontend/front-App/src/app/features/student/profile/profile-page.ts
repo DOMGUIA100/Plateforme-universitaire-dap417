@@ -24,6 +24,7 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 import { applyServerFieldErrors, focusFirstInvalid } from '../../auth/form-errors';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
+import { keepDraftOnExpiry } from '../../../core/forms/keep-draft';
 import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
 
@@ -201,6 +202,17 @@ export class ProfilePage implements HasUnsavedChanges {
 
   /** Amélioration 32 : profil commencé ou coordonnées en cours de modification. */
   private readonly unloadWarning = warnBeforeUnload(() => this.hasUnsavedChanges());
+
+  /** Point 3 : coordonnées en cours de modification, gardées si la session expire. */
+  protected readonly contactRestored = keepDraftOnExpiry<{ phone: string; address: string }>(
+    'profile-contact',
+    () => (this.editing() && this.contactForm.dirty ? this.contactForm.getRawValue() : null),
+    (draft) => {
+      this.contactForm.setValue(draft);
+      this.contactForm.markAsDirty();
+      this.editing.set(true);
+    },
+  );
 
   hasUnsavedChanges(): boolean {
     return (

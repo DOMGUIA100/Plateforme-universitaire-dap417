@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthApi, sessionFromAuthResponse } from './auth-api';
+import { FormDrafts } from '../forms/drafts';
 import { SessionService } from './session.service';
 
 /** Le bandeau s'affiche quand il reste moins de 2 minutes. */
@@ -21,12 +22,24 @@ const TICK_MS = 5_000;
   imports: [MatButtonModule, MatIconModule],
   template: `
     @if (remaining(); as ms) {
-      <div class="banner" role="alertdialog" aria-labelledby="session-expiry-text" data-testid="session-expiry">
+      <div
+        class="banner"
+        role="alertdialog"
+        aria-labelledby="session-expiry-text"
+        data-testid="session-expiry"
+      >
         <mat-icon aria-hidden="true">timer</mat-icon>
         <p id="session-expiry-text">
-          Votre session expire dans <strong>{{ format(ms) }}</strong>. Restez connecté pour ne pas perdre votre travail.
+          Votre session expire dans <strong>{{ format(ms) }}</strong>. Restez connecté pour ne pas
+          perdre votre travail.
         </p>
-        <button mat-flat-button type="button" (click)="stay()" [disabled]="renewing()" data-testid="session-stay">
+        <button
+          mat-flat-button
+          type="button"
+          (click)="stay()"
+          [disabled]="renewing()"
+          data-testid="session-stay"
+        >
           Rester connecté
         </button>
         <button mat-button type="button" (click)="leave()">Se déconnecter</button>
@@ -67,6 +80,7 @@ export class SessionExpiry {
   private readonly session = inject(SessionService);
   private readonly api = inject(AuthApi);
   private readonly router = inject(Router);
+  private readonly drafts = inject(FormDrafts);
 
   private readonly now = signal(Date.now());
   protected readonly renewing = signal(false);
@@ -93,8 +107,12 @@ export class SessionExpiry {
     const session = this.session.session();
     if (session && session.expiresAt <= now) {
       const retour = this.router.url;
+      this.drafts.saveAllForExpiry();
       this.session.end();
-      void this.router.navigate(['/connexion'], { queryParams: { expiree: 1, retour } });
+      void this.router.navigate(['/connexion'], { queryParams: { expiree: 1, retour } }).then(
+        () => this.drafts.expiryHandled(),
+        () => this.drafts.expiryHandled(),
+      );
     }
   }
 
@@ -113,7 +131,9 @@ export class SessionExpiry {
       const current = this.session.session();
       const renewed = sessionFromAuthResponse(response);
       // Le nom affiché vient de la session en cours (la réponse ne le contient pas toujours).
-      this.session.start(current ? { ...renewed, displayName: current.displayName || renewed.displayName } : renewed);
+      this.session.start(
+        current ? { ...renewed, displayName: current.displayName || renewed.displayName } : renewed,
+      );
       this.now.set(Date.now());
     } catch {
       this.failed.set(true);

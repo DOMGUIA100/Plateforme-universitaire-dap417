@@ -81,6 +81,37 @@ test.describe('Accès et session', () => {
     await expect(page).toHaveURL(/\/etudiant$/);
   });
 
+  test('point 3 : la saisie en cours survit à l’expiration de la session', async ({
+    page,
+    signIn,
+    login,
+  }) => {
+    await signIn('STUDENT');
+    await page.goto('/etudiant/profil');
+    await page.getByTestId('contact-edit').click();
+    await page.getByTestId('contact-phone').fill('+237 6 99 88 77 66');
+    await page.route('**/api/students/me', (route) =>
+      route.request().method() === 'GET'
+        ? route.fallback()
+        : route.fulfill({ status: 401, body: '' }),
+    );
+    let asked = false;
+    page.on('dialog', (dialog) => {
+      asked = true;
+      void dialog.dismiss();
+    });
+    await page.getByTestId('contact-save').click();
+    // Pas de « Quitter sans enregistrer ? » : la saisie est gardée.
+    await expect(page).toHaveURL(/\/connexion\?expiree=1&retour=%2Fetudiant%2Fprofil/);
+    expect(asked).toBe(false);
+
+    await page.unroute('**/api/students/me');
+    await login.signInAs('STUDENT');
+    await expect(page).toHaveURL(/\/etudiant\/profil$/);
+    await expect(page.getByTestId('contact-phone')).toHaveValue('+237 6 99 88 77 66');
+    await expect(page.getByText('Votre saisie a été conservée')).toBeVisible();
+  });
+
   test('mot de passe oublié : lien demandé, nouveau mot de passe, retour à la connexion', async ({
     page,
   }) => {

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { FormDrafts } from '../forms/drafts';
 import { authInterceptor } from './auth.interceptor';
 import { demoSession } from './demo-session';
 import { SessionService } from './session.service';
@@ -66,11 +67,27 @@ describe('authInterceptor', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     let failed = false;
     http.get('/api/enrollments/my').subscribe({ error: () => (failed = true) });
-    backend.expectOne('/api/enrollments/my').flush(null, { status: 401, statusText: 'Unauthorized' });
+    backend
+      .expectOne('/api/enrollments/my')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(failed).toBe(true);
     expect(session.session()).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/connexion'], expect.anything());
+  });
+
+  it('point 3 : sur 401, les saisies en cours sont enregistrées avant la fin de session', () => {
+    TestBed.inject(SessionService).start(demoSession('STUDENT'));
+    const drafts = TestBed.inject(FormDrafts);
+    const saved: string[] = [];
+    drafts.register(() => saved.push(TestBed.inject(SessionService).session()?.userId ?? 'aucune'));
+    http.get('/api/enrollments/my').subscribe({ error: () => undefined });
+    backend
+      .expectOne('/api/enrollments/my')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    // Enregistré pendant que la session existait encore (clé propre au compte).
+    expect(saved).toEqual([demoSession('STUDENT').userId]);
+    expect(drafts.leavingForExpiry()).toBe(true);
   });
 
   it('laisse la page de connexion traiter un 401 (identifiants incorrects)', () => {
