@@ -15,8 +15,8 @@ async function queueRow(page: Page, matricule: string) {
  * Intégration de bout en bout (lot M1, étape 5) sur la pile infra/integration/start.ps1 :
  * interface -> Gateway -> Authentification (RS256) + Étudiants et Inscriptions (M2, vérification par JWKS).
  * Un seul jeton, obtenu à la création du compte, sert à tous les services.
- * Notifications (M1) est livré. Paiements ne l'est pas encore : à travers la Gateway il répond 503 (sa carte est en erreur,
- * les autres restent utilisables, N6) ; pour les appels internes de M2, il est simulé (mock-partners).
+ * Notifications (M1), Paiements et Résultats (M3) sont livrés : Inscriptions interroge le vrai service Paiements, dont
+ * l'opérateur est simulé (montants de test du cahier §7.4).
  */
 test('étudiant : le jeton de connexion est accepté par les services de M2 à travers la Gateway', async ({ page }) => {
   await page.goto('/inscription');
@@ -31,8 +31,8 @@ test('étudiant : le jeton de connexion est accepté par les services de M2 à t
   // Inscriptions (M2) répond avec le jeton RS256 : aucune demande pour ce nouveau compte.
   const enrollmentCard = page.getByTestId('card-enrollment');
   await expect(enrollmentCard).toContainText("Aucune demande d'inscription");
-  // Paiements n'est pas déployé : 503 de la Gateway, seule sa carte est en erreur.
-  await expect(page.getByTestId('card-payments').getByRole('button', { name: 'Réessayer' })).toBeVisible();
+  // Paiements (M3) répond avec le même jeton : aucun paiement pour ce nouveau compte.
+  await expect(page.getByTestId('card-payments')).toContainText('Aucun paiement');
 
   // Le même jeton crée le profil (Étudiants) puis la demande (Inscriptions), toujours à travers la Gateway.
   const token = await page.evaluate(() => JSON.parse(sessionStorage.getItem('dap417.session') ?? '{}').accessToken);
@@ -85,7 +85,7 @@ declare const Buffer: { from(text: string): Uint8Array };
 /**
  * Parcours complet d'une inscription (cahier §6, figure 2), uniquement dans l'interface et sur la vraie pile :
  * profil → 4 pièces → demande (INCOMPLET, pièces non vérifiées) → l'agent vérifie les pièces → nouvelle soumission
- * (SOUMIS) → prise en charge → validation. Le paiement est confirmé par le Paiements simulé (DEMO_PAYMENT_MODE=CONFIRME).
+ * (SOUMIS) → paiement Mobile Money (confirmé par le rappel signé de l'opérateur simulé) → prise en charge → validation.
  */
 test("parcours complet : de la création du compte à l'inscription validée", async ({ page }) => {
   test.setTimeout(180_000);
@@ -138,6 +138,12 @@ test("parcours complet : de la création du compte à l'inscription validée", a
   await page.getByTestId('enrollment-submit').click();
   await expect(page).toHaveURL(/\/etudiant\/dossier$/);
   await expect(page.getByTestId('dossier-current')).toContainText('Soumis');
+
+  // 3 bis. Paiement des frais (BF8) : Mobile Money, confirmé par l'opérateur simulé en quelques secondes
+  await page.goto('/etudiant/paiements');
+  await expect(page.getByTestId('pay-button')).toContainText(/Payer 250\s000\sFCFA/);
+  await page.getByTestId('pay-button').click();
+  await expect(page.getByTestId('payment-confirmed')).toContainText('Frais payés', { timeout: 30_000 });
   await logout();
 
   // 4. L'agent prend en charge ; la validation est refusée tant que les pièces ne sont pas vérifiées (RG2)

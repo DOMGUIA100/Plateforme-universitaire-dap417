@@ -60,12 +60,13 @@ test("l'administrateur se connecte et voit la santé des services à travers la 
   await expect(page).toHaveURL(/\/agent\/inscriptions$/);
 
   await page.goto('/admin/sante');
-  // Service réel en marche : UP avec un temps de réponse ; Paiements n'est pas encore déployé : DOWN.
+  // Les six services sont déployés : UP avec un temps de réponse.
   const services = page.getByTestId('service');
   await expect(services).toHaveCount(6);
   await expect(services.filter({ hasText: 'Authentification' })).toHaveAttribute('data-status', 'UP');
   await expect(services.filter({ hasText: 'Authentification' })).toContainText('Temps de réponse');
-  await expect(services.filter({ hasText: 'Paiements' })).toHaveAttribute('data-status', 'DOWN');
+  await expect(services.filter({ hasText: 'Paiements' })).toHaveAttribute('data-status', 'UP');
+  await expect(services.filter({ hasText: 'Résultats' })).toHaveAttribute('data-status', 'UP');
 
   // La liste des comptes vient du vrai service (rôle ADMIN vérifié par la Gateway puis par le service).
   await page.goto('/admin/comptes');
