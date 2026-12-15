@@ -25,6 +25,7 @@ import {
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { Cooldown, waitLabel } from '../../../core/errors/cooldown';
 import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
+import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
 
 type Field = 'firstName' | 'lastName' | 'email' | 'password' | 'confirmPassword';
 
@@ -44,6 +45,7 @@ const LABELS: Record<Field, string> = {
 @Component({
   selector: 'app-register-page',
   imports: [
+    FormErrorSummary,
     ErrorReference,
     ReactiveFormsModule,
     RouterLink,
@@ -63,6 +65,15 @@ export class RegisterPage {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly summary = viewChild(FormErrorSummary);
+  protected readonly summaryLabels = {
+    firstName: 'Prénom',
+    lastName: 'Nom',
+    email: 'Adresse e-mail',
+    password: 'Mot de passe',
+    confirmPassword: 'Confirmation du mot de passe',
+  };
+  protected readonly summaryMessage = (name: string) => this.message(name as Field);
   private readonly alertBox = viewChild<ElementRef<HTMLElement>>('alert');
 
   protected readonly appName = APP_NAME;
@@ -111,6 +122,7 @@ export class RegisterPage {
     this.emailTaken.set(false);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.summary()?.show();
       focusFirstInvalid(this.host.nativeElement);
       return;
     }

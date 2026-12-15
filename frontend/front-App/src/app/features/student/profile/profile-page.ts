@@ -25,6 +25,7 @@ import { applyServerFieldErrors, focusFirstInvalid } from '../../auth/form-error
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
 import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
+import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
 
 type ProfileRequest = Schemas['ProfileRequest'];
 type Field = 'firstName' | 'lastName' | 'birthDate' | 'phone' | 'address';
@@ -67,6 +68,7 @@ const MESSAGES: Record<Field, { label: string; invalid: string }> = {
 @Component({
   selector: 'app-profile-page',
   imports: [
+    FormErrorSummary,
     ErrorNextStep,
     ErrorReference,
     DatePipe,
@@ -86,6 +88,19 @@ export class ProfilePage implements HasUnsavedChanges {
   private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly summary = viewChild<FormErrorSummary>('summary');
+  private readonly contactSummary = viewChild<FormErrorSummary>('contactSummary');
+  protected readonly summaryLabels = {
+    firstName: 'Prénom',
+    lastName: 'Nom',
+    birthDate: 'Date de naissance',
+    phone: 'Téléphone',
+    address: 'Adresse',
+  };
+  protected readonly contactLabels = { phone: 'Téléphone', address: 'Adresse' };
+  protected readonly summaryMessage = (name: string) => this.message(name as Field);
+  protected readonly contactSummaryMessage = (name: string) =>
+    this.contactMessage(name as 'phone' | 'address');
   private readonly alertBox = viewChild<ElementRef<HTMLElement>>('alert');
 
   protected readonly profile = httpResource<Student>(() => '/api/students/me');
@@ -137,6 +152,7 @@ export class ProfilePage implements HasUnsavedChanges {
     this.contactFailure.set(null);
     if (this.contactForm.invalid) {
       this.contactForm.markAllAsTouched();
+      this.contactSummary()?.show();
       focusFirstInvalid(this.host.nativeElement);
       return;
     }
@@ -199,6 +215,7 @@ export class ProfilePage implements HasUnsavedChanges {
     this.failure.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.summary()?.show();
       focusFirstInvalid(this.host.nativeElement);
       return;
     }

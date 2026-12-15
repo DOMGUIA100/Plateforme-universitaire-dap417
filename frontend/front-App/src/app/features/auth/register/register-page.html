@@ -21,10 +21,21 @@
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Création de compte">
+        <app-form-error-summary
+          [form]="form"
+          [labels]="summaryLabels"
+          [messageOf]="summaryMessage"
+        />
         <div class="names">
           <mat-form-field appearance="outline">
             <mat-label>Prénom</mat-label>
-            <input matInput formControlName="firstName" autocomplete="given-name" required data-testid="register-firstName" />
+            <input
+              matInput
+              formControlName="firstName"
+              autocomplete="given-name"
+              required
+              data-testid="register-firstName"
+            />
             @if (form.controls.firstName.invalid) {
               <mat-error>{{ message('firstName') }}</mat-error>
             }
@@ -32,7 +43,13 @@
 
           <mat-form-field appearance="outline">
             <mat-label>Nom</mat-label>
-            <input matInput formControlName="lastName" autocomplete="family-name" required data-testid="register-lastName" />
+            <input
+              matInput
+              formControlName="lastName"
+              autocomplete="family-name"
+              required
+              data-testid="register-lastName"
+            />
             @if (form.controls.lastName.invalid) {
               <mat-error>{{ message('lastName') }}</mat-error>
             }
@@ -71,10 +88,14 @@
             matSuffix
             type="button"
             (click)="togglePassword()"
-            [attr.aria-label]="passwordVisible() ? 'Masquer les mots de passe' : 'Afficher les mots de passe'"
+            [attr.aria-label]="
+              passwordVisible() ? 'Masquer les mots de passe' : 'Afficher les mots de passe'
+            "
             [attr.aria-pressed]="passwordVisible()"
           >
-            <mat-icon aria-hidden="true">{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            <mat-icon aria-hidden="true">{{
+              passwordVisible() ? 'visibility_off' : 'visibility'
+            }}</mat-icon>
           </button>
           <mat-hint id="password-rule">8 caractères au moins.</mat-hint>
           @if (form.controls.password.invalid) {

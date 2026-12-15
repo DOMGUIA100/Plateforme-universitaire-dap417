@@ -21,6 +21,12 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate aria-label="Création du profil">
+      <app-form-error-summary
+        #summary
+        [form]="form"
+        [labels]="summaryLabels"
+        [messageOf]="summaryMessage"
+      />
       <div class="row">
         <mat-form-field appearance="outline">
           <mat-label>Prénom</mat-label>
@@ -105,6 +111,12 @@
             aria-label="Modifier mes coordonnées"
             data-testid="contact-form"
           >
+            <app-form-error-summary
+              #contactSummary
+              [form]="contactForm"
+              [labels]="contactLabels"
+              [messageOf]="contactSummaryMessage"
+            />
             @if (contactFailure(); as failure) {
               <div class="alert" role="alert" data-testid="contact-error">
                 <p>{{ failure.message }}</p>

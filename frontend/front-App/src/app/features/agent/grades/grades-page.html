@@ -99,6 +99,12 @@
       class="draft-form"
       data-testid="draft-form"
     >
+      <app-form-error-summary
+        class="wide"
+        [form]="form"
+        [labels]="summaryLabels"
+        [messageOf]="summaryMessage"
+      />
       <mat-form-field appearance="outline" class="wide">
         <mat-label>Identifiant de l'étudiant</mat-label>
         <input matInput formControlName="studentUserId" autocomplete="off" spellcheck="false" />

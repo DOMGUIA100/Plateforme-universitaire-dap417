@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -19,11 +19,13 @@ import {
   sameAs,
 } from '../form-errors';
 import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
+import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
 
 /** Nouveau mot de passe choisi depuis le lien reçu par e-mail (`?token=…`). */
 @Component({
   selector: 'app-reset-password-page',
   imports: [
+    FormErrorSummary,
     ReactiveFormsModule,
     RouterLink,
     MatCardModule,
@@ -63,6 +65,11 @@ import { PasswordStrength } from '../../../shared/ui/password-strength/password-
               novalidate
               aria-label="Nouveau mot de passe"
             >
+              <app-form-error-summary
+                [form]="form"
+                [labels]="summaryLabels"
+                [messageOf]="summaryMessage"
+              />
               <mat-form-field appearance="outline">
                 <mat-label>Nouveau mot de passe</mat-label>
                 <input
@@ -114,6 +121,13 @@ export class ResetPasswordPage {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly summary = viewChild(FormErrorSummary);
+  protected readonly summaryLabels = {
+    newPassword: 'Nouveau mot de passe',
+    confirmPassword: 'Confirmation du mot de passe',
+  };
+  protected readonly summaryMessage = (name: string) =>
+    this.message(name as 'newPassword' | 'confirmPassword');
 
   /** Jeton du lien reçu par e-mail (paramètre d'URL). */
   readonly token = input<string>();
@@ -147,6 +161,7 @@ export class ResetPasswordPage {
     this.failure.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.summary()?.show();
       focusFirstInvalid(this.host.nativeElement);
       return;
     }

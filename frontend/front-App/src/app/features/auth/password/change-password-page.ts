@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,6 +18,7 @@ import {
 } from '../form-errors';
 import { PasswordStrength } from '../../../shared/ui/password-strength/password-strength';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
+import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
 
 type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
@@ -25,6 +26,7 @@ type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
 @Component({
   selector: 'app-change-password-page',
   imports: [
+    FormErrorSummary,
     ReactiveFormsModule,
     MatFormFieldModule,
     MatInputModule,
@@ -53,6 +55,11 @@ type Field = 'currentPassword' | 'newPassword' | 'confirmPassword';
         novalidate
         aria-label="Changer mon mot de passe"
       >
+        <app-form-error-summary
+          [form]="form"
+          [labels]="summaryLabels"
+          [messageOf]="summaryMessage"
+        />
         <mat-form-field appearance="outline">
           <mat-label>Mot de passe actuel</mat-label>
           <input
@@ -124,6 +131,13 @@ export class ChangePasswordPage implements HasUnsavedChanges {
   private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly summary = viewChild(FormErrorSummary);
+  protected readonly summaryLabels = {
+    currentPassword: 'Mot de passe actuel',
+    newPassword: 'Nouveau mot de passe',
+    confirmPassword: 'Confirmation du nouveau mot de passe',
+  };
+  protected readonly summaryMessage = (name: string) => this.message(name as Field);
 
   protected readonly submitting = signal(false);
   protected readonly failure = signal<UserError | null>(null);
@@ -163,6 +177,7 @@ export class ChangePasswordPage implements HasUnsavedChanges {
     this.failure.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.summary()?.show();
       focusFirstInvalid(this.host.nativeElement);
       return;
     }

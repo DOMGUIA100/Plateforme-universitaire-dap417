@@ -68,7 +68,8 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
 
     await page.getByLabel('Téléphone').fill('abc');
     await page.getByTestId('profile-submit').click();
-    await expect(page.getByText('Numéro invalide')).toBeVisible();
+    await expect(page.locator('mat-error').getByText('Numéro invalide')).toBeVisible();
+    await expect(page.getByTestId('form-error-summary')).toContainText('Téléphone');
 
     await page.getByLabel('Téléphone').fill('+237 6 90 00 00 00');
     const post = page.waitForRequest(

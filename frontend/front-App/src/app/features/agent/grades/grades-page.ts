@@ -26,6 +26,7 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
+import { FormErrorSummary } from '../../../shared/ui/form-error-summary/form-error-summary';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Taille maximale acceptée par le service (1 Mo). */
@@ -38,6 +39,7 @@ export const MAX_CSV_BYTES = 1024 * 1024;
 @Component({
   selector: 'app-grades-page',
   imports: [
+    FormErrorSummary,
     ErrorNextStep,
     ErrorReference,
     ReactiveFormsModule,
@@ -58,6 +60,18 @@ export class GradesPage {
   private readonly http = inject(HttpClient);
   private readonly snackBar = inject(MatSnackBar);
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('csvInput');
+  private readonly summary = viewChild(FormErrorSummary);
+  protected readonly summaryLabels = {
+    studentUserId: "Identifiant de l'étudiant",
+    academicYear: 'Année universitaire',
+    semester: 'Semestre',
+    ueCode: "Code de l'UE",
+    ueTitle: "Intitulé de l'UE",
+    credits: 'Crédits',
+    grade: 'Note / 20',
+  };
+  protected readonly summaryMessage = (name: string) =>
+    this.message(name as keyof typeof this.form.controls);
 
   protected readonly semesters = SEMESTERS;
   protected readonly semesterLabels = SEMESTER_LABELS;
@@ -104,8 +118,17 @@ export class GradesPage {
   }
 
   async save(): Promise<void> {
-    if (this.form.invalid || this.saving()) {
+    if (this.saving()) {
+      return;
+    }
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.summary()?.show();
+      setTimeout(() =>
+        document
+          .querySelector<HTMLElement>('[data-testid="draft-form"] .ng-invalid[formControlName]')
+          ?.focus(),
+      );
       return;
     }
     const value = this.form.getRawValue();

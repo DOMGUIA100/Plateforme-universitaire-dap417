@@ -36,12 +36,18 @@ function countCalls(page: Page, path: string): () => number {
 }
 
 async function noHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
 test.describe('Connexion (formulaire)', () => {
-  test("connexion réussie : session ouverte et arrivée sur l'accueil du rôle", async ({ page, login, shell }) => {
+  test("connexion réussie : session ouverte et arrivée sur l'accueil du rôle", async ({
+    page,
+    login,
+    shell,
+  }) => {
     await login.open();
     await login.signInWith('amina.manga@univ.test', 'Motdepasse2026!');
     await expect(page).toHaveURL(/\/etudiant$/);
@@ -49,7 +55,10 @@ test.describe('Connexion (formulaire)', () => {
     await noHorizontalScroll(page);
   });
 
-  test('champs vides : erreurs sous les champs, focus sur le premier, aucun envoi', async ({ page, login }) => {
+  test('champs vides : erreurs sous les champs, focus sur le premier, aucun envoi', async ({
+    page,
+    login,
+  }) => {
     const calls = countCalls(page, '/api/auth/login');
     await login.open();
     await login.submitButton().click();
@@ -80,7 +89,11 @@ test.describe('Connexion (formulaire)', () => {
   test('trop de tentatives (429) : message de la Gateway', async ({ page, login }) => {
     await page.route('**/api/auth/login', (route) =>
       route.fulfill(
-        problem(429, 'TOO_MANY_REQUESTS', 'Trop de demandes en peu de temps. Patientez quelques secondes puis réessayez.'),
+        problem(
+          429,
+          'TOO_MANY_REQUESTS',
+          'Trop de demandes en peu de temps. Patientez quelques secondes puis réessayez.',
+        ),
       ),
     );
     await login.open();
@@ -88,7 +101,10 @@ test.describe('Connexion (formulaire)', () => {
     await expect(login.error()).toContainText('Patientez quelques secondes');
   });
 
-  test('amélioration 25 : après un 429, le bouton décompte le délai Retry-After', async ({ page, login }) => {
+  test('amélioration 25 : après un 429, le bouton décompte le délai Retry-After', async ({
+    page,
+    login,
+  }) => {
     await page.route('**/api/auth/login', (route) =>
       route.fulfill({
         ...problem(429, 'TOO_MANY_REQUESTS', 'Trop de demandes en peu de temps.'),
@@ -120,7 +136,10 @@ test.describe('Connexion (formulaire)', () => {
 });
 
 test.describe('Création de compte', () => {
-  test('compte créé : session étudiante ouverte, message de bienvenue', async ({ page, register }) => {
+  test('compte créé : session étudiante ouverte, message de bienvenue', async ({
+    page,
+    register,
+  }) => {
     await register.open();
     await noHorizontalScroll(page);
     await register.fill({
@@ -144,7 +163,10 @@ test.describe('Création de compte', () => {
     await expect(page.locator('[data-testid="password-rule"].ok')).toHaveCount(4);
   });
 
-  test('règles vérifiées avant envoi : mot de passe court, confirmation différente', async ({ page, register }) => {
+  test('règles vérifiées avant envoi : mot de passe court, confirmation différente', async ({
+    page,
+    register,
+  }) => {
     const calls = countCalls(page, '/api/auth/register');
     await register.open();
     await register.fill({
@@ -155,15 +177,30 @@ test.describe('Création de compte', () => {
       confirm: 'autre',
     });
     await register.submitButton().click();
-    await expect(page.getByText("L'adresse e-mail n'est pas valide")).toBeVisible();
-    await expect(page.getByText('Le mot de passe doit contenir au moins 8 caractères.')).toBeVisible();
-    await expect(page.getByText('Les deux mots de passe ne sont pas identiques.')).toBeVisible();
+    const fieldErrors = page.locator('mat-error');
+    await expect(fieldErrors.getByText("L'adresse e-mail n'est pas valide")).toBeVisible();
+    await expect(
+      fieldErrors.getByText('Le mot de passe doit contenir au moins 8 caractères.'),
+    ).toBeVisible();
+    await expect(
+      fieldErrors.getByText('Les deux mots de passe ne sont pas identiques.'),
+    ).toBeVisible();
+    // Résumé en tête du formulaire : chaque erreur mène au champ concerné.
+    const summary = page.getByTestId('form-error-summary');
+    await expect(summary).toContainText('3 informations sont à corriger');
+    await summary.getByTestId('form-error-link').first().click();
+    await expect(page.getByLabel('Adresse e-mail')).toBeFocused();
     expect(calls()).toBe(0);
   });
 
-  test('adresse déjà utilisée (409) : erreur sous le champ et lien vers la connexion', async ({ page, register }) => {
+  test('adresse déjà utilisée (409) : erreur sous le champ et lien vers la connexion', async ({
+    page,
+    register,
+  }) => {
     await page.route('**/api/auth/register', (route) =>
-      route.fulfill(problem(409, 'EMAIL_ALREADY_USED', 'Un compte existe déjà avec cette adresse e-mail.')),
+      route.fulfill(
+        problem(409, 'EMAIL_ALREADY_USED', 'Un compte existe déjà avec cette adresse e-mail.'),
+      ),
     );
     await register.open();
     await register.fill({
