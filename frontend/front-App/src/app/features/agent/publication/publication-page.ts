@@ -17,6 +17,8 @@ import {
   Semester,
   currentAcademicYear,
 } from '../../../shared/domain/results';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 /** « INF411, dap417 ;MAT401 » → ['INF411', 'DAP417', 'MAT401'] (sans doublon). */
 export function parseUeCodes(text: string): string[] {
@@ -38,6 +40,8 @@ export function parseUeCodes(text: string): string[] {
 @Component({
   selector: 'app-publication-page',
   imports: [
+    ErrorNextStep,
+    ErrorReference,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

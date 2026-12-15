@@ -35,6 +35,8 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { FileDrop } from '../../../shared/ui/upload-confirm/file-drop.directive';
 import { UploadConfirm } from '../../../shared/ui/upload-confirm/upload-confirm';
 import { shrinkImage } from '../../../shared/domain/image-shrink';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 /** Pièce qui empêche une nouvelle soumission (absente ou refusée), ou remplacée depuis et en attente de vérification. */
 export interface DocumentToFix {
@@ -51,6 +53,8 @@ export interface DocumentToFix {
 @Component({
   selector: 'app-dossier-page',
   imports: [
+    ErrorNextStep,
+    ErrorReference,
     FileDrop,
     DatePipe,
     RouterLink,

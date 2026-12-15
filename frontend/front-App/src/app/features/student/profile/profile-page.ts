@@ -24,6 +24,7 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 import { applyServerFieldErrors, focusFirstInvalid } from '../../auth/form-errors';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { HasUnsavedChanges, warnBeforeUnload } from '../../../core/forms/unsaved-changes';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 
 type ProfileRequest = Schemas['ProfileRequest'];
 type Field = 'firstName' | 'lastName' | 'birthDate' | 'phone' | 'address';
@@ -66,6 +67,7 @@ const MESSAGES: Record<Field, { label: string; invalid: string }> = {
 @Component({
   selector: 'app-profile-page',
   imports: [
+    ErrorNextStep,
     ErrorReference,
     DatePipe,
     ReactiveFormsModule,

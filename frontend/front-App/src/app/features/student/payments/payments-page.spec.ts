@@ -167,6 +167,31 @@ describe('PaymentsPage', () => {
     await fixture.whenStable();
   });
 
+  it('montant refusé par le service : titre clair, « Que faire ? », écran remis à jour', async () => {
+    await load([]);
+    click('pay-button');
+    http.expectOne('/api/payments').flush(
+      {
+        title: 'AMOUNT_MISMATCH',
+        status: 422,
+        detail: 'Le montant doit être exactement celui des frais : 60 000 FCFA.',
+        correlationId: 'c-1',
+        errors: [],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await settle();
+    // La demande et les frais sont relus : le bouton proposera le nouveau montant.
+    http.expectOne((r) => r.url === '/api/enrollments/my').flush(page([ENROLLMENT]));
+    http.expectOne('/api/formations').flush([{ ...FORMATION, tuitionFee: 60000 }]);
+    await settle();
+    fixture.detectChanges();
+    expect(text('pay-error')).toContain('Montant incorrect');
+    expect(text('pay-error')).toContain('60 000 FCFA');
+    expect(text('error-next-step')).toContain('Que faire ?');
+    expect(text('pay-button')).toContain('Payer 60 000 FCFA');
+  });
+
   it('espèces : donne la référence à présenter à la caisse, sans suivi automatique', async () => {
     await load([]);
     fixture.componentInstance['channel'].set('CASH');

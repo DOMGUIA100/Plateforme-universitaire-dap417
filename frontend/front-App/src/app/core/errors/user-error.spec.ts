@@ -23,9 +23,14 @@ function httpError(status: number, body: unknown = null, headers = new HttpHeade
 describe('toUserError', () => {
   it('affiche le detail du contrat pour une erreur métier (409)', () => {
     const error = toUserError(
-      httpError(409, problem(409, 'ACTIVE_ENROLLMENT_EXISTS', 'Vous avez déjà une demande en cours.')),
+      httpError(
+        409,
+        problem(409, 'ACTIVE_ENROLLMENT_EXISTS', 'Vous avez déjà une demande en cours.'),
+      ),
     );
-    expect(error.title).toBe('Action impossible');
+    // Titre en langage simple propre au code, et la prochaine action.
+    expect(error.title).toBe('Demande déjà en cours');
+    expect(error.action).toContain('Mon dossier');
     expect(error.message).toBe('Vous avez déjà une demande en cours.');
     expect(error.code).toBe('ACTIVE_ENROLLMENT_EXISTS');
     expect(error.correlationId).toBe('corr-123');
@@ -66,11 +71,15 @@ describe('toUserError', () => {
       errors: [{ field: 'academicYear', message: 'Format attendu : AAAA-AAAA' }],
     };
     const error = toUserError(httpError(422, body));
-    expect(error.fieldErrors).toEqual([{ field: 'academicYear', message: 'Format attendu : AAAA-AAAA' }]);
+    expect(error.fieldErrors).toEqual([
+      { field: 'academicYear', message: 'Format attendu : AAAA-AAAA' },
+    ]);
   });
 
   it("lit l'identifiant de corrélation dans l'en-tête si le corps n'en a pas", () => {
-    const error = toUserError(httpError(404, null, new HttpHeaders({ 'X-Correlation-Id': 'hdr-9' })));
+    const error = toUserError(
+      httpError(404, null, new HttpHeaders({ 'X-Correlation-Id': 'hdr-9' })),
+    );
     expect(error.correlationId).toBe('hdr-9');
     expect(error.code).toBeNull();
   });
@@ -87,6 +96,46 @@ describe('toUserError', () => {
       title: 'Délai dépassé',
       retryable: true,
     });
-    expect(toUserError(new TimeoutError())).toMatchObject({ title: 'Délai dépassé', retryable: true });
+    expect(toUserError(new TimeoutError())).toMatchObject({
+      title: 'Délai dépassé',
+      retryable: true,
+    });
+  });
+
+  it('donne un titre et « Que faire ? » pour chaque code connu', () => {
+    const error = toUserError(
+      httpError(422, problem(422, 'AMOUNT_MISMATCH', 'Le montant doit être 250 000 FCFA.')),
+    );
+    expect(error.title).toBe('Montant incorrect');
+    expect(error.action).toContain('bouton « Payer »');
+  });
+
+  it('code inconnu : titre et conseil du statut, sans répéter un message qui guide déjà', () => {
+    const vague = toUserError(httpError(409, problem(409, 'NOUVEAU_CODE', 'Conflit.')));
+    expect(vague.title).toBe('Action impossible');
+    expect(vague.action).toContain('Rechargez la page');
+    const guided = toUserError(
+      httpError(409, problem(409, 'NOUVEAU_CODE', 'Déjà traité : rechargez la page.')),
+    );
+    expect(guided.action).toBeNull();
+  });
+
+  it('panne, réseau et délai : le message dit déjà quoi faire, sans conseil répété', () => {
+    for (const error of [httpError(0), httpError(500), new TimeoutError(), new Error('x')]) {
+      const result = toUserError(error);
+      expect(result.message).toMatch(/réessayez/i);
+      expect(result.action).toBeNull();
+    }
+    // Un 503 rédigé par le service sans consigne reçoit la consigne de panne.
+    const bare = toUserError(httpError(503, problem(503, 'AUTRE', 'Service Paiements arrêté.')));
+    expect(bare.action).toContain('Réessayez dans quelques minutes');
+  });
+
+  it('un 403 indique à qui demander l’accès', () => {
+    const error = toUserError(
+      httpError(403, problem(403, 'FORBIDDEN', 'Action réservée aux agents.')),
+    );
+    expect(error.title).toBe('Accès refusé');
+    expect(error.action).toContain("l'administrateur de la plateforme");
   });
 });

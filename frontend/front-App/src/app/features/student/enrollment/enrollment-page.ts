@@ -27,6 +27,7 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { CLOSING_SOON_DAYS, closingLabel, daysUntil } from '../../../shared/domain/enrollments';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 
 /**
  * Demande d'inscription ou de réinscription (BF5). Une seule demande active par étudiant et par année (RG6) :
@@ -36,6 +37,7 @@ import { CLOSING_SOON_DAYS, closingLabel, daysUntil } from '../../../shared/doma
 @Component({
   selector: 'app-enrollment-page',
   imports: [
+    ErrorNextStep,
     ErrorReference,
     CurrencyPipe,
     DatePipe,

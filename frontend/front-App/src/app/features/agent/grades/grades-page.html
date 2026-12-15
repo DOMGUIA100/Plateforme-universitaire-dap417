@@ -152,6 +152,10 @@
           @for (field of failure.fieldErrors; track field.field) {
             <p class="small">{{ field.message }}</p>
           }
+          <app-error-next-step [error]="failure" />
+          @if (failure.correlationId && (failure.status === null || failure.status >= 500)) {
+            <app-error-reference [id]="failure.correlationId" />
+          }
         </div>
       }
       <div class="actions wide">

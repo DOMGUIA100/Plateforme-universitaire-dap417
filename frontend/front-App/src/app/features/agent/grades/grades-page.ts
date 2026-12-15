@@ -24,6 +24,8 @@ import {
 } from '../../../shared/domain/results';
 import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-state';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
+import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Taille maximale acceptée par le service (1 Mo). */
@@ -36,6 +38,8 @@ export const MAX_CSV_BYTES = 1024 * 1024;
 @Component({
   selector: 'app-grades-page',
   imports: [
+    ErrorNextStep,
+    ErrorReference,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

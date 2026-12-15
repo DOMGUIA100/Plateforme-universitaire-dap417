@@ -104,9 +104,15 @@
       }
     }
     @if (failure(); as failure) {
-      <p class="alert" role="alert" data-testid="publish-error">
-        <strong>{{ failure.title }}</strong> : {{ failure.message }}
-      </p>
+      <div class="alert" role="alert" data-testid="publish-error">
+        <p>
+          <strong>{{ failure.title }}</strong> : {{ failure.message }}
+        </p>
+        <app-error-next-step [error]="failure" />
+        @if (failure.correlationId && (failure.status === null || failure.status >= 500)) {
+          <app-error-reference [id]="failure.correlationId" />
+        }
+      </div>
     }
   </div>
 </section>

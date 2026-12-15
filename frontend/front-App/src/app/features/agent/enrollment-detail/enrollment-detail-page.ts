@@ -48,6 +48,7 @@ import {
   Shortcut,
 } from '../../../shared/ui/keyboard-shortcuts/keyboard-shortcuts';
 import { SessionService } from '../../../core/auth/session.service';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 
 type Decision = 'VALIDER' | 'REJETER';
 
@@ -59,6 +60,7 @@ type Decision = 'VALIDER' | 'REJETER';
 @Component({
   selector: 'app-enrollment-detail-page',
   imports: [
+    ErrorNextStep,
     ErrorReference,
     DatePipe,
     RouterLink,

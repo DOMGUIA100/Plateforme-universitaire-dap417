@@ -34,6 +34,7 @@ import { AsyncData, AsyncState } from '../../../shared/ui/async-state/async-stat
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
 import { ResponsiveTable, TableColumn } from '../../../shared/ui/responsive-table/responsive-table';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { ErrorNextStep } from '../../../shared/ui/error-next-step/error-next-step';
 
 /** Suivi d'un paiement en ligne : un contrôle toutes les 3 s pendant 2 min au plus. */
 export const POLL_INTERVAL_MS = 3000;
@@ -47,6 +48,7 @@ export const POLL_MAX_ATTEMPTS = 40;
 @Component({
   selector: 'app-payments-page',
   imports: [
+    ErrorNextStep,
     DatePipe,
     RouterLink,
     MatButtonModule,

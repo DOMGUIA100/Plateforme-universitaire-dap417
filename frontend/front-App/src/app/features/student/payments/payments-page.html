@@ -141,6 +141,7 @@
                   <p>
                     <strong>{{ failure.title }}</strong> : {{ failure.message }}
                   </p>
+                  <app-error-next-step [error]="failure" />
                   @if (failure.correlationId && failure.status !== 409) {
                     <app-error-reference [id]="failure.correlationId" />
                   }

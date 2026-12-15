@@ -12,6 +12,7 @@
         <div class="error-body">
           <p class="error-title">{{ err.title }}</p>
           <p class="error-message">{{ err.message }}</p>
+          <app-error-next-step [error]="err" />
           @if (err.correlationId) {
             <app-error-reference [id]="err.correlationId" />
           }

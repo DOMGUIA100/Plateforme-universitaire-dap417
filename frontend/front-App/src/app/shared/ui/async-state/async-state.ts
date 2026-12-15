@@ -18,6 +18,7 @@ import { isPage } from '../../../core/api/api-models';
 import { UserError, toUserError } from '../../../core/errors/user-error';
 import { EmptyState } from '../empty-state/empty-state';
 import { ErrorReference } from '../error-reference/error-reference';
+import { ErrorNextStep } from '../error-next-step/error-next-step';
 
 export type AsyncView = 'loading' | 'error' | 'empty' | 'data';
 
@@ -81,6 +82,7 @@ export function asyncViewOf(
 @Component({
   selector: 'app-async-state',
   imports: [
+    ErrorNextStep,
     ErrorReference,
     NgTemplateOutlet,
     MatButtonModule,

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TimeoutError } from 'rxjs';
 
 import { Problem, isProblem } from '../api/api-models';
+import { ERROR_GUIDE, SERVER_ACTION, STATUS_ACTIONS, alreadyGuides } from './error-guide';
 
 /** Erreur prête à afficher : jamais de détail technique (cahier §10, exigence N4). */
 export interface UserError {
@@ -18,6 +19,8 @@ export interface UserError {
   fieldErrors: Problem['errors'];
   /** 429 : secondes à attendre avant un nouvel essai (en-tête Retry-After), sinon null. */
   retryAfter: number | null;
+  /** « Que faire ? » : la prochaine action concrète, ou null si le message le dit déjà. */
+  action: string | null;
 }
 
 /** Retry-After en secondes (la Gateway n'envoie pas de date) ; plafonné à une heure. */
@@ -80,13 +83,15 @@ const DEFAULTS: Record<number, { title: string; message: string; retryable: bool
   },
   429: {
     title: 'Trop de demandes',
-    message: 'Vous avez envoyé trop de demandes en peu de temps. Patientez un instant puis réessayez.',
+    message:
+      'Vous avez envoyé trop de demandes en peu de temps. Patientez un instant puis réessayez.',
     retryable: true,
   },
   503: { title: 'Service indisponible', message: UNAVAILABLE_MESSAGE, retryable: true },
   504: {
     title: 'Délai dépassé',
-    message: "Le service met trop de temps à répondre. Votre dossier n'a pas été modifié : réessayez.",
+    message:
+      "Le service met trop de temps à répondre. Votre dossier n'a pas été modifié : réessayez.",
     retryable: true,
   },
 };
@@ -106,10 +111,28 @@ const SERVER_ERROR = {
 export function toUserError(error: unknown): UserError {
   if (error instanceof TimeoutError) {
     // Délai côté navigateur (intercepteur) : même message que le 504 de la Gateway.
-    return { ...DEFAULTS[504], status: null, code: null, correlationId: null, fieldErrors: [], retryAfter: null };
+    return {
+      ...DEFAULTS[504],
+      status: null,
+      code: null,
+      correlationId: null,
+      fieldErrors: [],
+      retryAfter: null,
+      // Le message par défaut dit déjà quoi faire (« réessayez ») : pas de conseil répété.
+      action: null,
+    };
   }
   if (!(error instanceof HttpErrorResponse)) {
-    return { ...SERVER_ERROR, status: null, code: null, correlationId: null, fieldErrors: [], retryAfter: null };
+    return {
+      ...SERVER_ERROR,
+      status: null,
+      code: null,
+      correlationId: null,
+      fieldErrors: [],
+      retryAfter: null,
+      // Le message par défaut dit déjà quoi faire (« réessayez ») : pas de conseil répété.
+      action: null,
+    };
   }
 
   const status = error.status;
@@ -117,15 +140,22 @@ export function toUserError(error: unknown): UserError {
   const base = DEFAULTS[status] ?? (status >= 500 ? SERVER_ERROR : DEFAULTS[400]);
   const trustDetail = status === 503 || (status >= 400 && status < 500);
   const detail = problem?.detail?.trim();
+  const code = problem?.title ?? null;
+  const guide = code ? ERROR_GUIDE[code] : undefined;
+  const message = trustDetail && detail ? detail : base.message;
+  // Conseil propre au code (toujours utile) ; sinon conseil du statut, sauf si le message le donne déjà.
+  const fallback = STATUS_ACTIONS[status] ?? (status >= 500 ? SERVER_ACTION : null);
+  const action = guide?.action ?? (fallback && !alreadyGuides(message) ? fallback : null);
 
   return {
-    title: base.title,
-    message: trustDetail && detail ? detail : base.message,
+    title: guide?.title ?? base.title,
+    message,
     retryable: base.retryable,
     status,
-    code: problem?.title ?? null,
+    code,
     correlationId: problem?.correlationId ?? error.headers?.get('X-Correlation-Id') ?? null,
     fieldErrors: Array.isArray(problem?.errors) ? problem.errors : [],
     retryAfter: status === 429 ? parseRetryAfter(error.headers?.get('Retry-After')) : null,
+    action,
   };
 }
