@@ -39,6 +39,7 @@ import {
   DocumentPreviewDialog,
   DocumentPreviewResult,
 } from '../../../shared/ui/document-preview/document-preview-dialog';
+import { Confirmation } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { ReasonDialog, ReasonDialogData } from '../../../shared/ui/reason-dialog/reason-dialog';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { ErrorReference } from '../../../shared/ui/error-reference/error-reference';
@@ -84,6 +85,7 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
     return reviewerLabel(item, this.sessionService.session()?.userId);
   }
   private readonly dialog = inject(MatDialog);
+  private readonly confirmation = inject(Confirmation);
   private readonly snackBar = inject(MatSnackBar);
   private readonly downloader = inject(DocumentDownloader);
   private readonly alertBox = viewChild<ElementRef<HTMLElement>>('alert');
@@ -160,7 +162,6 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
       key: 'v',
       label: "Valider l'inscription (avec confirmation)",
       target: 'validate',
-      confirm: "Valider cette inscription ? L'étudiant sera prévenu.",
     },
     { key: 'r', label: 'Rejeter la demande (motif demandé)', target: 'reject' },
     { key: 's', label: 'Ouvrir la demande suivante', target: 'next-enrollment' },
@@ -209,13 +210,16 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
     if (decision === 'REJETER') {
       reason = await this.askReason({
         title: 'Rejeter la demande',
-        message: "Le motif est communiqué à l'étudiant et conservé dans l'historique.",
+        message:
+          "Le motif est envoyé à l'étudiant (notification et e-mail) et conservé dans l'historique. Le rejet est définitif : l'étudiant devra faire une nouvelle demande.",
         confirmLabel: 'Rejeter',
         presets: ENROLLMENT_REJECTION_REASONS,
       });
       if (!reason) {
         return;
       }
+    } else if (!(await this.confirmValidation())) {
+      return;
     }
     await this.run(decision, async () => {
       const updated = await firstValueFrom(
@@ -283,6 +287,18 @@ export class EnrollmentDetailPage implements HasUnsavedChanges {
       const failure = toUserError(error);
       this.snackBar.open(`${failure.title} : ${failure.message}`, 'Fermer', { duration: 8000 });
     }
+  }
+
+  private confirmValidation(): Promise<boolean> {
+    const student = this.student.hasValue() ? this.student.value() : undefined;
+    const who = student ? `${student.firstName} ${student.lastName}` : "l'étudiant";
+    return this.confirmation.ask({
+      title: "Valider l'inscription",
+      message: `L'inscription de ${who} devient définitive : son attestation d'inscription sera disponible dans son espace.`,
+      notified: "L'étudiant reçoit une notification et un e-mail.",
+      definitive: true,
+      confirmLabel: "Valider l'inscription",
+    });
   }
 
   private async askReason(data: ReasonDialogData): Promise<string | undefined> {

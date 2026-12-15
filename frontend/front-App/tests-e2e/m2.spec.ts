@@ -110,6 +110,8 @@ test.describe('Espace étudiant : profil, pièces, inscription, dossier', () => 
     page,
   }, testInfo) => {
     await page.goto('/etudiant/pieces');
+    // La page doit être chargée : sinon « toBeHidden » réussit trop tôt et le champ n'existe pas encore.
+    await expect(page.getByTestId('file-PHOTO')).toBeAttached();
     // « Photographier » n'apparaît que sur écran tactile.
     const camera = page.locator('[data-doctype="PHOTO"]').getByTestId('camera-button');
     if (testInfo.project.name === 'mobile') {
@@ -671,7 +673,16 @@ test.describe("Agent des inscriptions : file et examen d'une demande", () => {
       ),
     );
     await page.goto('/agent/inscriptions/7d1c6f9e-2a4b-4c8d-9e0f-1a2b3c4d5e6f');
+    // Point 11 : la validation est d'abord confirmée ; « Annuler » a le focus et n'envoie rien.
     await page.getByTestId('validate').click();
+    await expect(page.getByTestId('confirm-notified')).toContainText('notification et un e-mail');
+    await expect(page.getByTestId('confirm-definitive')).toBeVisible();
+    await expect(page.getByTestId('confirm-cancel')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('confirm-message')).toBeHidden();
+    await expect(page.getByTestId('decision-error')).toBeHidden();
+    await page.getByTestId('validate').click();
+    await page.getByTestId('confirm-ok').click();
     await expect(page.getByTestId('decision-error')).toContainText('paiement associé');
   });
 });

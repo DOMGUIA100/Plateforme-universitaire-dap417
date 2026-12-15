@@ -153,6 +153,7 @@ test("parcours complet : de la création du compte à l'inscription validée", a
   await page.getByTestId('take').click();
   await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
   await page.getByTestId('validate').click();
+  await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('decision-error')).toContainText('Vérifiez d\'abord chaque pièce');
   await expect(page.getByTestId('enrollment-status')).toContainText('En vérification');
 
@@ -163,6 +164,7 @@ test("parcours complet : de la création du compte à l'inscription validée", a
     await expect(row).toContainText('Conforme');
   }
   await page.getByTestId('validate').click();
+  await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('enrollment-status')).toContainText('Validé');
   // Historique du plus récent au plus ancien : la validation est en tête (RG5).
   await expect(page.getByTestId('history-entry').first()).toContainText('Validé');

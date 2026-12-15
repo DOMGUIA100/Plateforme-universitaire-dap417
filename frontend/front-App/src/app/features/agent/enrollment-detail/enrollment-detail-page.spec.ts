@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 
 import { StudentDocument } from '../../../shared/domain/documents';
 import { Enrollment, Student } from '../../../shared/domain/enrollments';
+import { ConfirmData, Confirmation } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { EnrollmentDetailPage } from './enrollment-detail-page';
 
 const ENROLLMENT: Enrollment = {
@@ -54,6 +55,7 @@ describe('EnrollmentDetailPage', () => {
   let http: HttpTestingController;
   let root: HTMLElement;
   const reason = { value: 'Dossier non recevable' as string | undefined };
+  const confirm = { answer: true, asked: [] as ConfirmData[] };
 
   async function open(enrollment: Enrollment) {
     TestBed.configureTestingModule({
@@ -64,6 +66,15 @@ describe('EnrollmentDetailPage', () => {
         provideRouter([]),
         // La saisie du motif est remplacée par une réponse fixe.
         { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(reason.value) }) } },
+        {
+          provide: Confirmation,
+          useValue: {
+            ask: async (data: ConfirmData) => {
+              confirm.asked.push(data);
+              return confirm.answer;
+            },
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -79,7 +90,21 @@ describe('EnrollmentDetailPage', () => {
     await fixture.whenStable();
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    confirm.answer = true;
+    confirm.asked = [];
+  });
+
+  it("point 11 : la validation est confirmée d'abord, en disant qui est prévenu ; annuler n'envoie rien", async () => {
+    await open({ ...ENROLLMENT, status: 'EN_COURS_VERIFICATION' });
+    confirm.answer = false;
+    await fixture.componentInstance.decide('VALIDER');
+    http.expectNone('/api/enrollments/e1/decide');
+    expect(confirm.asked[0].message).toContain('Amina MANGA');
+    expect(confirm.asked[0].notified).toContain('notification et un e-mail');
+    expect(confirm.asked[0].definitive).toBe(true);
+  });
 
   it("montre l'étudiant, ses 4 pièces et propose la prise en charge d'une demande SOUMIS", async () => {
     await open(ENROLLMENT);
@@ -141,16 +166,15 @@ describe('EnrollmentDetailPage', () => {
   it("affiche le refus d'une validation (paiement non confirmé) et relit l'état de la demande", async () => {
     await open({ ...ENROLLMENT, status: 'EN_COURS_VERIFICATION' });
     const decide = fixture.componentInstance.decide('VALIDER');
-    http
-      .expectOne('/api/enrollments/e1/decide')
-      .flush(
-        {
-          title: 'PAYMENT_NOT_CONFIRMED',
-          status: 409,
-          detail: "La validation est impossible tant que le paiement n'est pas CONFIRME.",
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    await settle(); // la confirmation (réponse « oui ») précède l'envoi
+    http.expectOne('/api/enrollments/e1/decide').flush(
+      {
+        title: 'PAYMENT_NOT_CONFIRMED',
+        status: 409,
+        detail: "La validation est impossible tant que le paiement n'est pas CONFIRME.",
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     await decide;
     TestBed.tick();
     http.expectOne('/api/enrollments/e1').flush({ ...ENROLLMENT, status: 'EN_COURS_VERIFICATION' });
